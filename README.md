@@ -2,7 +2,7 @@
 
 Home-Assistant-Integration und ESPHome-Firmware für ein Türterminal mit Touchdisplay, RFID, Bewegungsmelder und DFPlayer Mini. Das Terminal ist wahlweise über Zigbee2MQTT oder über WLAN angebunden. Das WLAN-Modell erhält Firmware-Updates direkt aus Home Assistant. Benutzer, Namen, Texte, Farben, Animationen und Töne werden in der Verwaltungsseite **Türpanel** in Home Assistant eingestellt. Am Display selbst wird nur der Touchscreen kalibriert.
 
-Fertige Firmware, die Integration und der Webinstaller liegen im [neuesten Release](https://github.com/manuel833/tuerpanel/releases/latest).
+**[Firmware im Browser installieren](https://manuel833.github.io/tuerpanel/)** · Fertige Firmware und die Integration liegen im [neuesten Release](https://github.com/manuel833/tuerpanel/releases/latest).
 
 ![Vorschau](firmware/Vorschau.png)
 
@@ -47,7 +47,7 @@ Zum Testen ohne ESP32 den Pin IO_1 des DFPlayers kurz mit GND verbinden. Erkling
 
 ### 2. Firmware flashen
 
-Am einfachsten geht es mit dem Browser-Installer in Chrome oder Edge. Du wählst die Displaygröße, den Chip erkennt er selbst. Er schreibt die Firmware per USB und lässt Schlüssel, PINs und Einstellungen erhalten, solange **Erase device** ausgeschaltet bleibt. Die Datei `Tuerpanel-<Version>-installer.zip` aus dem [neuesten Release](https://github.com/manuel833/tuerpanel/releases/latest) entpacken, im entpackten Ordner den folgenden Befehl ausführen und `http://localhost:8000` öffnen:
+Am einfachsten geht es mit dem [Browser-Installer](https://manuel833.github.io/tuerpanel/) in Chrome oder Edge. Du wählst die Displaygröße, den Chip erkennt er selbst. Er schreibt die Firmware per USB und lässt Schlüssel, PINs und Einstellungen erhalten, solange **Erase device** ausgeschaltet bleibt. Alternativ lässt sich der Installer lokal starten: die Datei `Tuerpanel-<Version>-installer.zip` aus dem [neuesten Release](https://github.com/manuel833/tuerpanel/releases/latest) entpacken, im entpackten Ordner den folgenden Befehl ausführen und `http://localhost:8000` öffnen:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -263,7 +263,7 @@ Die Schriften Rubik und Caladea stehen unter der SIL Open Font License, siehe `t
 
 Liegt das Projekt auf GitHub, testet und baut `.github/workflows/release.yml` bei jedem Pull Request und jedem Push auf `main` oder `master`. Gibt es für die eingetragene Version noch kein Release, wird `v<Version>` mit Firmware, Integration (`tuerpanel.zip`), Installer, SD-Karten-Inhalt, Anschlussplan und Prüfsummen veröffentlicht. Liegen alle Firmware-Dateien dieser Version bereits im Repository, wird nur getestet und verpackt. Für ein neues Release genügt es, die Version in allen `firmware/esphome/tuerpanel*.yaml` und `custom_components/tuerpanel/manifest.json` zu erhöhen.
 
-Ist in den Repository-Einstellungen unter **Pages** als Quelle **GitHub Actions** gewählt, wird der Installer zusätzlich dort veröffentlicht. Bei privaten Repositories setzt das einen kostenpflichtigen GitHub-Tarif voraus.
+Ist in den Repository-Einstellungen unter **Pages** als Quelle **GitHub Actions** gewählt, wird der Installer zusätzlich dort veröffentlicht. Hier ist das [der Webinstaller](https://manuel833.github.io/tuerpanel/).
 
 ## Hinweis
 

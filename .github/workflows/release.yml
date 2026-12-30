@@ -87,7 +87,7 @@ jobs:
         run: |
           gh release create "v$VERSION" dist/assets/* --target "$GITHUB_SHA" \
             --title "Türpanel $VERSION" --generate-notes \
-            --notes "$(printf 'Webinstaller: `Tuerpanel-%s-installer.zip` entpacken, im Ordner `python3 -m http.server 8000 --bind 127.0.0.1` ausführen und http://localhost:8000 in Chrome oder Edge öffnen.\n\nIntegration: `tuerpanel.zip` nach `/config/custom_components/tuerpanel` entpacken.' "$VERSION")"
+            --notes "$(printf 'Webinstaller: https://manuel833.github.io/tuerpanel/\n\nIntegration: `tuerpanel.zip` nach `/config/custom_components/tuerpanel` entpacken.')"
 
       - name: GitHub Pages prüfen
         id: pages
