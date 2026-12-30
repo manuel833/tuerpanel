@@ -6,6 +6,8 @@ Home-Assistant-Integration und ESPHome-Firmware für ein Türterminal mit Touchd
 
 ![Vorschau](firmware/Vorschau.png)
 
+[Alle Ansichten des Displays ansehen](screenshots/)
+
 ## Hardware
 
 - ESP32-H2 SuperMini (Zigbee) oder ESP32, ESP32-S3 bzw. ESP32-C6 mit mindestens 4 MB Flash (WLAN)
