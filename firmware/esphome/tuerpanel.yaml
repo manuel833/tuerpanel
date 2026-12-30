@@ -1,0 +1,82 @@
+# Türpanel | ESP32-H2 SuperMini, TFT 4.0" oder 2.8", RC522, AM312, DFPlayer Mini
+# Zigbee-Modell. Für den Tischtest. Nicht direkt an einen Türöffner binden.
+substitutions:
+  build_name: tuerpanel
+  version: "0.13.0"
+  pin_sck: GPIO4
+  pin_miso: GPIO0
+  pin_mosi: GPIO5
+  pin_display_cs: GPIO1
+  pin_display_dc: GPIO2
+  pin_display_rst: GPIO3
+  pin_touch_cs: GPIO10
+  pin_rfid_cs: GPIO11
+  pin_rfid_rst: GPIO12
+  pin_audio: GPIO14
+  pin_pir: GPIO13
+  pin_boot: GPIO9
+
+packages:
+  zigbee: !include common/zigbee.yaml
+  base: !include common/base.yaml
+
+esphome:
+  project:
+    name: tuerpanel.tuerpanel
+  includes:
+    - link_zigbee.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(anfrage).publish_state(0);
+            panel::link_out = [](int v) { id(anfrage).publish_state(v); };
+            panel::link_joined = []() { return id(zb_panel).is_joined(); };
+
+esp32:
+  variant: esp32h2
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+# Optionale Rückmeldung des Audio-Moduls: uart rx_pin: GPIO23.
+zigbee:
+  id: zb_panel
+  router: false
+  power_source: DC_SOURCE
+
+number:
+  - id: !extend klingeldauer
+    endpoint: 20
+  - id: !extend abdunkelzeit
+    endpoint: 21
+
+binary_sensor:
+  - id: !extend freigabe
+    report: force
+  - id: !extend klingel
+    report: force
+
+switch:
+  - id: !extend aussen1
+    report: force
+  - id: !extend aussen2
+    report: force
+  - id: !extend aussen3
+    report: force
+
+interval:
+  - interval: 15s
+    then:
+      - lambda: |-
+          // ESPHome pausiert die Netzsuche nach zehn Versuchen für zehn Minuten.
+          // Während der Ersteinrichtung wird sie regelmäßig neu angestoßen.
+          if (panel::ui.first_run && !panel::ui.linked && id(zb_panel).is_started() && !id(zb_panel).is_joined() && millis() > 30000) {
+            bool retry = false;
+            if (esp_zigbee_lock_acquire(10 / portTICK_PERIOD_MS)) {
+              retry = ezb_bdb_is_factory_new() && ezb_bdb_get_commissioning_status() != EZB_BDB_STATUS_IN_PROGRESS;
+              esp_zigbee_lock_release();
+            }
+            if (retry) esphome::zigbee::ZigbeeComponent::esp_zigbee_alarm_bdb_commissioning(EZB_BDB_MODE_NETWORK_STEERING);
+          }
+          ESP_LOGI("panel.test", "RFID-SPI=%s | Zigbee=%s", id(reader).bus_ok() ? "OK" : "FEHLER", id(zb_panel).is_joined() ? "Netz gespeichert/verbunden" : "kein Beitritt");

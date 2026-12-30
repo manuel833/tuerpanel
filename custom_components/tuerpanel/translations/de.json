@@ -1,0 +1,342 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Türpanel auswählen",
+        "data": {
+          "terminal": "Terminal"
+        }
+      },
+      "confirm": {
+        "title": "Türpanel koppeln",
+        "description": "Möchtest du {name} hinzufügen? Danach zeigt das Display einen sechsstelligen Code an."
+      },
+      "manual": {
+        "title": "Türpanel verbinden",
+        "description": "Gib die IP-Adresse des WLAN-Türpanels ein. Du findest sie in deinem Router. Ein Zigbee-Türpanel muss zuerst in Zigbee2MQTT angelernt werden.",
+        "data": {
+          "host": "IP-Adresse"
+        }
+      },
+      "pair": {
+        "title": "Türpanel koppeln",
+        "description": "Bestätige, um einen neuen Kopplungscode auf dem Display anzufordern."
+      },
+      "code": {
+        "title": "Kopplungscode eingeben",
+        "description": "Gib den sechsstelligen Code ein, der jetzt auf dem Display des Türpanels steht.",
+        "data": {
+          "code": "Kopplungscode"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Türpanel erneut koppeln",
+        "description": "{name} erkennt diese Verbindung nicht mehr. Die Einstellungen in Home Assistant bleiben beim erneuten Koppeln erhalten."
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Türpanel ist nicht erreichbar. Prüfe, ob es eingeschaltet und mit dem WLAN verbunden ist.",
+      "closed": "Dieses Türpanel ist bereits gekoppelt. Halte die Taste am Gerät 10 Sekunden gedrückt, bis „Bereit zum Koppeln“ erscheint, und versuche es erneut.",
+      "wait": "Zu viele Fehlversuche. Bitte warte einen Moment und versuche es erneut.",
+      "busy": "Das Türpanel ist noch nicht bereit. Schließe die Kalibrierung auf dem Display ab oder kehre zur Startseite zurück.",
+      "format": "Der Code besteht aus sechs Ziffern.",
+      "wrong": "Der Code stimmt nicht. Gib den neuen Code vom Display ein.",
+      "expired": "Der Code ist abgelaufen. Gib den neuen Code vom Display ein."
+    },
+    "abort": {
+      "no_device": "Es wurde kein freies, kompatibles Türpanel gefunden.",
+      "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+      "already_in_progress": "Dieses Gerät wird gerade eingerichtet.",
+      "wrong_device": "Unter dieser Adresse antwortet ein anderes Türpanel.",
+      "reauth_successful": "Das Türpanel ist wieder gekoppelt."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "link": {
+        "name": "Verbindung"
+      },
+      "motion": {
+        "name": "Bewegung"
+      },
+      "grant": {
+        "name": "Zutritt freigegeben"
+      },
+      "bell": {
+        "name": "Klingeln aktiv"
+      }
+    },
+    "button": {
+      "coming": {
+        "name": "Klingeln zusagen"
+      },
+      "decline": {
+        "name": "Klingeln absagen"
+      },
+      "enroll_1": {
+        "name": "RFID-Schlüssel für Platz 1 anlernen"
+      },
+      "enroll_2": {
+        "name": "RFID-Schlüssel für Platz 2 anlernen"
+      },
+      "enroll_3": {
+        "name": "RFID-Schlüssel für Platz 3 anlernen"
+      },
+      "enroll_4": {
+        "name": "RFID-Schlüssel für Platz 4 anlernen"
+      },
+      "enroll_5": {
+        "name": "RFID-Schlüssel für Platz 5 anlernen"
+      },
+      "enroll_6": {
+        "name": "RFID-Schlüssel für Platz 6 anlernen"
+      },
+      "pin_1": {
+        "name": "PIN für Platz 1 festlegen"
+      },
+      "pin_2": {
+        "name": "PIN für Platz 2 festlegen"
+      },
+      "pin_3": {
+        "name": "PIN für Platz 3 festlegen"
+      },
+      "pin_4": {
+        "name": "PIN für Platz 4 festlegen"
+      },
+      "pin_5": {
+        "name": "PIN für Platz 5 festlegen"
+      },
+      "pin_6": {
+        "name": "PIN für Platz 6 festlegen"
+      },
+      "sync": {
+        "name": "Einstellungen abgleichen"
+      },
+      "reply1": {
+        "name": "Eigene Antwort 1"
+      },
+      "reply2": {
+        "name": "Eigene Antwort 2"
+      },
+      "reply3": {
+        "name": "Eigene Antwort 3"
+      }
+    },
+    "event": {
+      "access": {
+        "name": "Zutritt",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "granted": "Gewährt",
+              "denied": "Verweigert",
+              "login": "Anmeldung am Menü"
+            }
+          }
+        }
+      },
+      "doorbell": {
+        "name": "Klingel"
+      }
+    },
+    "sensor": {
+      "last_user": {
+        "name": "Letzter Zutritt"
+      },
+      "sync_state": {
+        "name": "Übertragung",
+        "state": {
+          "idle": "Bereit",
+          "connecting": "Verbindung wird aufgebaut",
+          "syncing": "Übertragung läuft",
+          "done": "Aktuell",
+          "error": "Fehlgeschlagen",
+          "offline": "Nicht erreichbar"
+        }
+      }
+    },
+    "switch": {
+      "user_enabled": {
+        "name": "Freigabe Platz {slot}"
+      },
+      "mute_bell": {
+        "name": "Klingel stumm"
+      },
+      "mute_all": {
+        "name": "Alle Töne stumm"
+      },
+      "channel": {
+        "name": "Kanal {number}"
+      }
+    },
+    "number": {
+      "vol_ring": {
+        "name": "Lautstärke Klingel"
+      },
+      "volume": {
+        "name": "Allgemeine Lautstärke"
+      }
+    },
+    "select": {
+      "scheme": {
+        "name": "Farbschema",
+        "state": {
+          "night": "Nacht",
+          "ocean": "Ozean",
+          "forest": "Wald",
+          "light": "Hell",
+          "graphite": "Graphit",
+          "custom": "Eigene Farben"
+        }
+      },
+      "layout": {
+        "name": "Ansicht der Startseite",
+        "state": {
+          "classic": "Klassisch",
+          "round": "Große runde Klingel"
+        }
+      }
+    }
+  },
+  "services": {
+    "play_sound": {
+      "name": "Ton abspielen",
+      "description": "Spielt einen Titel von der SD-Karte des Türpanels ab.",
+      "fields": {
+        "track": {
+          "name": "Titelnummer",
+          "description": "Nummer der Datei im Ordner /mp3. 0 stoppt die Wiedergabe."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leer lassen für alle Terminals."
+        }
+      }
+    },
+    "answer_bell": {
+      "name": "Auf Klingeln antworten",
+      "description": "Beantwortet ein laufendes Klingeln.",
+      "fields": {
+        "answer": {
+          "name": "Antwort",
+          "description": "Was das Display anzeigen soll."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Bei nur einem Terminal nicht nötig."
+        }
+      }
+    },
+    "notify_bell": {
+      "name": "Klingel-Benachrichtigung mit Antwort",
+      "description": "Sendet eine Benachrichtigung mit Tasten zum Zusagen und Absagen. Die Tasten erscheinen nur in der Home-Assistant-App.",
+      "fields": {
+        "targets": {
+          "name": "Empfänger",
+          "description": "Wer benachrichtigt wird."
+        },
+        "camera": {
+          "name": "Kamera",
+          "description": "Hängt ein aktuelles Bild dieser Kamera an."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Leer lassen für den Titel aus der Verwaltung."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Leer lassen für die Nachricht aus der Verwaltung."
+        },
+        "accept": {
+          "name": "Taste für Zusage",
+          "description": "Beschriftung der Taste."
+        },
+        "decline": {
+          "name": "Taste für Absage",
+          "description": "Beschriftung der Taste."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Bei nur einem Terminal nicht nötig."
+        },
+        "custom": {
+          "name": "Eigene Antworten anbieten",
+          "description": "Fügt die eingeschalteten eigenen Antworten als weitere Tasten hinzu. Android zeigt höchstens drei Tasten."
+        }
+      }
+    },
+    "grant_limited_access": {
+      "name": "Befristeten Zutritt freigeben",
+      "description": "Gibt einen Benutzer frei und sperrt ihn wieder, sobald die Zutritte verbraucht sind oder die Zeit abgelaufen ist.",
+      "fields": {
+        "uses": {
+          "name": "Anzahl der Zutritte",
+          "description": "0 bedeutet unbegrenzt."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Leer lassen für keine zeitliche Begrenzung."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Nachricht anzeigen",
+      "description": "Zeigt eine Nachricht auf dem Display. Wird das Gerät gerade bedient, erscheint sie danach.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Bis zu 48 Zeichen."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Bis zu 48 Zeichen. Leer lassen für den Standardtitel."
+        },
+        "duration": {
+          "name": "Anzeigedauer",
+          "description": "Zwischen 3 Sekunden und einer Stunde."
+        },
+        "style": {
+          "name": "Art",
+          "description": "Bestimmt Symbol und Farbe."
+        },
+        "sound": {
+          "name": "Ton abspielen",
+          "description": "Spielt einen kurzen Hinweiston."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leer lassen für alle Terminals."
+        }
+      }
+    },
+    "hide_message": {
+      "name": "Nachricht schließen",
+      "description": "Schließt eine angezeigte Nachricht.",
+      "fields": {
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leer lassen für alle Terminals."
+        }
+      }
+    }
+  },
+  "selector": {
+    "answer": {
+      "options": {
+        "coming": "Zusagen",
+        "decline": "Absagen",
+        "reply1": "Eigene Antwort 1",
+        "reply2": "Eigene Antwort 2",
+        "reply3": "Eigene Antwort 3"
+      }
+    },
+    "style": {
+      "options": {
+        "info": "Hinweis",
+        "success": "Erfolg",
+        "warning": "Warnung"
+      }
+    }
+  }
+}

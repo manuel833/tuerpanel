@@ -1,0 +1,46 @@
+blueprint:
+  name: "Türpanel: Bei Abwesenheit automatisch absagen"
+  description: "Sagt beim Klingeln automatisch ab, wenn keine der ausgewählten Personen zu Hause ist."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    bell:
+      name: "Klingel"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, device_class: doorbell}}}
+    people:
+      name: "Personen"
+      selector: {entity: {multiple: true, filter: {domain: person}}}
+    wait:
+      name: "Vorher warten"
+      default: 2
+      selector: {number: {min: 0, max: 60, step: 1, mode: box, unit_of_measurement: "s"}}
+    extra:
+      name: "Zusätzliche Bedingungen"
+      default: []
+      selector: {condition: {}}
+
+triggers:
+  - trigger: doorbell.rang
+    target:
+      entity_id: !input bell
+mode: single
+max_exceeded: silent
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: !input people
+        match: any
+        state: home
+  - condition: and
+    conditions: !input extra
+actions:
+  - delay:
+      seconds: !input wait
+  - action: tuerpanel.answer_bell
+    continue_on_error: true
+    data:
+      panel: !input bell
+      answer: decline

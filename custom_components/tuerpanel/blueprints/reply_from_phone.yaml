@@ -1,0 +1,58 @@
+blueprint:
+  name: "Türpanel: Vom Handy auf das Klingeln antworten"
+  description: "Sendet beim Klingeln eine Benachrichtigung mit Tasten zum Zusagen und Absagen. Die Tasten erscheinen nur in der Home-Assistant-App."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    bell:
+      name: "Klingel"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, device_class: doorbell}}}
+    notify:
+      name: "Empfänger"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    camera:
+      name: "Kamerabild (optional)"
+      default: ""
+      selector: {entity: {filter: {domain: camera}}}
+    title:
+      name: "Titel"
+      description: "Leer lassen für den Titel aus der Verwaltung."
+      default: ""
+      selector: {text: {}}
+    message:
+      name: "Nachricht"
+      description: "Leer lassen für die Nachricht aus der Verwaltung."
+      default: ""
+      selector: {text: {}}
+    accept:
+      name: "Taste für Zusage"
+      default: "Ich komme"
+      selector: {text: {}}
+    decline:
+      name: "Taste für Absage"
+      default: "Gerade nicht"
+      selector: {text: {}}
+    extra:
+      name: "Zusätzliche Bedingungen"
+      default: []
+      selector: {condition: {}}
+
+triggers:
+  - trigger: doorbell.rang
+    target:
+      entity_id: !input bell
+mode: single
+max_exceeded: silent
+conditions: !input extra
+actions:
+  - action: tuerpanel.notify_bell
+    data:
+      panel: !input bell
+      targets: !input notify
+      camera: !input camera
+      title: !input title
+      message: !input message
+      accept: !input accept
+      decline: !input decline

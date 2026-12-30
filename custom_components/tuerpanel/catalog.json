@@ -1,0 +1,2804 @@
+{
+ "users": 20,
+ "tags": 50,
+ "charset": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~äöüÄÖÜßéèêàáçñóíúÉÈÀÇôûîâëï…€°’–",
+ "max_text": 48,
+ "text_slots": 128,
+ "setting_slots": 64,
+ "icons": [
+  "Lampe",
+  "Steckdose",
+  "Tür",
+  "Garage",
+  "Szene",
+  "Musik",
+  "Ventilator",
+  "Schloss",
+  "Haus",
+  "Play"
+ ],
+ "sounds": {
+  "1": "Verspielt",
+  "2": "Bestätigung",
+  "3": "Ablehnung",
+  "4": "Ding-Dong",
+  "5": "Westminster",
+  "6": "Marimba",
+  "7": "Klassische Klingel",
+  "8": "Sanfter Gong",
+  "9": "Retro",
+  "10": "Weihnachtsglöckchen",
+  "11": "Erfolg hell",
+  "12": "Fehler tief",
+  "13": "Klick",
+  "101": "Ding-Dong (Aufnahme)",
+  "102": "Ding-Dong kurz",
+  "103": "Alte mechanische Türklingel",
+  "104": "Elektronische Türklingel",
+  "105": "Schelle an der Haustür",
+  "106": "Dreiklang-Klingel",
+  "107": "Klopfen an der Tür",
+  "108": "Telefon W48",
+  "109": "Britisches Telefon (1965)",
+  "110": "Bürotelefon der 60er",
+  "121": "Hund bellt",
+  "122": "Kleiner Hund bellt",
+  "123": "Katze miaut",
+  "124": "Katze schnurrt und miaut",
+  "125": "Hahn kräht",
+  "126": "Huhn gackert",
+  "127": "Kuh muht",
+  "128": "Schaf blökt",
+  "129": "Ziege meckert",
+  "130": "Schwein grunzt",
+  "131": "Pferd wiehert",
+  "132": "Enten quaken",
+  "133": "Truthahn kollert",
+  "141": "Boing",
+  "142": "Zugpfeife aufwärts",
+  "143": "Zugpfeife abwärts",
+  "144": "Glitzern",
+  "145": "Traurige Posaune",
+  "146": "Clownshupe",
+  "147": "Furz",
+  "148": "Langer Furz",
+  "149": "Rülpser",
+  "150": "Kurzer Rülpser",
+  "151": "Lachen",
+  "152": "Finsteres Lachen",
+  "153": "Gelächter",
+  "154": "Autohupe (zweimal)",
+  "155": "Autohupe",
+  "156": "Roboter wacht auf",
+  "157": "Roboter piept",
+  "158": "Roboter sagt Nein",
+  "161": "8-Bit aufwärts",
+  "162": "8-Bit abwärts",
+  "163": "Pizzicato aufwärts",
+  "164": "Pizzicato abwärts",
+  "165": "Saxofon aufwärts",
+  "166": "Saxofon abwärts",
+  "167": "Saxofon, wehmütig",
+  "168": "Steeldrum aufwärts",
+  "169": "Steeldrum abwärts",
+  "170": "Fanfare",
+  "171": "Große Fanfare",
+  "172": "Erfolg freigeschaltet",
+  "173": "Vibrafon",
+  "174": "Zauberharfe",
+  "175": "Zauberspruch",
+  "176": "Applaus",
+  "177": "Münze",
+  "181": "Bestätigung, modern",
+  "182": "Bestätigung, Akkord",
+  "183": "Fehler, modern",
+  "184": "Fehler, brummend",
+  "185": "Hinweis, fragend",
+  "186": "Glasklang",
+  "187": "Aufsteigend",
+  "188": "Absteigend",
+  "189": "Tastenton, weich",
+  "190": "Schalter",
+  "191": "Klick, kurz",
+  "201": "Power-up",
+  "202": "Power-up, kurz",
+  "203": "Digitaler Dreiklang",
+  "204": "Digital aufwärts",
+  "205": "Digital abwärts",
+  "206": "Phaser aufwärts",
+  "207": "Phaser abwärts",
+  "208": "Raumschifftür öffnet",
+  "209": "Raumschifftür schließt",
+  "210": "Bordcomputer",
+  "211": "Kraftfeld",
+  "212": "Retro-Laser",
+  "221": "Holztür öffnet",
+  "222": "Holztür schließt",
+  "223": "Knarzen",
+  "224": "Riegel",
+  "225": "Münzen klimpern",
+  "226": "Karten mischen",
+  "227": "Würfelbecher",
+  "228": "Würfelwurf",
+  "241": "„Correct“",
+  "242": "„Wrong“",
+  "243": "„Mission completed“",
+  "244": "„Mission failed“",
+  "245": "„Level up“",
+  "246": "„Congratulations“",
+  "247": "„Hurry up“",
+  "248": "„Time over“",
+  "249": "„You win“",
+  "250": "„Game over“"
+ },
+ "sound_groups": [
+  {
+   "key": "base",
+   "label": "Grundausstattung",
+   "en": "Basics",
+   "tracks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "key": "bells",
+   "label": "Klingeln und Telefone",
+   "en": "Doorbells and phones",
+   "tracks": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110
+   ]
+  },
+  {
+   "key": "animals",
+   "label": "Tiergeräusche",
+   "en": "Animal sounds",
+   "tracks": [
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133
+   ]
+  },
+  {
+   "key": "fun",
+   "label": "Lustige Geräusche",
+   "en": "Funny sounds",
+   "tracks": [
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158
+   ]
+  },
+  {
+   "key": "jingles",
+   "label": "Melodien und Erfolge",
+   "en": "Jingles and achievements",
+   "tracks": [
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177
+   ]
+  },
+  {
+   "key": "ui",
+   "label": "Signaltöne",
+   "en": "Interface sounds",
+   "tracks": [
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ]
+  },
+  {
+   "key": "scifi",
+   "label": "Digital und Science-Fiction",
+   "en": "Digital and sci-fi",
+   "tracks": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212
+   ]
+  },
+  {
+   "key": "foley",
+   "label": "Geräusche",
+   "en": "Foley sounds",
+   "tracks": [
+    221,
+    222,
+    223,
+    224,
+    225,
+    226,
+    227,
+    228
+   ]
+  },
+  {
+   "key": "voice",
+   "label": "Ansagen (Englisch)",
+   "en": "Voice announcements",
+   "tracks": [
+    241,
+    242,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249,
+    250
+   ]
+  }
+ ],
+ "base_texts": 128,
+ "base_settings": 54,
+ "en": {
+  "icons": [
+   "Lamp",
+   "Socket",
+   "Door",
+   "Garage",
+   "Scene",
+   "Music",
+   "Fan",
+   "Lock",
+   "House",
+   "Play"
+  ],
+  "sounds": {
+   "1": "Playful",
+   "2": "Confirmation",
+   "3": "Rejection",
+   "4": "Ding-dong",
+   "5": "Westminster",
+   "6": "Marimba",
+   "7": "Classic bell",
+   "8": "Soft gong",
+   "9": "Retro",
+   "10": "Christmas bells",
+   "11": "Bright success",
+   "12": "Low error",
+   "13": "Click",
+   "101": "Ding-dong (recorded)",
+   "102": "Short ding-dong",
+   "103": "Old mechanical doorbell",
+   "104": "Electronic doorbell",
+   "105": "Front door bell",
+   "106": "Three-note chime",
+   "107": "Knock on the door",
+   "108": "W48 telephone",
+   "109": "British telephone (1965)",
+   "110": "1960s office phone",
+   "121": "Dog barking",
+   "122": "Small dog barking",
+   "123": "Cat meowing",
+   "124": "Cat purring and meowing",
+   "125": "Rooster crowing",
+   "126": "Chicken clucking",
+   "127": "Cow mooing",
+   "128": "Sheep bleating",
+   "129": "Goat bleating",
+   "130": "Pig grunting",
+   "131": "Horse neighing",
+   "132": "Ducks quacking",
+   "133": "Turkey gobbling",
+   "141": "Boing",
+   "142": "Slide whistle up",
+   "143": "Slide whistle down",
+   "144": "Sparkle",
+   "145": "Sad trombone",
+   "146": "Clown horn",
+   "147": "Fart",
+   "148": "Long fart",
+   "149": "Burp",
+   "150": "Short burp",
+   "151": "Laughter",
+   "152": "Evil laugh",
+   "153": "Crowd laughter",
+   "154": "Car horn (twice)",
+   "155": "Car horn",
+   "156": "Robot waking up",
+   "157": "Robot beeping",
+   "158": "Robot says no",
+   "161": "8-bit rising",
+   "162": "8-bit falling",
+   "163": "Pizzicato rising",
+   "164": "Pizzicato falling",
+   "165": "Saxophone rising",
+   "166": "Saxophone falling",
+   "167": "Wistful saxophone",
+   "168": "Steel drum rising",
+   "169": "Steel drum falling",
+   "170": "Fanfare",
+   "171": "Grand fanfare",
+   "172": "Achievement unlocked",
+   "173": "Vibraphone",
+   "174": "Magic harp",
+   "175": "Magic spell",
+   "176": "Applause",
+   "177": "Coin",
+   "181": "Modern confirmation",
+   "182": "Chord confirmation",
+   "183": "Modern error",
+   "184": "Buzzing error",
+   "185": "Questioning notice",
+   "186": "Glass chime",
+   "187": "Rising tone",
+   "188": "Falling tone",
+   "189": "Soft key press",
+   "190": "Switch",
+   "191": "Short click",
+   "201": "Power-up",
+   "202": "Short power-up",
+   "203": "Digital triad",
+   "204": "Digital up",
+   "205": "Digital down",
+   "206": "Phaser up",
+   "207": "Phaser down",
+   "208": "Spaceship door opens",
+   "209": "Spaceship door closes",
+   "210": "On-board computer",
+   "211": "Force field",
+   "212": "Retro laser",
+   "221": "Wooden door opens",
+   "222": "Wooden door closes",
+   "223": "Creak",
+   "224": "Latch",
+   "225": "Jingling coins",
+   "226": "Shuffling cards",
+   "227": "Shaking dice",
+   "228": "Dice roll",
+   "241": "“Correct”",
+   "242": "“Wrong”",
+   "243": "“Mission completed”",
+   "244": "“Mission failed”",
+   "245": "“Level up”",
+   "246": "“Congratulations”",
+   "247": "“Hurry up”",
+   "248": "“Time over”",
+   "249": "“You win”",
+   "250": "“Game over”"
+  }
+ },
+ "texts": [
+  {
+   "id": 0,
+   "key": "brand",
+   "group": "Startseite",
+   "label": "Titel",
+   "default": "Willkommen",
+   "en": {
+    "label": "Title",
+    "default": "Welcome",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 1,
+   "key": "brand_sub",
+   "group": "Startseite",
+   "label": "Untertitel",
+   "default": "Schön, dass du da bist",
+   "en": {
+    "label": "Subtitle",
+    "default": "Nice to have you here",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 2,
+   "key": "first_sub",
+   "group": "Startseite",
+   "label": "Untertitel vor der Einrichtung",
+   "default": "Einrichtung in Home Assistant",
+   "en": {
+    "label": "Subtitle before setup",
+    "default": "Set up in Home Assistant",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 3,
+   "key": "btn_pin",
+   "group": "Startseite",
+   "label": "Beschriftung der PIN-Taste",
+   "default": "PIN",
+   "en": {
+    "label": "Label of the PIN button",
+    "default": "PIN",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 4,
+   "key": "btn_light",
+   "group": "Startseite",
+   "label": "Beschriftung der Licht-Taste",
+   "default": "Licht",
+   "en": {
+    "label": "Label of the light button",
+    "default": "Light",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 5,
+   "key": "btn_bell",
+   "group": "Startseite",
+   "label": "Beschriftung der Klingeltaste",
+   "default": "Klingeln",
+   "en": {
+    "label": "Label of the bell button",
+    "default": "Ring",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 6,
+   "key": "next",
+   "group": "Startseite",
+   "label": "Hinweis zum Schließen einer Meldung",
+   "default": "Weiter",
+   "en": {
+    "label": "Hint for closing a message",
+    "default": "Continue",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 7,
+   "key": "welcome",
+   "group": "Begrüßung und Zutritt",
+   "label": "Begrüßung nach erfolgreichem Zutritt",
+   "default": "Willkommen!",
+   "en": {
+    "label": "Greeting after access is granted",
+    "default": "Welcome!",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 8,
+   "key": "welcome_sub",
+   "group": "Begrüßung und Zutritt",
+   "label": "Untertitel der Begrüßung",
+   "default": "Zutritt freigegeben",
+   "en": {
+    "label": "Subtitle of the greeting",
+    "default": "Access granted",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 9,
+   "key": "checking",
+   "group": "Begrüßung und Zutritt",
+   "label": "Berechtigung wird geprüft · Titel",
+   "default": "Wird geprüft",
+   "en": {
+    "label": "Checking permission · Title",
+    "default": "Checking",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 10,
+   "key": "checking_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Berechtigung wird geprüft · Beschreibung",
+   "default": "Deine Berechtigung wird geprüft.",
+   "en": {
+    "label": "Checking permission · Description",
+    "default": "Your permission is being checked.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 11,
+   "key": "denied",
+   "group": "Begrüßung und Zutritt",
+   "label": "Unbekannter Schlüssel · Titel",
+   "default": "Unbekannter Schlüssel",
+   "en": {
+    "label": "Unknown key · Title",
+    "default": "Unknown key",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 12,
+   "key": "denied_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Unbekannter Schlüssel · Beschreibung",
+   "default": "Dieser Schlüssel ist nicht hinterlegt.",
+   "en": {
+    "label": "Unknown key · Description",
+    "default": "This key is not registered.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 13,
+   "key": "noaccess",
+   "group": "Begrüßung und Zutritt",
+   "label": "Zutritt verweigert · Titel",
+   "default": "Kein Zutritt",
+   "en": {
+    "label": "Access denied · Title",
+    "default": "No access",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 14,
+   "key": "noaccess_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Zutritt verweigert · Beschreibung",
+   "default": "Du hast derzeit keine Berechtigung.",
+   "en": {
+    "label": "Access denied · Description",
+    "default": "You do not have permission right now.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 15,
+   "key": "noha",
+   "group": "Begrüßung und Zutritt",
+   "label": "Home Assistant antwortet nicht · Titel",
+   "default": "Keine Verbindung",
+   "en": {
+    "label": "Home Assistant does not respond · Title",
+    "default": "No connection",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 16,
+   "key": "noha_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Home Assistant antwortet nicht · Beschreibung",
+   "default": "Home Assistant antwortet nicht.",
+   "en": {
+    "label": "Home Assistant does not respond · Description",
+    "default": "Home Assistant is not responding.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 17,
+   "key": "badpin",
+   "group": "Begrüßung und Zutritt",
+   "label": "Falsche PIN · Titel",
+   "default": "Falsche PIN",
+   "en": {
+    "label": "Wrong PIN · Title",
+    "default": "Wrong PIN",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 18,
+   "key": "badpin_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Falsche PIN · Beschreibung",
+   "default": "Bitte versuche es erneut.",
+   "en": {
+    "label": "Wrong PIN · Description",
+    "default": "Please try again.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 19,
+   "key": "locked",
+   "group": "Begrüßung und Zutritt",
+   "label": "PIN-Eingabe gesperrt · Titel",
+   "default": "PIN gesperrt",
+   "en": {
+    "label": "PIN entry locked · Title",
+    "default": "PIN locked",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 20,
+   "key": "locked_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "PIN-Eingabe gesperrt · Beschreibung",
+   "default": "Bitte warte kurz oder nutze deinen Schlüssel.",
+   "en": {
+    "label": "PIN entry locked · Description",
+    "default": "Please wait a moment or use your key.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 21,
+   "key": "wait",
+   "group": "Begrüßung und Zutritt",
+   "label": "PIN wird verarbeitet · Titel",
+   "default": "Einen Moment",
+   "en": {
+    "label": "PIN is being processed · Title",
+    "default": "One moment",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 22,
+   "key": "wait_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "PIN wird verarbeitet · Beschreibung",
+   "default": "Deine PIN wird verarbeitet.",
+   "en": {
+    "label": "PIN is being processed · Description",
+    "default": "Your PIN is being processed.",
+    "group": "Greeting and access"
+   }
+  },
+  {
+   "id": 23,
+   "key": "ring",
+   "group": "Klingel",
+   "label": "Es klingelt · Titel",
+   "default": "Es klingelt …",
+   "en": {
+    "label": "Doorbell ringing · Title",
+    "default": "Ringing …",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 24,
+   "key": "ring_d",
+   "group": "Klingel",
+   "label": "Es klingelt · Beschreibung",
+   "default": "Bitte warte auf eine Antwort.",
+   "en": {
+    "label": "Doorbell ringing · Description",
+    "default": "Please wait for an answer.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 25,
+   "key": "coming",
+   "group": "Klingel",
+   "label": "Zusage · Titel",
+   "default": "Bin gleich da!",
+   "en": {
+    "label": "Accepted · Title",
+    "default": "Be right there!",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 26,
+   "key": "coming_d",
+   "group": "Klingel",
+   "label": "Zusage · Beschreibung",
+   "default": "Bitte warte einen Moment.",
+   "en": {
+    "label": "Accepted · Description",
+    "default": "Please wait a moment.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 27,
+   "key": "decline",
+   "group": "Klingel",
+   "label": "Absage · Titel",
+   "default": "Leider nein",
+   "en": {
+    "label": "Declined · Title",
+    "default": "Sorry, not now",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 28,
+   "key": "decline_d",
+   "group": "Klingel",
+   "label": "Absage · Beschreibung",
+   "default": "Bitte versuche es später noch einmal.",
+   "en": {
+    "label": "Declined · Description",
+    "default": "Please try again later.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 29,
+   "key": "missed",
+   "group": "Klingel",
+   "label": "Keine Antwort · Titel",
+   "default": "Keine Antwort",
+   "en": {
+    "label": "No answer · Title",
+    "default": "No answer",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 30,
+   "key": "missed_d",
+   "group": "Klingel",
+   "label": "Keine Antwort · Beschreibung",
+   "default": "Bitte versuche es später noch einmal.",
+   "en": {
+    "label": "No answer · Description",
+    "default": "Please try again later.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 31,
+   "key": "lights",
+   "group": "Steuerung",
+   "label": "Titel des Steuerungsmenüs",
+   "default": "Licht",
+   "en": {
+    "label": "Title of the control menu",
+    "default": "Light",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 32,
+   "key": "alloff",
+   "group": "Steuerung",
+   "label": "Beschriftung der Taste „Alles aus“",
+   "default": "Alles aus",
+   "en": {
+    "label": "Label of the “All off” button",
+    "default": "All off",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 33,
+   "key": "nolights",
+   "group": "Steuerung",
+   "label": "Hinweis bei leerem Menü",
+   "default": "Keine Geräte verfügbar",
+   "en": {
+    "label": "Hint for an empty menu",
+    "default": "No devices available",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 34,
+   "key": "triggered",
+   "group": "Steuerung",
+   "label": "Rückmeldung nach dem Auslösen",
+   "default": "Ausgelöst",
+   "en": {
+    "label": "Feedback after triggering",
+    "default": "Triggered",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 35,
+   "key": "login_hint",
+   "group": "Steuerung",
+   "label": "Titel der Anmeldung für das Menü",
+   "default": "PIN oder NFC",
+   "en": {
+    "label": "Title of the menu login",
+    "default": "PIN or NFC",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 36,
+   "key": "h_enter",
+   "group": "PIN und Schlüssel",
+   "label": "Titel der PIN-Eingabe",
+   "default": "PIN eingeben",
+   "en": {
+    "label": "Title of the PIN entry",
+    "default": "Enter PIN",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 37,
+   "key": "h_pinset",
+   "group": "PIN und Schlüssel",
+   "label": "Titel beim Festlegen einer PIN",
+   "default": "Neue PIN",
+   "en": {
+    "label": "Title when setting a PIN",
+    "default": "New PIN",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 38,
+   "key": "h_pinrepeat",
+   "group": "PIN und Schlüssel",
+   "label": "Titel beim Wiederholen der PIN",
+   "default": "PIN wiederholen",
+   "en": {
+    "label": "Title when repeating the PIN",
+    "default": "Repeat PIN",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 39,
+   "key": "mismatch",
+   "group": "PIN und Schlüssel",
+   "label": "PINs stimmen nicht überein · Titel",
+   "default": "PINs ungleich",
+   "en": {
+    "label": "PINs do not match · Title",
+    "default": "PINs differ",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 40,
+   "key": "mismatch_d",
+   "group": "PIN und Schlüssel",
+   "label": "PINs stimmen nicht überein · Beschreibung",
+   "default": "Bitte lege die PIN erneut fest.",
+   "en": {
+    "label": "PINs do not match · Description",
+    "default": "Please set the PIN again.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 41,
+   "key": "pinsaved",
+   "group": "PIN und Schlüssel",
+   "label": "PIN gespeichert · Titel",
+   "default": "PIN gespeichert",
+   "en": {
+    "label": "PIN saved · Title",
+    "default": "PIN saved",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 42,
+   "key": "pinsaved_d",
+   "group": "PIN und Schlüssel",
+   "label": "PIN gespeichert · Beschreibung",
+   "default": "Du kannst dich jetzt mit dieser PIN anmelden.",
+   "en": {
+    "label": "PIN saved · Description",
+    "default": "You can now sign in with this PIN.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 43,
+   "key": "pintaken",
+   "group": "PIN und Schlüssel",
+   "label": "PIN bereits vergeben · Titel",
+   "default": "PIN vergeben",
+   "en": {
+    "label": "PIN already taken · Title",
+    "default": "PIN taken",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 44,
+   "key": "pintaken_d",
+   "group": "PIN und Schlüssel",
+   "label": "PIN bereits vergeben · Beschreibung",
+   "default": "Bitte wähle eine andere PIN.",
+   "en": {
+    "label": "PIN already taken · Description",
+    "default": "Please choose another PIN.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 45,
+   "key": "h_enroll",
+   "group": "PIN und Schlüssel",
+   "label": "Titel beim Anlernen eines Schlüssels",
+   "default": "Schlüssel",
+   "en": {
+    "label": "Title when adding a key",
+    "default": "Key",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 46,
+   "key": "scan",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel anlernen · Titel",
+   "default": "Schlüssel anlernen",
+   "en": {
+    "label": "Add key · Title",
+    "default": "Add key",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 47,
+   "key": "scan_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel anlernen · Beschreibung",
+   "default": "Halte den Schlüssel an das Lesegerät.",
+   "en": {
+    "label": "Add key · Description",
+    "default": "Hold the key to the reader.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 48,
+   "key": "stored",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel gespeichert · Titel",
+   "default": "Schlüssel {n}",
+   "en": {
+    "label": "Key saved · Title",
+    "default": "Key {n}",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 49,
+   "key": "stored_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel gespeichert · Beschreibung",
+   "default": "Der Schlüssel wurde gespeichert.",
+   "en": {
+    "label": "Key saved · Description",
+    "default": "The key has been saved.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 50,
+   "key": "same",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel bereits bekannt · Titel",
+   "default": "Bereits bekannt",
+   "en": {
+    "label": "Key already known · Title",
+    "default": "Already known",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 51,
+   "key": "same_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel bereits bekannt · Beschreibung",
+   "default": "Dieser Schlüssel ist schon hinterlegt.",
+   "en": {
+    "label": "Key already known · Description",
+    "default": "This key is already registered.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 52,
+   "key": "offline",
+   "group": "PIN und Schlüssel",
+   "label": "Lesegerät gestört · Titel",
+   "default": "Lesegerät gestört",
+   "en": {
+    "label": "Reader fault · Title",
+    "default": "Reader fault",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 53,
+   "key": "offline_d",
+   "group": "PIN und Schlüssel",
+   "label": "Lesegerät gestört · Beschreibung",
+   "default": "Bitte prüfe die Verkabelung des Lesegeräts.",
+   "en": {
+    "label": "Reader fault · Description",
+    "default": "Please check the wiring of the reader.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 54,
+   "key": "slot",
+   "group": "PIN und Schlüssel",
+   "label": "Ersatzname für Benutzer ohne Namen",
+   "default": "Platz {n}",
+   "en": {
+    "label": "Fallback name for unnamed users",
+    "default": "Slot {n}",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 55,
+   "key": "notset",
+   "group": "System",
+   "label": "Noch nicht eingerichtet · Titel",
+   "default": "Nicht eingerichtet",
+   "en": {
+    "label": "Not set up yet · Title",
+    "default": "Not set up",
+    "group": "System"
+   }
+  },
+  {
+   "id": 56,
+   "key": "notset_d",
+   "group": "System",
+   "label": "Noch nicht eingerichtet · Beschreibung",
+   "default": "Bitte richte den Zugang in Home Assistant ein.",
+   "en": {
+    "label": "Not set up yet · Description",
+    "default": "Please set up access in Home Assistant.",
+    "group": "System"
+   }
+  },
+  {
+   "id": 57,
+   "key": "fault",
+   "group": "System",
+   "label": "Schwerwiegender Fehler · Titel",
+   "default": "Gerätefehler",
+   "en": {
+    "label": "Critical error · Title",
+    "default": "Device error",
+    "group": "System"
+   }
+  },
+  {
+   "id": 58,
+   "key": "fault_d",
+   "group": "System",
+   "label": "Schwerwiegender Fehler · Beschreibung",
+   "default": "Bitte starte das Gerät neu.",
+   "en": {
+    "label": "Critical error · Description",
+    "default": "Please restart the device.",
+    "group": "System"
+   }
+  },
+  {
+   "id": 59,
+   "key": "calibrate",
+   "group": "System",
+   "label": "Touchscreen kalibrieren · Titel",
+   "default": "Touch kalibrieren",
+   "en": {
+    "label": "Calibrate touchscreen · Title",
+    "default": "Calibrate touch",
+    "group": "System"
+   }
+  },
+  {
+   "id": 60,
+   "key": "calibrate_d",
+   "group": "System",
+   "label": "Touchscreen kalibrieren · Beschreibung",
+   "default": "Tippe mit dem Stift auf jeden Punkt.",
+   "en": {
+    "label": "Calibrate touchscreen · Description",
+    "default": "Tap each point with the stylus.",
+    "group": "System"
+   }
+  },
+  {
+   "id": 61,
+   "key": "calerror",
+   "group": "System",
+   "label": "Kalibrierung fehlgeschlagen · Titel",
+   "default": "Noch einmal",
+   "en": {
+    "label": "Calibration failed · Title",
+    "default": "Once more",
+    "group": "System"
+   }
+  },
+  {
+   "id": 62,
+   "key": "calerror_d",
+   "group": "System",
+   "label": "Kalibrierung fehlgeschlagen · Beschreibung",
+   "default": "Bitte triff die Punkte möglichst genau.",
+   "en": {
+    "label": "Calibration failed · Description",
+    "default": "Please hit the points as precisely as you can.",
+    "group": "System"
+   }
+  },
+  {
+   "id": 63,
+   "key": "timeout",
+   "group": "System",
+   "label": "Zeitüberschreitung · Titel",
+   "default": "Zeitüberschreitung",
+   "en": {
+    "label": "Timeout · Title",
+    "default": "Timed out",
+    "group": "System"
+   }
+  },
+  {
+   "id": 64,
+   "key": "timeout_d",
+   "group": "System",
+   "label": "Zeitüberschreitung · Beschreibung",
+   "default": "Das hat zu lange gedauert. Versuche es erneut.",
+   "en": {
+    "label": "Timeout · Description",
+    "default": "That took too long. Please try again.",
+    "group": "System"
+   }
+  },
+  {
+   "id": 80,
+   "key": "outtime",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Außerhalb der Zugangszeiten · Titel",
+   "default": "Keine Zugangszeit",
+   "en": {
+    "label": "Outside access hours · Title",
+    "default": "Outside hours",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 81,
+   "key": "outtime_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Außerhalb der Zugangszeiten · Beschreibung",
+   "default": "Außerhalb der Zutrittszeit!",
+   "en": {
+    "label": "Outside access hours · Description",
+    "default": "Outside your access hours!",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 82,
+   "key": "expired",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Zugang abgelaufen · Titel",
+   "default": "Zugang abgelaufen",
+   "en": {
+    "label": "Access expired · Title",
+    "default": "Access expired",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 83,
+   "key": "expired_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Zugang abgelaufen · Beschreibung",
+   "default": "Dein Zugang ist nicht mehr gültig.",
+   "en": {
+    "label": "Access expired · Description",
+    "default": "Your access is no longer valid.",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 84,
+   "key": "disabled",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Benutzer gesperrt · Titel",
+   "default": "Zugang gesperrt",
+   "en": {
+    "label": "User blocked · Title",
+    "default": "Access blocked",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 85,
+   "key": "disabled_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Benutzer gesperrt · Beschreibung",
+   "default": "Dein Zugang ist derzeit gesperrt.",
+   "en": {
+    "label": "User blocked · Description",
+    "default": "Your access is currently blocked.",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 86,
+   "key": "condition",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Bedingung nicht erfüllt · Titel",
+   "default": "Derzeit kein Zutritt",
+   "en": {
+    "label": "Condition not met · Title",
+    "default": "No access now",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 87,
+   "key": "condition_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Bedingung nicht erfüllt · Beschreibung",
+   "default": "Der Zutritt ist im Moment nicht möglich.",
+   "en": {
+    "label": "Condition not met · Description",
+    "default": "Access is not possible at the moment.",
+    "group": "Access restrictions"
+   }
+  },
+  {
+   "id": 116,
+   "key": "ident",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel identifizieren · Titel",
+   "default": "Schlüssel prüfen",
+   "en": {
+    "label": "Identify key · Title",
+    "default": "Check key",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 117,
+   "key": "ident_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel identifizieren · Beschreibung",
+   "default": "Halte den Schlüssel an das Lesegerät.",
+   "en": {
+    "label": "Identify key · Description",
+    "default": "Hold the key to the reader.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 118,
+   "key": "identok",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel identifiziert · Titel",
+   "default": "Schlüssel erkannt",
+   "en": {
+    "label": "Key identified · Title",
+    "default": "Key recognized",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 119,
+   "key": "identok_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüssel identifiziert · Beschreibung",
+   "default": "Dieser Schlüssel gehört zu:",
+   "en": {
+    "label": "Key identified · Description",
+    "default": "This key belongs to:",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 120,
+   "key": "tagfull",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüsselspeicher voll · Titel",
+   "default": "Speicher voll",
+   "en": {
+    "label": "Key storage full · Title",
+    "default": "Storage full",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 121,
+   "key": "tagfull_d",
+   "group": "PIN und Schlüssel",
+   "label": "Schlüsselspeicher voll · Beschreibung",
+   "default": "Bitte lösche zuerst einen anderen Schlüssel.",
+   "en": {
+    "label": "Key storage full · Description",
+    "default": "Please delete another key first.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 122,
+   "key": "login_sub",
+   "group": "Steuerung",
+   "label": "Hinweis bei der Anmeldung für das Menü",
+   "default": "PIN eingeben oder NFC vorhalten",
+   "en": {
+    "label": "Hint for the menu login",
+    "default": "Enter PIN or hold up NFC",
+    "group": "Controls"
+   }
+  },
+  {
+   "id": 123,
+   "key": "boot",
+   "group": "System",
+   "label": "Startanimation · Titel",
+   "default": "Wird gestartet",
+   "en": {
+    "label": "Startup animation · Title",
+    "default": "Starting",
+    "group": "System"
+   }
+  },
+  {
+   "id": 124,
+   "key": "boot_d",
+   "group": "System",
+   "label": "Startanimation · Beschreibung",
+   "default": "Verbindung mit Zigbee wird aufgebaut …",
+   "en": {
+    "label": "Startup animation · Description",
+    "default": "Connecting to Zigbee …",
+    "group": "System",
+    "wifi": "Connecting to Wi-Fi …"
+   },
+   "wifi": "Verbindung mit WLAN wird aufgebaut …"
+  },
+  {
+   "id": 125,
+   "key": "boot_ok",
+   "group": "System",
+   "label": "Startanimation · Verbunden",
+   "default": "Verbunden",
+   "en": {
+    "label": "Startup animation · Connected",
+    "default": "Connected",
+    "group": "System"
+   }
+  },
+  {
+   "id": 126,
+   "key": "boot_skip",
+   "group": "System",
+   "label": "Startanimation · Hinweis zum Überspringen",
+   "default": "Zum Überspringen tippen",
+   "en": {
+    "label": "Startup animation · Skip hint",
+    "default": "Tap to skip",
+    "group": "System"
+   }
+  },
+  {
+   "id": 127,
+   "key": "pinshort",
+   "group": "PIN und Schlüssel",
+   "label": "Warnung bei 4-stelliger PIN",
+   "default": "4 Ziffern sind weniger sicher",
+   "en": {
+    "label": "Warning for a 4-digit PIN",
+    "default": "4 digits are less secure",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 128,
+   "key": "twofa",
+   "group": "PIN und Schlüssel",
+   "label": "Titel der PIN-Abfrage nach dem Schlüssel",
+   "default": "Mit PIN bestätigen",
+   "en": {
+    "label": "Title of the PIN prompt after the key",
+    "default": "Confirm with PIN",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 129,
+   "key": "twofa_sub",
+   "group": "PIN und Schlüssel",
+   "label": "Hinweis bei der PIN-Abfrage nach dem Schlüssel",
+   "default": "Schlüssel erkannt, jetzt PIN eingeben",
+   "en": {
+    "label": "Hint for the PIN prompt after the key",
+    "default": "Key recognized. Now enter your PIN.",
+    "group": "PIN and keys"
+   }
+  },
+  {
+   "id": 130,
+   "key": "reply1",
+   "group": "Klingel",
+   "label": "Eigene Antwort 1 · Titel",
+   "default": "Einen Moment",
+   "en": {
+    "label": "Custom answer 1 · Title",
+    "default": "One moment",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 131,
+   "key": "reply1_d",
+   "group": "Klingel",
+   "label": "Eigene Antwort 1 · Beschreibung",
+   "default": "Ich bin in ein paar Minuten bei dir.",
+   "en": {
+    "label": "Custom answer 1 · Description",
+    "default": "I'll be with you in a few minutes.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 132,
+   "key": "reply2",
+   "group": "Klingel",
+   "label": "Eigene Antwort 2 · Titel",
+   "default": "Paket abstellen",
+   "en": {
+    "label": "Custom answer 2 · Title",
+    "default": "Leave the parcel",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 133,
+   "key": "reply2_d",
+   "group": "Klingel",
+   "label": "Eigene Antwort 2 · Beschreibung",
+   "default": "Bitte stell das Paket vor der Tür ab.",
+   "en": {
+    "label": "Custom answer 2 · Description",
+    "default": "Please leave the parcel at the door.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 134,
+   "key": "reply3",
+   "group": "Klingel",
+   "label": "Eigene Antwort 3 · Titel",
+   "default": "Bitte nach hinten",
+   "en": {
+    "label": "Custom answer 3 · Title",
+    "default": "Come to the back",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 135,
+   "key": "reply3_d",
+   "group": "Klingel",
+   "label": "Eigene Antwort 3 · Beschreibung",
+   "default": "Bitte komm hinten in den Garten.",
+   "en": {
+    "label": "Custom answer 3 · Description",
+    "default": "Please come around to the garden.",
+    "group": "Doorbell"
+   }
+  },
+  {
+   "id": 136,
+   "key": "msg",
+   "group": "System",
+   "label": "Standardtitel für Nachrichten",
+   "default": "Nachricht",
+   "en": {
+    "label": "Default title for messages",
+    "default": "Message",
+    "group": "System"
+   }
+  },
+  {
+   "id": 137,
+   "key": "nfc_hint",
+   "group": "Startseite",
+   "label": "NFC-Hinweis",
+   "default": "Schlüssel vorhalten",
+   "en": {
+    "label": "NFC hint",
+    "default": "Hold up your key",
+    "group": "Home screen"
+   },
+   "since": "0.10.1"
+  }
+ ],
+ "internal": {
+  "user1": 65,
+  "user2": 66,
+  "user3": 67,
+  "user4": 68,
+  "user5": 69,
+  "user6": 70,
+  "greet1": 71,
+  "greet2": 72,
+  "greet3": 73,
+  "greet4": 74,
+  "greet5": 75,
+  "greet6": 76,
+  "chan1": 77,
+  "chan2": 78,
+  "chan3": 79,
+  "user7": 88,
+  "user8": 89,
+  "user9": 90,
+  "user10": 91,
+  "user11": 92,
+  "user12": 93,
+  "user13": 94,
+  "user14": 95,
+  "user15": 96,
+  "user16": 97,
+  "user17": 98,
+  "user18": 99,
+  "user19": 100,
+  "user20": 101,
+  "greet7": 102,
+  "greet8": 103,
+  "greet9": 104,
+  "greet10": 105,
+  "greet11": 106,
+  "greet12": 107,
+  "greet13": 108,
+  "greet14": 109,
+  "greet15": 110,
+  "greet16": 111,
+  "greet17": 112,
+  "greet18": 113,
+  "greet19": 114,
+  "greet20": 115
+ },
+ "settings": [
+  {
+   "id": 0,
+   "key": "show_pin",
+   "group": "Startseite",
+   "label": "PIN-Taste anzeigen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Show PIN button",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 1,
+   "key": "show_light",
+   "group": "Startseite",
+   "label": "Licht-Taste anzeigen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "Ohne Licht-Taste nutzt die PIN-Taste die volle Breite.",
+   "en": {
+    "label": "Show light button",
+    "hint": "Without the light button, the PIN button uses the full width.",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 2,
+   "key": "show_bell",
+   "group": "Startseite",
+   "label": "Klingeltaste anzeigen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Show bell button",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 3,
+   "key": "show_sky",
+   "group": "Startseite",
+   "label": "Hintergrundbild anzeigen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Show background image",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 4,
+   "key": "show_alloff",
+   "group": "Startseite",
+   "label": "Taste „Alles aus“ anzeigen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Show “All off” button",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 5,
+   "key": "light_login",
+   "group": "Startseite",
+   "label": "Anmeldung für das Steuerungsmenü verlangen",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "Das Menü öffnet sich erst nach Eingabe einer PIN oder mit einem Schlüssel.",
+   "en": {
+    "label": "Require login for the control menu",
+    "hint": "The menu only opens after entering a PIN or with a key.",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 6,
+   "key": "col_bg",
+   "group": "Farben",
+   "label": "Hintergrund",
+   "type": "color",
+   "default": 4293,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Background",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 7,
+   "key": "col_card",
+   "group": "Farben",
+   "label": "Tasten und Flächen",
+   "type": "color",
+   "default": 6504,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Buttons and surfaces",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 8,
+   "key": "col_accent",
+   "group": "Farben",
+   "label": "Akzentfarbe",
+   "type": "color",
+   "default": 65136,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Accent color",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 9,
+   "key": "col_on_accent",
+   "group": "Farben",
+   "label": "Schrift auf der Akzentfarbe",
+   "type": "color",
+   "default": 4357,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Text on accent color",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 10,
+   "key": "col_text",
+   "group": "Farben",
+   "label": "Schrift",
+   "type": "color",
+   "default": 65468,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Text",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 11,
+   "key": "col_muted",
+   "group": "Farben",
+   "label": "Schrift für Zusatzinformationen",
+   "type": "color",
+   "default": 46650,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Secondary text",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 12,
+   "key": "col_ok",
+   "group": "Farben",
+   "label": "Erfolgsmeldungen",
+   "type": "color",
+   "default": 32568,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Success messages",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 13,
+   "key": "col_err",
+   "group": "Farben",
+   "label": "Fehlermeldungen",
+   "type": "color",
+   "default": 64719,
+   "min": 0,
+   "max": 65535,
+   "en": {
+    "label": "Error messages",
+    "group": "Colors"
+   }
+  },
+  {
+   "id": 14,
+   "key": "notice_s",
+   "group": "Zeiten",
+   "label": "Anzeigedauer von Meldungen",
+   "type": "int",
+   "default": 3,
+   "min": 1,
+   "max": 15,
+   "unit": "s",
+   "hint": "",
+   "en": {
+    "label": "Display time of messages",
+    "group": "Timing"
+   }
+  },
+  {
+   "id": 15,
+   "key": "welcome_s",
+   "group": "Zeiten",
+   "label": "Anzeigedauer der Begrüßung",
+   "type": "int",
+   "default": 4,
+   "min": 2,
+   "max": 20,
+   "unit": "s",
+   "hint": "",
+   "en": {
+    "label": "Display time of the greeting",
+    "group": "Timing"
+   }
+  },
+  {
+   "id": 16,
+   "key": "menu_s",
+   "group": "Zeiten",
+   "label": "Rückkehr zur Startseite nach",
+   "type": "int",
+   "default": 20,
+   "min": 10,
+   "max": 120,
+   "unit": "s",
+   "hint": "Gilt für PIN-Eingabe, Steuerungsmenü und Anlernen.",
+   "en": {
+    "label": "Return to home screen after",
+    "hint": "Applies to PIN entry, the control menu and adding keys.",
+    "group": "Timing"
+   }
+  },
+  {
+   "id": 17,
+   "key": "request_s",
+   "group": "Zeiten",
+   "label": "Maximale Wartezeit auf Home Assistant",
+   "type": "int",
+   "default": 10,
+   "min": 5,
+   "max": 30,
+   "unit": "s",
+   "hint": "",
+   "en": {
+    "label": "Maximum wait for Home Assistant",
+    "group": "Timing"
+   }
+  },
+  {
+   "id": 18,
+   "key": "pulse_s",
+   "group": "Zeiten",
+   "label": "Dauer des Freigabesignals",
+   "type": "int",
+   "default": 2,
+   "min": 1,
+   "max": 30,
+   "unit": "s",
+   "hint": "",
+   "en": {
+    "label": "Duration of the unlock signal",
+    "group": "Timing"
+   }
+  },
+  {
+   "id": 19,
+   "key": "dim_level",
+   "group": "Display",
+   "label": "Stärke der Abdunkelung",
+   "type": "select",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "options": [
+    "Leicht (50 % Helligkeit)",
+    "Mittel (25 % Helligkeit)",
+    "Stark (12 % Helligkeit)",
+    "Display schwarz"
+   ],
+   "en": {
+    "label": "Dimming strength",
+    "options": [
+     "Light (50% brightness)",
+     "Medium (25% brightness)",
+     "Strong (12% brightness)",
+     "Display black"
+    ],
+    "group": "Display"
+   }
+  },
+  {
+   "id": 20,
+   "key": "motion_wake",
+   "group": "Bewegungsmelder",
+   "label": "Display bei Bewegung aufwecken",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Wake display on motion",
+    "group": "Motion sensor"
+   }
+  },
+  {
+   "id": 21,
+   "key": "animate",
+   "group": "Animationen",
+   "label": "Animationen verwenden",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Use animations",
+    "group": "Animations"
+   }
+  },
+  {
+   "id": 22,
+   "key": "unlock_anim",
+   "group": "Animationen",
+   "label": "Animation beim Entsperren",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 2,
+   "options": [
+    "Öffnendes Schloss",
+    "Häkchen",
+    "Welle"
+   ],
+   "en": {
+    "label": "Unlock animation",
+    "options": [
+     "Opening lock",
+     "Check mark",
+     "Wave"
+    ],
+    "group": "Animations"
+   }
+  },
+  {
+   "id": 23,
+   "key": "attempts",
+   "group": "Sicherheit",
+   "label": "Fehlversuche bis zur PIN-Sperre",
+   "type": "int",
+   "default": 3,
+   "min": 1,
+   "max": 10,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Failed attempts before PIN lockout",
+    "group": "Security"
+   }
+  },
+  {
+   "id": 24,
+   "key": "lock_s",
+   "group": "Sicherheit",
+   "label": "Dauer der PIN-Sperre",
+   "type": "int",
+   "default": 60,
+   "min": 10,
+   "max": 3600,
+   "unit": "s",
+   "hint": "",
+   "en": {
+    "label": "Duration of PIN lockout",
+    "group": "Security"
+   }
+  },
+  {
+   "id": 25,
+   "key": "rfid_on",
+   "group": "Sicherheit",
+   "label": "Zutritt per RFID-Schlüssel erlauben",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Allow access with RFID key",
+    "group": "Security"
+   }
+  },
+  {
+   "id": 26,
+   "key": "volume",
+   "group": "Ton",
+   "label": "Allgemeine Lautstärke",
+   "type": "int",
+   "default": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "hint": "Gilt für alle Töne ohne eigene Lautstärke. Bei 0 % bleiben diese stumm.",
+   "en": {
+    "label": "General volume",
+    "hint": "Applies to all sounds without their own volume. At 0% they stay silent.",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 27,
+   "key": "eq",
+   "group": "Ton",
+   "label": "Klangprofil",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 5,
+   "options": [
+    "Normal",
+    "Pop",
+    "Rock",
+    "Jazz",
+    "Klassik",
+    "Bass"
+   ],
+   "en": {
+    "label": "Sound profile",
+    "options": [
+     "Normal",
+     "Pop",
+     "Rock",
+     "Jazz",
+     "Classic",
+     "Bass"
+    ],
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 28,
+   "key": "ring_loop",
+   "group": "Ton",
+   "label": "Wiedergabe",
+   "type": "select",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "options": [
+    "Einmal beim Drücken",
+    "Dauerhaft, solange es klingelt"
+   ],
+   "en": {
+    "label": "Playback",
+    "options": [
+     "Once when pressed",
+     "Continuously while ringing"
+    ],
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 29,
+   "key": "track_ring",
+   "group": "Ton",
+   "label": "Klingelton",
+   "type": "track",
+   "default": 1,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Ringtone",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 30,
+   "key": "track_ok",
+   "group": "Ton",
+   "label": "Zutritt gewährt",
+   "type": "track",
+   "default": 2,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Access granted",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 31,
+   "key": "track_err",
+   "group": "Ton",
+   "label": "Zutritt verweigert",
+   "type": "track",
+   "default": 3,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Access denied",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 32,
+   "key": "track_coming",
+   "group": "Ton",
+   "label": "Zusage nach dem Klingeln",
+   "type": "track",
+   "default": 2,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Accepted after ringing",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 33,
+   "key": "track_decline",
+   "group": "Ton",
+   "label": "Absage oder keine Antwort",
+   "type": "track",
+   "default": 3,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Declined or no answer",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 34,
+   "key": "track_key",
+   "group": "Ton",
+   "label": "Tastenton bei der PIN-Eingabe",
+   "type": "track",
+   "default": 0,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Key tone during PIN entry",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 35,
+   "key": "icon1",
+   "group": "intern",
+   "label": "Symbol 1",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 1",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 36,
+   "key": "trigger1",
+   "group": "intern",
+   "label": "Auslöser 1",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 1",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 37,
+   "key": "show1",
+   "group": "intern",
+   "label": "Sichtbar 1",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 1",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 38,
+   "key": "icon2",
+   "group": "intern",
+   "label": "Symbol 2",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 2",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 39,
+   "key": "trigger2",
+   "group": "intern",
+   "label": "Auslöser 2",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 2",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 40,
+   "key": "show2",
+   "group": "intern",
+   "label": "Sichtbar 2",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 2",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 41,
+   "key": "icon3",
+   "group": "intern",
+   "label": "Symbol 3",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 3",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 42,
+   "key": "trigger3",
+   "group": "intern",
+   "label": "Auslöser 3",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 3",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 43,
+   "key": "show3",
+   "group": "intern",
+   "label": "Sichtbar 3",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 3",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 44,
+   "key": "vol_ring",
+   "group": "Ton",
+   "label": "Lautstärke: Klingelton",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Ringtone",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 45,
+   "key": "vol_ok",
+   "group": "Ton",
+   "label": "Lautstärke: Zutritt gewährt",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Access granted",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 46,
+   "key": "vol_err",
+   "group": "Ton",
+   "label": "Lautstärke: Zutritt verweigert",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Access denied",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 47,
+   "key": "vol_coming",
+   "group": "Ton",
+   "label": "Lautstärke: Zusage nach dem Klingeln",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Accepted after ringing",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 48,
+   "key": "vol_decline",
+   "group": "Ton",
+   "label": "Lautstärke: Absage oder keine Antwort",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Declined or no answer",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 49,
+   "key": "vol_key",
+   "group": "Ton",
+   "label": "Lautstärke: Tastenton bei der PIN-Eingabe",
+   "type": "volume",
+   "default": 101,
+   "min": 0,
+   "max": 101,
+   "en": {
+    "label": "Volume: Key tone during PIN entry",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 50,
+   "key": "motion_on",
+   "group": "Bewegungsmelder",
+   "label": "Bewegungsmelder verwenden",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "Ausgeschaltet reagiert weder das Display noch Home Assistant auf Bewegung.",
+   "en": {
+    "label": "Use motion sensor",
+    "hint": "When off, neither the display nor Home Assistant reacts to motion.",
+    "group": "Motion sensor"
+   }
+  },
+  {
+   "id": 51,
+   "key": "motion_hold",
+   "group": "Bewegungsmelder",
+   "label": "Nachlaufzeit",
+   "type": "int",
+   "default": 5,
+   "min": 1,
+   "max": 600,
+   "unit": "s",
+   "hint": "So lange gilt Bewegung nach der letzten Erkennung weiter als aktiv.",
+   "en": {
+    "label": "Hold time",
+    "hint": "How long motion stays active after the last detection.",
+    "group": "Motion sensor"
+   }
+  },
+  {
+   "id": 52,
+   "key": "motion_delay",
+   "group": "Bewegungsmelder",
+   "label": "Verzögerung",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 5,
+   "unit": "s",
+   "hint": "Bewegung zählt erst, wenn der Melder so lange durchgehend auslöst. Höhere Werte verlangen anhaltende Bewegung.",
+   "en": {
+    "label": "Delay",
+    "hint": "Motion only counts after the sensor has been triggered continuously for this long.",
+    "group": "Motion sensor"
+   }
+  },
+  {
+   "id": 53,
+   "key": "boot_s",
+   "group": "Animationen",
+   "label": "Startanimation höchstens anzeigen",
+   "type": "int",
+   "default": 30,
+   "min": 0,
+   "max": 120,
+   "unit": "s",
+   "hint": "Die Animation endet, sobald die Verbindung steht. 0 schaltet sie aus. Die Ersteinrichtung wird immer angezeigt.",
+   "en": {
+    "label": "Show startup animation at most",
+    "hint": "The animation ends once connected. 0 turns it off. First-time setup is always shown.",
+    "group": "Animations"
+   }
+  },
+  {
+   "id": 54,
+   "key": "layout",
+   "group": "Startseite",
+   "label": "Ansicht der Startseite",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "options": [
+    "Klassisch",
+    "Große runde Klingel"
+   ],
+   "en": {
+    "label": "Home screen layout",
+    "options": [
+     "Classic",
+     "Large round bell"
+    ],
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 55,
+   "key": "show_clock",
+   "group": "Startseite",
+   "label": "Uhrzeit anzeigen",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Show clock",
+    "group": "Home screen"
+   }
+  },
+  {
+   "id": 56,
+   "key": "scramble",
+   "group": "Sicherheit",
+   "label": "Tastenfeld mischen",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "Die Ziffern werden bei jeder Eingabe neu angeordnet.",
+   "en": {
+    "label": "Shuffle keypad",
+    "hint": "The digits are rearranged for every entry.",
+    "group": "Security"
+   }
+  },
+  {
+   "id": 57,
+   "key": "escalate",
+   "group": "Sicherheit",
+   "label": "Längere Sperre bei Wiederholung",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "Jede weitere Sperre dauert doppelt so lange, höchstens 24 Stunden.",
+   "en": {
+    "label": "Longer lockout on repetition",
+    "hint": "Each further lockout lasts twice as long, up to 24 hours.",
+    "group": "Security"
+   }
+  },
+  {
+   "id": 58,
+   "key": "lang",
+   "group": "Display",
+   "label": "Sprache des Geräts",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "options": [
+    "Deutsch",
+    "English"
+   ],
+   "en": {
+    "label": "Device language",
+    "options": [
+     "Deutsch",
+     "English"
+    ],
+    "group": "Display"
+   }
+  },
+  {
+   "id": 59,
+   "key": "reply1_neg",
+   "group": "intern",
+   "label": "Eigene Antwort 1 ist eine Absage",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Eigene Antwort 1 ist eine Absage",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 60,
+   "key": "reply2_neg",
+   "group": "intern",
+   "label": "Eigene Antwort 2 ist eine Absage",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Eigene Antwort 2 ist eine Absage",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 61,
+   "key": "reply3_neg",
+   "group": "intern",
+   "label": "Eigene Antwort 3 ist eine Absage",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Eigene Antwort 3 ist eine Absage",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 62,
+   "key": "twofa0",
+   "group": "intern",
+   "label": "twofa 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "twofa 0",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 63,
+   "key": "twofa1",
+   "group": "intern",
+   "label": "twofa 1",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "twofa 1",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 64,
+   "key": "blocked0",
+   "group": "intern",
+   "label": "blocked 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "blocked 0",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 65,
+   "key": "blocked1",
+   "group": "intern",
+   "label": "blocked 1",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "blocked 1",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 66,
+   "key": "blocked2",
+   "group": "intern",
+   "label": "blocked 2",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "blocked 2",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 67,
+   "key": "blocked3",
+   "group": "intern",
+   "label": "blocked 3",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "blocked 3",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 68,
+   "key": "blocked4",
+   "group": "intern",
+   "label": "blocked 4",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "blocked 4",
+    "group": "intern"
+   }
+  },
+  {
+   "id": 69,
+   "key": "track_once",
+   "group": "Ton",
+   "label": "Ton beim Drücken",
+   "type": "track",
+   "default": 4,
+   "min": 0,
+   "max": 999,
+   "en": {
+    "label": "Sound when pressed",
+    "group": "Sound"
+   }
+  },
+  {
+   "id": 70,
+   "key": "nfc_anim",
+   "group": "Startseite",
+   "label": "NFC-Pfeile",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 2,
+   "options": [
+    "Animiert",
+    "Ohne Animation",
+    "Ausgeblendet"
+   ],
+   "en": {
+    "label": "NFC arrows",
+    "options": [
+     "Animated",
+     "No animation",
+     "Hidden"
+    ],
+    "group": "Home screen"
+   },
+   "since": "0.10.1"
+  }
+ ]
+}

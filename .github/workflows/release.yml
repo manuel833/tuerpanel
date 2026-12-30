@@ -1,0 +1,119 @@
+name: Build und Release
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    outputs:
+      pages: ${{ steps.pages.outputs.ready }}
+    env:
+      ESPHOME_VERSION: "2026.12.3"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Version prüfen
+        id: version
+        run: |
+          VERSION=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import release; print(release.version())")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          NEW=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            NEW=true
+          fi
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          # Bereits eingecheckte Firmware dieser Version wird übernommen.
+          BUILT=false
+          if [ "$(find firmware -name "Tuerpanel-*-$VERSION-*.bin" | wc -l)" -eq 16 ] && (cd firmware && sha256sum -c --quiet SHA256.txt); then
+            BUILT=true
+          fi
+          echo "built=$BUILT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        if: steps.version.outputs.built != 'true'
+        with:
+          path: |
+            ~/.cache/esphome
+            ~/.platformio
+            ~/.cache/pip
+          key: esphome-${{ env.ESPHOME_VERSION }}-${{ runner.os }}
+
+      - name: Werkzeuge installieren
+        if: steps.version.outputs.built != 'true'
+        run: pip install "esphome==$ESPHOME_VERSION" ziglang
+
+      - name: Vorschau bauen
+        if: steps.version.outputs.built != 'true'
+        run: WASM_CXX="python3 -m ziglang c++" sh tools/build_preview.sh
+
+      - name: Firmware testen und bauen
+        if: steps.version.outputs.built != 'true'
+        run: sh tools/build.sh
+
+      - name: Firmware testen
+        if: steps.version.outputs.built == 'true'
+        run: |
+          python3 tools/catalog.py
+          git diff --exit-code
+          python3 tests/test_model.py
+          python3 tests/test_firmware.py
+
+      - name: Release zusammenstellen
+        run: python3 tools/release.py dist
+
+      - name: Release veröffentlichen
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" dist/assets/* --target "$GITHUB_SHA" \
+            --title "Türpanel $VERSION" --generate-notes \
+            --notes "$(printf 'Webinstaller: `Tuerpanel-%s-installer.zip` entpacken, im Ordner `python3 -m http.server 8000 --bind 127.0.0.1` ausführen und http://localhost:8000 in Chrome oder Edge öffnen.\n\nIntegration: `tuerpanel.zip` nach `/config/custom_components/tuerpanel` entpacken.' "$VERSION")"
+
+      - name: GitHub Pages prüfen
+        id: pages
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null)" = "workflow" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages ist nicht auf GitHub Actions eingestellt. Der Installer liegt nur im Release."
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.ready == 'true'
+        with:
+          path: dist/site
+
+  pages:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

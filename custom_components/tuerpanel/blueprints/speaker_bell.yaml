@@ -1,0 +1,48 @@
+blueprint:
+  name: "Türpanel: Klingeln auf Lautsprechern mit Ruhezeit"
+  description: "Spielt beim Klingeln einen Ton auf Lautsprechern ab, außer während der Ruhezeit. Entferne die Lautsprecher dann in der Verwaltung des Türpanels, damit es nicht doppelt klingelt."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    bell:
+      name: "Klingel"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, device_class: doorbell}}}
+    players:
+      name: "Lautsprecher"
+      selector: {entity: {multiple: true, filter: {domain: media_player}}}
+    media:
+      name: "Klingelton"
+      selector: {media: {}}
+    quiet_from:
+      name: "Ruhezeit ab"
+      default: "22:00:00"
+      selector: {time: {}}
+    quiet_to:
+      name: "Ruhezeit bis"
+      default: "07:00:00"
+      selector: {time: {}}
+    extra:
+      name: "Zusätzliche Bedingungen"
+      default: []
+      selector: {condition: {}}
+
+triggers:
+  - trigger: doorbell.rang
+    target:
+      entity_id: !input bell
+mode: single
+max_exceeded: silent
+conditions:
+  - condition: time
+    after: !input quiet_to
+    before: !input quiet_from
+  - condition: and
+    conditions: !input extra
+actions:
+  - action: media_player.play_media
+    target:
+      entity_id: !input players
+    data:
+      media: !input media

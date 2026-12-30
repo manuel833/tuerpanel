@@ -1,0 +1,118 @@
+play_sound:
+  fields:
+    track:
+      required: true
+      example: 4
+      selector:
+        number:
+          min: 0
+          max: 999
+          mode: box
+    entry_id:
+      selector:
+        config_entry:
+          integration: tuerpanel
+
+answer_bell:
+  fields:
+    answer:
+      required: true
+      default: coming
+      selector:
+        select:
+          translation_key: answer
+          options: [coming, decline, reply1, reply2, reply3]
+    entry_id:
+      selector:
+        config_entry:
+          integration: tuerpanel
+
+notify_bell:
+  fields:
+    targets:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: notify
+    camera:
+      selector:
+        entity:
+          filter:
+            domain: camera
+    title:
+      selector:
+        text:
+    message:
+      selector:
+        text:
+    accept:
+      selector:
+        text:
+    decline:
+      selector:
+        text:
+    custom:
+      default: true
+      selector:
+        boolean:
+    entry_id:
+      selector:
+        config_entry:
+          integration: tuerpanel
+
+grant_limited_access:
+  target:
+    entity:
+      integration: tuerpanel
+      domain: switch
+      capabilities:
+        tuerpanel_role: [user]
+  fields:
+    uses:
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box
+    duration:
+      selector:
+        duration:
+          enable_day: true
+
+show_message:
+  fields:
+    message:
+      required: true
+      selector:
+        text:
+    title:
+      selector:
+        text:
+    duration:
+      default: {seconds: 30}
+      selector:
+        duration:
+    style:
+      default: info
+      selector:
+        select:
+          translation_key: style
+          options: [info, success, warning]
+    sound:
+      default: false
+      selector:
+        boolean:
+    entry_id:
+      selector:
+        config_entry:
+          integration: tuerpanel
+
+hide_message:
+  fields:
+    entry_id:
+      selector:
+        config_entry:
+          integration: tuerpanel

@@ -1,0 +1,25 @@
+# Türpanel | ESP32 DevKit, TFT 4.0" oder 2.8", RC522, AM312, DFPlayer Mini
+# WLAN-Modell. Für den Tischtest. Nicht direkt an einen Türöffner binden.
+substitutions:
+  build_name: tuerpanel-esp32
+  model: esp32
+  version: "0.13.0"
+  pin_sck: GPIO18
+  pin_miso: GPIO19
+  pin_mosi: GPIO23
+  pin_display_cs: GPIO4
+  pin_display_dc: GPIO21
+  pin_display_rst: GPIO22
+  pin_touch_cs: GPIO27
+  pin_rfid_cs: GPIO26
+  pin_rfid_rst: GPIO25
+  pin_audio: GPIO32
+  pin_pir: GPIO33
+  pin_boot: GPIO0
+
+packages:
+  base: !include common/base.yaml
+  wifi: !include common/wifi.yaml
+
+esp32:
+  variant: esp32

@@ -1,0 +1,12 @@
+---
+description: Firmware nach Änderungen immer kompilieren
+alwaysApply: true
+---
+
+# Firmware bauen
+
+- Nach jeder Änderung an `firmware/esphome/` oder `tools/catalog.py` die Firmware mit `sh tools/build.sh` kompilieren, sodass aktuelle `firmware/<Board>/<Größe>-Zoll/Tuerpanel-<Board>-<Größe>-Zoll-<Version>-Neuinstallation.bin` und `-Update.bin` für alle Boards (ESP32-H2, ESP32, ESP32-S3, ESP32-C6) und beide Displaygrößen (4.0, 2.8) sowie die Update-Abbilder in `custom_components/tuerpanel/firmware/` vorliegen.
+- Nach Änderungen an der Darstellung auch die Vorschau mit `sh tools/build_preview.sh` neu bauen.
+- Nur für den DFPlayer Mini bauen. Keine Variante für Piezo oder Buzzer anlegen.
+- Die Versionsnummer in `firmware/esphome/tuerpanel.yaml`, allen `firmware/esphome/tuerpanel-*.yaml` und `custom_components/tuerpanel/manifest.json` gleich halten.
+- Keine persönlichen Namen in Dateien oder Vorgaben. Namen werden in Home Assistant festgelegt.

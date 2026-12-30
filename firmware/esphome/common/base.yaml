@@ -1,0 +1,238 @@
+# Gemeinsamer Teil aller Türpanel-Modelle.
+# Vorgabe ist das 4,0"-Display. tools/build.sh überschreibt diese Werte für das 2,8"-Display.
+substitutions:
+  display_driver: ST7796
+  display_rate: 16MHz
+  display_flag: "-DPANEL_LARGE"
+  display_id: "40"
+
+esphome:
+  name: tuerpanel
+  build_path: build/${build_name}
+  friendly_name: Tuerpanel
+  min_version: 2026.12.3
+  project:
+    version: "${version}"
+  build_flags:
+    - ${display_flag}
+  includes:
+    - ../panel_art_small.h
+    - ../panel_art.h
+    - ../panel_config.h
+    - ../panel_paint.h
+    - ../panel_kdf.h
+    - ../panel.h
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            id(bewegung).publish_state(false);
+            id(freigabe).publish_state(false);
+            id(klingel).publish_state(false);
+            panel::ui.setup(millis());
+            panel::ui.alive_ms = 120000;
+            panel::ui.start_boot();
+            panel::ui.set_ring_seconds((unsigned)id(klingeldauer).state);
+            panel::ui.set_dim_seconds((unsigned)id(abdunkelzeit).state);
+
+esp32:
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  logs:
+    rc522: WARN
+    touchscreen: ERROR
+    xpt2046: ERROR
+
+sha256:
+
+spi:
+  clk_pin: ${pin_sck}
+  miso_pin: ${pin_miso}
+  mosi_pin: ${pin_mosi}
+
+display:
+  - platform: mipi_spi
+    model: ${display_driver}
+    color_order: bgr
+    invert_colors: false
+    id: panel_display
+    cs_pin: ${pin_display_cs}
+    dc_pin: ${pin_display_dc}
+    reset_pin: ${pin_display_rst}
+    data_rate: ${display_rate}
+    color_depth: 16bit
+    byte_order: big_endian
+    buffer_size: 12.5%
+    auto_clear_enabled: false
+    update_interval: never
+    # Der eigene Renderer schreibt kleine RGB565-Blöcke direkt per SPI.
+    lambda: |-
+      (void)it;
+
+touchscreen:
+  - platform: xpt2046
+    cs_pin: ${pin_touch_cs}
+    display: panel_display
+    update_interval: 30ms
+    threshold: 400
+    calibration:
+      x_min: 0
+      x_max: 4095
+      y_min: 0
+      y_max: 4095
+    on_touch:
+      - lambda: |-
+          panel::ui.wake(millis());
+          panel::ui.raw(touch.x_raw, touch.y_raw, millis());
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [panel_reader]
+
+panel_reader:
+  id: reader
+  cs_pin: ${pin_rfid_cs}
+  reset_pin: ${pin_rfid_rst}
+  update_interval: 400ms
+  on_tag:
+    - lambda: |-
+        ESP_LOGI("panel.rfid", "Karte erkannt");
+        panel::ui.wake(millis());
+        if (id(reader).bus_ok()) panel::ui.tag(x, millis());
+
+uart:
+  id: audio_uart
+  tx_pin: ${pin_audio}
+  baud_rate: 9600
+
+number:
+  - platform: template
+    name: "Klingeldauer"
+    id: klingeldauer
+    optimistic: true
+    restore_value: true
+    initial_value: 20
+    min_value: 5
+    max_value: 90
+    step: 1
+    unit_of_measurement: s
+    set_action:
+      - lambda: panel::ui.set_ring_seconds((unsigned)x);
+  - platform: template
+    name: "Abdunkelzeit"
+    id: abdunkelzeit
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    min_value: 0
+    max_value: 300
+    step: 1
+    unit_of_measurement: s
+    set_action:
+      - lambda: |-
+          panel::ui.set_dim_seconds((unsigned)x);
+          if (x==0) panel::ui.wake(millis());
+
+binary_sensor:
+  # Gefilterter Zustand des Bewegungsmelders. Die Position hält die Zigbee-Zuordnung stabil.
+  - platform: template
+    name: "Bewegung"
+    id: bewegung
+    device_class: motion
+  - platform: gpio
+    pin: ${pin_pir}
+    id: pir
+    internal: true
+    filters:
+      - delayed_off: 1s
+  - platform: gpio
+    id: neu_kalibrieren
+    internal: true
+    pin:
+      number: ${pin_boot}
+      mode: INPUT_PULLUP
+      inverted: true
+      ignore_strapping_warning: true
+    filters:
+      - delayed_on: 3s
+    on_press:
+      - lambda: |-
+          panel::ui.recalibrate(millis());
+  - platform: template
+    name: "Freigabe"
+    id: freigabe
+  - platform: template
+    name: "Klingel"
+    id: klingel
+
+switch:
+  - platform: template
+    id: aussen1
+    name: "Aussenlicht 1"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: aussen2
+    name: "Aussenlicht 2"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+  - platform: template
+    id: aussen3
+    name: "Aussenlicht 3"
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+
+script:
+  - id: impuls
+    mode: single
+    then:
+      - binary_sensor.template.publish: {id: freigabe, state: ON}
+      - delay: !lambda return panel::ui.opt(panel::S_PULSE_S) * 1000;
+      - binary_sensor.template.publish: {id: freigabe, state: OFF}
+
+interval:
+  - interval: 16ms
+    then:
+      - lambda: |-
+          auto &ui = panel::ui;
+          const uint32_t now = millis();
+          ui.health(id(reader).bus_ok(), panel::link_up());
+          ui.sense(id(pir).state, now);
+          if (ui.motion != id(bewegung).state) id(bewegung).publish_state(ui.motion);
+          if (ui.working()) {
+            const uint32_t t0 = micros();
+            while (ui.working() && micros() - t0 < 8000) ui.work(4);
+          }
+          ui.tick(now, (id(aussen1).state ? 1 : 0) | (id(aussen2).state ? 2 : 0) | (id(aussen3).state ? 4 : 0));
+          panel::link_send(now);
+          static bool rang=false;
+          if (rang!=ui.ringing()) {
+            rang=ui.ringing();
+            id(klingel).publish_state(rang);
+          }
+          uint8_t frame[10];
+          if (ui.audio.next(now, frame)) id(audio_uart).write_array(frame, 10);
+          switch (ui.pop()) {
+            case panel::Event::GRANT: id(impuls).execute(); break;
+            case panel::Event::BELL: break;
+            case panel::Event::CH1: id(aussen1).toggle(); break;
+            case panel::Event::CH2: id(aussen2).toggle(); break;
+            case panel::Event::CH3: id(aussen3).toggle(); break;
+            case panel::Event::ALL_OFF:
+              if (ui.switchable() & 1) id(aussen1).turn_off();
+              if (ui.switchable() & 2) id(aussen2).turn_off();
+              if (ui.switchable() & 4) id(aussen3).turn_off();
+              break;
+            default: break;
+          }
+          if (ui.ready && !id(panel_display).is_failed()) {
+            ui.paint.tick([](int x, int y, int w, int h, const uint8_t *p) {
+              id(panel_display).draw_pixels_at(x, y, w, h, p, esphome::display::COLOR_BITNESS_565, true);
+            });
+          }

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Türpanel installieren</title>
+<script type="module" src="esp-web-tools/install-button.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#101928;--card:#1d2d40;--acc:#ffcd87;--on:#17202d;--fg:#fff5e7;--mut:#b4c4d7;--err:#ff987e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:32px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font:400 36px/1.2 Georgia,serif;margin:0}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:15px;margin:16px 0 4px}
+#list{display:flex;flex-wrap:wrap;gap:6px 16px}
+p,ol{color:var(--mut);margin:8px 0}
+ol{padding-left:22px}li{margin:6px 0}
+.card{background:var(--card);border-radius:16px;padding:20px;margin-top:20px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--mut);background:none;color:var(--fg);padding:6px 12px}
+button.go{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600;padding:14px 24px;width:100%;margin-top:12px}
+button:disabled{opacity:.5;cursor:default}
+.warn{color:var(--err)}
+a{color:var(--acc)}
+.chip{display:inline-block;background:var(--card);border-radius:12px;padding:2px 10px;font-size:14px;color:var(--mut)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.pick button{padding:12px 8px;line-height:1.3}
+.pick small{display:block;color:var(--mut);font-size:13px}
+.pick button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
+img{width:100%;border-radius:12px;margin-top:20px;display:block}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Türpanel</h1><button id="lang" type="button">English</button></header>
+  <p><span class="chip" id="version">…</span></p>
+  <section class="card">
+    <h2 data-t="title"></h2>
+    <ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li></ol>
+    <h3 id="picklabel" data-t="pick"></h3>
+    <div class="pick" role="group" aria-labelledby="picklabel">
+      <button type="button" data-m="manifest.json" aria-pressed="false"><span data-t="d40"></span><small>320 × 480</small></button>
+      <button type="button" data-m="manifest-2.8.json" aria-pressed="false"><span data-t="d28"></span><small>240 × 320</small></button>
+    </div>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="go" data-t="go" disabled></button>
+      <p slot="unsupported" class="warn" data-t="unsupported"></p>
+      <p slot="not-allowed" class="warn" data-t="insecure"></p>
+    </esp-web-install-button>
+    <p class="warn" id="error" hidden data-t="missing"></p>
+  </section>
+  <section class="card">
+    <h2 data-t="next"></h2>
+    <h3 data-t="zigbee"></h3>
+    <ol><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li></ol>
+    <h3 data-t="wifi"></h3>
+    <ol><li data-t="n1"></li><li data-t="w2"></li><li data-t="w3"></li><li data-t="n3"></li></ol>
+  </section>
+  <section class="card">
+    <h2 data-t="help"></h2>
+    <p data-t="h1"></p>
+    <div id="files" hidden><p data-t="file"></p><p id="list"></p></div>
+    <p><a id="repo" hidden data-t="repo"></a></p>
+  </section>
+</main>
+<script>
+const T = {
+  de: { doc: 'Türpanel installieren', lang: 'English', title: 'Firmware installieren',
+    s1: 'Verbinde das Gerät per USB-Kabel mit dem Computer.',
+    s2: 'Klicke auf „Installieren“ und wähle den Anschluss des Geräts.',
+    s3: 'Lass „Erase device“ ausgeschaltet, damit Schlüssel, PINs und Einstellungen erhalten bleiben.',
+    go: 'Installieren', pick: 'Welches Display hast du?', d40: '4,0 Zoll', d28: '2,8 Zoll',
+    unsupported: 'Dieser Browser kann keine Firmware installieren. Bitte öffne die Seite in Chrome oder Edge.',
+    insecure: 'Die Installation funktioniert nur über HTTPS oder localhost.',
+    missing: 'Die Firmware wurde nicht gefunden.',
+    next: 'Danach',
+    n1: 'Tippe die vier Punkte auf dem Display an.',
+    n2: 'Erlaube in Zigbee2MQTT das Anlernen.',
+    n3: 'Füge in Home Assistant die Integration Türpanel hinzu.',
+    zigbee: 'Zigbee-Modell', wifi: 'WLAN-Modell',
+    w2: 'Gib die WLAN-Zugangsdaten im Installationsdialog ein oder verbinde dein Handy mit dem WLAN, das auf dem Display steht. Öffnet sich die Seite nicht, rufe http://192.168.4.1 auf.',
+    w3: 'Füge das gefundene Türpanel in Home Assistant unter „Geräte & Dienste“ hinzu und gib den Kopplungscode vom Display ein.',
+    help: 'Gerät wird nicht gefunden?',
+    h1: 'Halte die BOOT-Taste gedrückt, während du das USB-Kabel einsteckst, und versuche es erneut. Verwende ein USB-Kabel, das Daten überträgt.',
+    file: 'Firmware-Datei herunterladen:', repo: 'Anleitung und Downloads' },
+  en: { doc: 'Install Türpanel', lang: 'Deutsch', title: 'Install firmware',
+    s1: 'Connect the device to your computer with a USB cable.',
+    s2: 'Click “Install” and choose the port of the device.',
+    s3: 'Leave “Erase device” unchecked to keep keys, PINs and settings.',
+    go: 'Install', pick: 'Which display do you have?', d40: '4.0 inch', d28: '2.8 inch',
+    unsupported: 'This browser cannot install firmware. Please open this page in Chrome or Edge.',
+    insecure: 'Installing only works over HTTPS or on localhost.',
+    missing: 'The firmware was not found.',
+    next: 'Next steps',
+    n1: 'Tap the four points on the display.',
+    n2: 'Permit joining in Zigbee2MQTT.',
+    n3: 'Add the Türpanel integration in Home Assistant.',
+    zigbee: 'Zigbee model', wifi: 'Wi-Fi model',
+    w2: 'Enter your Wi-Fi credentials in the installation dialog or connect your phone to the Wi-Fi network shown on the display. If the page does not open, go to http://192.168.4.1.',
+    w3: 'Add the discovered Türpanel in Home Assistant under “Devices & services” and enter the pairing code from the display.',
+    help: 'Device not found?',
+    h1: 'Hold the BOOT button while plugging in the USB cable and try again. Use a USB cable that carries data.',
+    file: 'Download firmware file:', repo: 'Guide and downloads' },
+};
+const $ = (id) => document.getElementById(id);
+let lang = (new URLSearchParams(location.search).get('lang') || navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+function show() {
+  document.documentElement.lang = lang; document.title = T[lang].doc; $('lang').textContent = T[lang].lang;
+  document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = T[lang][el.dataset.t]));
+}
+$('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; show(); };
+show();
+const go = document.querySelector('.go'), picks = document.querySelectorAll('[data-m]');
+let current = '';
+function load(file, chosen) {
+  current = file;
+  go.disabled = true; $('files').hidden = true; $('error').hidden = true;
+  picks.forEach((b) => b.setAttribute('aria-pressed', chosen && b.dataset.m === file));
+  fetch(file).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((m) => {
+    if (file !== current) return;
+    $('version').textContent = 'Firmware ' + m.version; $('version').hidden = false;
+    if (m.project_url) { $('repo').href = m.project_url; $('repo').hidden = false; }
+    if (!chosen) return;
+    const el = document.querySelector('esp-web-install-button');
+    el.setAttribute('manifest', file); el.manifest = file;
+    $('list').replaceChildren(...m.builds.map((b) => Object.assign(document.createElement('a'), { href: b.parts[0].path, download: '', textContent: b.chipFamily })));
+    $('files').hidden = false; go.disabled = false;
+  }).catch(() => { if (file === current) { $('error').hidden = false; $('version').hidden = true; } });
+}
+picks.forEach((b) => (b.onclick = () => load(b.dataset.m, true)));
+load('manifest.json', false);
+</script>
+</body>
+</html>

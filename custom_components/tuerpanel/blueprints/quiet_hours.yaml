@@ -1,0 +1,54 @@
+blueprint:
+  name: "Türpanel: Klingel am Gerät nachts leiser stellen"
+  description: "Stellt die Klingel am Gerät zu festen Zeiten leiser oder stumm und danach wieder auf die Tageslautstärke."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    volume:
+      name: "Lautstärke Klingel"
+      selector: {entity: {filter: {domain: number, integration: tuerpanel, capabilities: {tuerpanel_role: [vol_ring]}}}}
+    night:
+      name: "Nachtruhe ab"
+      default: "22:00:00"
+      selector: {time: {}}
+    day:
+      name: "Nachtruhe bis"
+      default: "07:00:00"
+      selector: {time: {}}
+    low:
+      name: "Lautstärke nachts"
+      description: "0 % schaltet die Klingel stumm."
+      default: 20
+      selector: {number: {min: 0, max: 100, step: 5, mode: slider, unit_of_measurement: "%"}}
+    high:
+      name: "Lautstärke tagsüber"
+      default: 60
+      selector: {number: {min: 0, max: 100, step: 5, mode: slider, unit_of_measurement: "%"}}
+
+triggers:
+  - trigger: time
+    at: !input night
+  - trigger: time
+    at: !input day
+  - trigger: homeassistant
+    event: start
+mode: queued
+actions:
+  - if:
+      - condition: time
+        after: !input night
+        before: !input day
+    then:
+      - action: number.set_value
+        target:
+          entity_id: !input volume
+        data:
+          value: !input low
+    else:
+      - action: number.set_value
+        target:
+          entity_id: !input volume
+        data:
+          value: !input high

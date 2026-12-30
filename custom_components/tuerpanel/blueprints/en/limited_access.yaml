@@ -1,0 +1,40 @@
+blueprint:
+  name: "Door panel: Grant one-time or visitor access"
+  description: "Grants a user temporary access on a trigger. Access is revoked automatically afterwards, even across a restart."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    start:
+      name: "Trigger"
+      description: "For example a button or a time."
+      selector: {trigger: {}}
+    user:
+      name: "User access switch"
+      selector: {entity: {filter: {domain: switch, integration: tuerpanel, capabilities: {tuerpanel_role: [user]}}}}
+    uses:
+      name: "Number of entries"
+      description: "0 means unlimited."
+      default: 1
+      selector: {number: {min: 0, max: 1000, step: 1, mode: box}}
+    duration:
+      name: "Duration"
+      description: "0 means no time limit."
+      default: {hours: 2}
+      selector: {duration: {enable_day: true, enable_second: false}}
+    extra:
+      name: "Additional conditions"
+      default: []
+      selector: {condition: {}}
+
+triggers: !input start
+mode: single
+conditions: !input extra
+actions:
+  - action: tuerpanel.grant_limited_access
+    target:
+      entity_id: !input user
+    data:
+      uses: !input uses
+      duration: !input duration

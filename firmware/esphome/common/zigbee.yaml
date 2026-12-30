@@ -1,0 +1,27 @@
+# Entitäten des Zigbee-Modells. Sie stehen vor den gemeinsamen, damit die Zuordnung stabil bleibt.
+sensor:
+  - platform: template
+    name: "Kartenanfrage"
+    id: anfrage
+    update_interval: never
+    accuracy_decimals: 0
+    report: force
+
+number:
+  - platform: template
+    name: "Terminalantwort"
+    id: antwort
+    optimistic: true
+    restore_value: false
+    initial_value: 0
+    min_value: 0
+    max_value: 16000000
+    step: 1
+    mode: box
+    set_action:
+      - lambda: |-
+          int v = (int)x;
+          // PIN-Rahmen werden nicht protokolliert.
+          ESP_LOGI("panel.link", "<- %d", (v >= panel::proto::PIN && v < panel::proto::PIN + (panel::USERS << 11)) ? panel::proto::PIN : v);
+          panel::ui.answer(v, millis());
+

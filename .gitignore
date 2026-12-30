@@ -1,0 +1,8 @@
+.esphome/
+__pycache__/
+*.pyc
+.DS_Store
+secrets.yaml
+/sim
+*.ppm
+/dist/

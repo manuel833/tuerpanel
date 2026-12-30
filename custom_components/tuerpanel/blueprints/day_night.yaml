@@ -1,0 +1,43 @@
+blueprint:
+  name: "Türpanel: Farbschema für Tag und Nacht"
+  description: "Wechselt das Farbschema des Displays bei Sonnenaufgang und Sonnenuntergang."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    scheme:
+      name: "Farbschema"
+      selector: {entity: {filter: {domain: select, integration: tuerpanel, capabilities: {tuerpanel_role: [scheme]}}}}
+    day:
+      name: "Tagsüber"
+      default: light
+      selector: {select: {options: [{value: night, label: "Nacht"}, {value: ocean, label: "Ozean"}, {value: forest, label: "Wald"}, {value: light, label: "Hell"}, {value: graphite, label: "Graphit"}, {value: custom, label: "Eigene Farben"}]}}
+    night:
+      name: "Nachts"
+      description: "„Eigene Farben“ gibt es nur, wenn du in der Verwaltung eigene Farben eingestellt hast."
+      default: night
+      selector: {select: {options: [{value: night, label: "Nacht"}, {value: ocean, label: "Ozean"}, {value: forest, label: "Wald"}, {value: light, label: "Hell"}, {value: graphite, label: "Graphit"}, {value: custom, label: "Eigene Farben"}]}}
+
+triggers:
+  - trigger: sun.sunrise
+  - trigger: sun.sunset
+  - trigger: homeassistant
+    event: start
+mode: queued
+actions:
+  - delay: 2
+  - if:
+      - condition: sun.is_up
+    then:
+      - action: select.select_option
+        target:
+          entity_id: !input scheme
+        data:
+          option: !input day
+    else:
+      - action: select.select_option
+        target:
+          entity_id: !input scheme
+        data:
+          option: !input night

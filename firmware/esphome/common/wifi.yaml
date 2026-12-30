@@ -1,0 +1,57 @@
+# Gemeinsamer Teil der WLAN-Modelle.
+esphome:
+  name_add_mac_suffix: true
+  project:
+    name: tuerpanel.tuerpanel-wifi-${model}${"d28" if display_id|string == "28" else ""}
+  includes:
+    - ../link_wifi.h
+  on_boot:
+    # Vor dem WLAN-Start, damit der Zugangspunkt nie ohne Passwort öffnet.
+    - priority: 600
+      then:
+        - lambda: |-
+            panel::link_bits[0] = id(bewegung); panel::link_bits[1] = id(freigabe); panel::link_bits[2] = id(klingel);
+            panel::link_sw[0] = id(aussen1); panel::link_sw[1] = id(aussen2); panel::link_sw[2] = id(aussen3);
+            panel::link_num[0] = id(klingeldauer); panel::link_num[1] = id(abdunkelzeit);
+            panel::link_key = id(neu_kalibrieren);
+            panel::link_setup(id(panel_update), id(panel_net));
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [panel_link, panel_ota]
+
+wifi:
+  id: net
+  power_save_mode: none
+  # Das Gerät läuft auch ohne Netz weiter.
+  reboot_timeout: 0s
+  ap:
+    ap_timeout: 60s
+
+captive_portal:
+improv_serial:
+
+ota:
+  - platform: panel_ota
+    id: panel_update
+    # Die Kennung ohne Zusatz steht für das 4,0"-Display, der Zusatz d28 für das 2,8"-Display.
+    model: ${model}${"d28" if display_id|string == "28" else ""}
+    version: ${version}
+
+panel_link:
+  id: panel_net
+  model: ${model}${"d28" if display_id|string == "28" else ""}
+  version: ${version}
+  port: 47810
+
+mdns:
+  services:
+    - service: _tuerpanel
+      protocol: _tcp
+      port: 47810
+      txt:
+        id: !lambda return id(panel_net).id();
+        model: ${model}${"d28" if display_id|string == "28" else ""}
+        version: ${version}

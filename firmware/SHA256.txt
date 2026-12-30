@@ -1,0 +1,16 @@
+55678a1a77e7bee49f1072e86c48dd9e7acefa2e8e1ce941edb17eefe1b01ea4  ESP32-C6/2.8-Zoll/Tuerpanel-ESP32-C6-2.8-Zoll-0.13.0-Neuinstallation.bin
+56a7536efd0a338df46287b701e7b6bfb8ba3cc41b87215c7bc24aeb982b3baf  ESP32-C6/2.8-Zoll/Tuerpanel-ESP32-C6-2.8-Zoll-0.13.0-Update.bin
+571112ec11930dcfb5437e1e566a7bd0cf8a538a04bd5a19e11e3e87f3cf1a32  ESP32-C6/4.0-Zoll/Tuerpanel-ESP32-C6-4.0-Zoll-0.13.0-Neuinstallation.bin
+fdc1ba4552029c556342470337e29f3ca17a8a64c4e501c3daa496450ec2b291  ESP32-C6/4.0-Zoll/Tuerpanel-ESP32-C6-4.0-Zoll-0.13.0-Update.bin
+1ef89bb38b63f8ab90adfaa2188616de189776ba1f44930b4241b6f7a5bdcc95  ESP32-H2/2.8-Zoll/Tuerpanel-ESP32-H2-2.8-Zoll-0.13.0-Neuinstallation.bin
+967262b0017fd8849a20e37c8f012dc2ec266f6980e32443f2a746858099a87a  ESP32-H2/2.8-Zoll/Tuerpanel-ESP32-H2-2.8-Zoll-0.13.0-Update.bin
+60e9f389f677b84822d1cd36c0fa0a2e04706654396d283c5bf31c28e9e20163  ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Neuinstallation.bin
+aa6195b896f4b68ae245fe54540ce4362efc50b67e9ea845ee6160c461295311  ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Update.bin
+05367660908f1905468448908a4a30e0765f783533cc12c3cbd6ed5891fcdb5c  ESP32-S3/2.8-Zoll/Tuerpanel-ESP32-S3-2.8-Zoll-0.13.0-Neuinstallation.bin
+64f14bbe4ad5952af81b2bc121628e6501b2cde7ca76ced5b64003d448d51227  ESP32-S3/2.8-Zoll/Tuerpanel-ESP32-S3-2.8-Zoll-0.13.0-Update.bin
+f3df6285c6ed05d85d7b3556f3c431f9a0538cfffdb4a75c91870d63e4b088cd  ESP32-S3/4.0-Zoll/Tuerpanel-ESP32-S3-4.0-Zoll-0.13.0-Neuinstallation.bin
+dbfd19fab3508439d8a02ec601b2b6f751506fc180da95b4a0cf86c5a3260acf  ESP32-S3/4.0-Zoll/Tuerpanel-ESP32-S3-4.0-Zoll-0.13.0-Update.bin
+83fb56dde973de9c2ab2156195fdc46af10896f86a674417bb961b1cb5c7c11a  ESP32/2.8-Zoll/Tuerpanel-ESP32-2.8-Zoll-0.13.0-Neuinstallation.bin
+018e2584ae614ccf0dd5f6f83c9bdf184b464167e24aadcbf91aca35209517d9  ESP32/2.8-Zoll/Tuerpanel-ESP32-2.8-Zoll-0.13.0-Update.bin
+509ac210f8f55e74c3807d2e1b4037997a25493315c1c1c7ab70101df3638781  ESP32/4.0-Zoll/Tuerpanel-ESP32-4.0-Zoll-0.13.0-Neuinstallation.bin
+74f11ad316e558c4454c30647c551d609a08d3c72ddfe51ed2330b853e4796eb  ESP32/4.0-Zoll/Tuerpanel-ESP32-4.0-Zoll-0.13.0-Update.bin

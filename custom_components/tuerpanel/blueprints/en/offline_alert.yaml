@@ -1,0 +1,56 @@
+blueprint:
+  name: "Door panel: Alert when disconnected"
+  description: "Notifies you when the door panel has been disconnected for a while and when the connection returns."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    link:
+      name: "Connection"
+      selector: {entity: {filter: {domain: binary_sensor, integration: tuerpanel, device_class: connectivity}}}
+    notify:
+      name: "Recipients"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    wait:
+      name: "Wait time"
+      default: 10
+      selector: {number: {min: 1, max: 240, step: 1, mode: box, unit_of_measurement: "min"}}
+
+triggers:
+  - trigger: state
+    entity_id: !input link
+    to: "off"
+    for:
+      minutes: !input wait
+    id: lost
+  - trigger: state
+    entity_id: !input link
+    from: "off"
+    to: "on"
+    id: back
+mode: queued
+variables:
+  wait: !input wait
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: lost
+        sequence:
+          - action: notify.send_message
+            target:
+              entity_id: !input notify
+            data:
+              title: Door panel disconnected
+              message: "The door panel has been unreachable for {{ wait | int }} minutes."
+      - conditions:
+          - condition: template
+            value_template: "{{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= wait | int * 60 }}"
+        sequence:
+          - action: notify.send_message
+            target:
+              entity_id: !input notify
+            data:
+              title: Door panel reconnected
+              message: The door panel is reachable again.

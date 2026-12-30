@@ -1,0 +1,56 @@
+blueprint:
+  name: "Türpanel: Warnung bei Verbindungsabbruch"
+  description: "Benachrichtigt dich, wenn das Türpanel längere Zeit nicht verbunden ist und wenn die Verbindung zurückkehrt."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    link:
+      name: "Verbindung"
+      selector: {entity: {filter: {domain: binary_sensor, integration: tuerpanel, device_class: connectivity}}}
+    notify:
+      name: "Empfänger"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    wait:
+      name: "Wartezeit"
+      default: 10
+      selector: {number: {min: 1, max: 240, step: 1, mode: box, unit_of_measurement: "min"}}
+
+triggers:
+  - trigger: state
+    entity_id: !input link
+    to: "off"
+    for:
+      minutes: !input wait
+    id: lost
+  - trigger: state
+    entity_id: !input link
+    from: "off"
+    to: "on"
+    id: back
+mode: queued
+variables:
+  wait: !input wait
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: lost
+        sequence:
+          - action: notify.send_message
+            target:
+              entity_id: !input notify
+            data:
+              title: Türpanel nicht verbunden
+              message: "Das Türpanel ist seit {{ wait | int }} Minuten nicht erreichbar."
+      - conditions:
+          - condition: template
+            value_template: "{{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() >= wait | int * 60 }}"
+        sequence:
+          - action: notify.send_message
+            target:
+              entity_id: !input notify
+            data:
+              title: Türpanel wieder verbunden
+              message: Das Türpanel ist wieder erreichbar.

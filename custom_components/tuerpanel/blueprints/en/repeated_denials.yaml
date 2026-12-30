@@ -1,0 +1,51 @@
+blueprint:
+  name: "Door panel: Alert on repeated access denials"
+  description: "Notifies you when access is denied several times within 10 minutes."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    access:
+      name: "Access"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, capabilities: {tuerpanel_role: [access]}}}}
+    notify:
+      name: "Recipients"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    count:
+      name: "Count in 10 minutes"
+      default: 3
+      selector: {number: {min: 2, max: 20, step: 1, mode: box}}
+    pause:
+      name: "No further alert for"
+      default: 15
+      selector: {number: {min: 1, max: 240, step: 1, mode: box, unit_of_measurement: "min"}}
+    more:
+      name: "More actions"
+      default: []
+      selector: {action: {}}
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input access
+    options:
+      event_type: [denied]
+mode: single
+max_exceeded: silent
+variables:
+  count: !input count
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.denials_10min | int(0) >= count | int }}"
+actions:
+  - action: notify.send_message
+    continue_on_error: true
+    target:
+      entity_id: !input notify
+    data:
+      title: Repeated access denials
+      message: "{{ trigger.to_state.attributes.denials_10min }} denied entries in 10 minutes. Latest: {{ trigger.to_state.attributes.reason_text }}"
+  - sequence: !input more
+  - delay:
+      minutes: !input pause

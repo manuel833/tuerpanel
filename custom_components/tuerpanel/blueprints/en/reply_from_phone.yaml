@@ -1,0 +1,58 @@
+blueprint:
+  name: "Door panel: Answer the doorbell from your phone"
+  description: "Sends a notification with buttons to accept or decline when the doorbell rings. The buttons only appear in the Home Assistant app."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    bell:
+      name: "Doorbell"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, device_class: doorbell}}}
+    notify:
+      name: "Recipients"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    camera:
+      name: "Camera image (optional)"
+      default: ""
+      selector: {entity: {filter: {domain: camera}}}
+    title:
+      name: "Title"
+      description: "Leave empty to use the title from the management panel."
+      default: ""
+      selector: {text: {}}
+    message:
+      name: "Message"
+      description: "Leave empty to use the message from the management panel."
+      default: ""
+      selector: {text: {}}
+    accept:
+      name: "Accept button"
+      default: "I'm coming"
+      selector: {text: {}}
+    decline:
+      name: "Decline button"
+      default: "Not now"
+      selector: {text: {}}
+    extra:
+      name: "Additional conditions"
+      default: []
+      selector: {condition: {}}
+
+triggers:
+  - trigger: doorbell.rang
+    target:
+      entity_id: !input bell
+mode: single
+max_exceeded: silent
+conditions: !input extra
+actions:
+  - action: tuerpanel.notify_bell
+    data:
+      panel: !input bell
+      targets: !input notify
+      camera: !input camera
+      title: !input title
+      message: !input message
+      accept: !input accept
+      decline: !input decline

@@ -1,0 +1,40 @@
+blueprint:
+  name: "Türpanel: Einmal- oder Besucherzutritt freigeben"
+  description: "Gibt einen Benutzer bei einem Auslöser befristet frei. Danach wird er automatisch wieder gesperrt, auch über einen Neustart hinweg."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    start:
+      name: "Auslöser"
+      description: "Zum Beispiel ein Taster oder eine Uhrzeit."
+      selector: {trigger: {}}
+    user:
+      name: "Freigabe des Benutzers"
+      selector: {entity: {filter: {domain: switch, integration: tuerpanel, capabilities: {tuerpanel_role: [user]}}}}
+    uses:
+      name: "Anzahl der Zutritte"
+      description: "0 bedeutet unbegrenzt."
+      default: 1
+      selector: {number: {min: 0, max: 1000, step: 1, mode: box}}
+    duration:
+      name: "Dauer"
+      description: "0 bedeutet keine zeitliche Begrenzung."
+      default: {hours: 2}
+      selector: {duration: {enable_day: true, enable_second: false}}
+    extra:
+      name: "Zusätzliche Bedingungen"
+      default: []
+      selector: {condition: {}}
+
+triggers: !input start
+mode: single
+conditions: !input extra
+actions:
+  - action: tuerpanel.grant_limited_access
+    target:
+      entity_id: !input user
+    data:
+      uses: !input uses
+      duration: !input duration

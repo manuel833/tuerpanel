@@ -1,0 +1,51 @@
+blueprint:
+  name: "Türpanel: Warnung bei mehreren verweigerten Zutritten"
+  description: "Benachrichtigt dich, wenn innerhalb von 10 Minuten mehrere Zutritte verweigert werden."
+  domain: automation
+  author: Türpanel
+  homeassistant:
+    min_version: 2026.12.0
+  input:
+    access:
+      name: "Zutritt"
+      selector: {entity: {filter: {domain: event, integration: tuerpanel, capabilities: {tuerpanel_role: [access]}}}}
+    notify:
+      name: "Empfänger"
+      selector: {entity: {multiple: true, filter: {domain: notify}}}
+    count:
+      name: "Anzahl in 10 Minuten"
+      default: 3
+      selector: {number: {min: 2, max: 20, step: 1, mode: box}}
+    pause:
+      name: "Danach keine weitere Warnung für"
+      default: 15
+      selector: {number: {min: 1, max: 240, step: 1, mode: box, unit_of_measurement: "min"}}
+    more:
+      name: "Weitere Aktionen"
+      default: []
+      selector: {action: {}}
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input access
+    options:
+      event_type: [denied]
+mode: single
+max_exceeded: silent
+variables:
+  count: !input count
+conditions:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.denials_10min | int(0) >= count | int }}"
+actions:
+  - action: notify.send_message
+    continue_on_error: true
+    target:
+      entity_id: !input notify
+    data:
+      title: Mehrere verweigerte Zutritte
+      message: "{{ trigger.to_state.attributes.denials_10min }} verweigerte Zutritte in 10 Minuten. Zuletzt: {{ trigger.to_state.attributes.reason_text }}"
+  - sequence: !input more
+  - delay:
+      minutes: !input pause

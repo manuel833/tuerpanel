@@ -1,0 +1,342 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Choose a door panel",
+        "data": {
+          "terminal": "Terminal"
+        }
+      },
+      "confirm": {
+        "title": "Pair door panel",
+        "description": "Do you want to add {name}? The display will then show a six-digit code."
+      },
+      "manual": {
+        "title": "Connect door panel",
+        "description": "Enter the IP address of the Wi-Fi door panel. You can find it in your router. A Zigbee door panel must be joined in Zigbee2MQTT first.",
+        "data": {
+          "host": "IP address"
+        }
+      },
+      "pair": {
+        "title": "Pair door panel",
+        "description": "Confirm to request a new pairing code on the display."
+      },
+      "code": {
+        "title": "Enter pairing code",
+        "description": "Enter the six-digit code now shown on the display of the door panel.",
+        "data": {
+          "code": "Pairing code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Pair door panel again",
+        "description": "{name} no longer recognizes this connection. Your settings in Home Assistant are kept when you pair again."
+      }
+    },
+    "error": {
+      "cannot_connect": "The door panel cannot be reached. Check that it is powered on and connected to Wi-Fi.",
+      "closed": "This door panel is already paired. Hold the button on the device for 10 seconds until “Ready to pair” appears, then try again.",
+      "wait": "Too many failed attempts. Please wait a moment and try again.",
+      "busy": "The door panel is not ready yet. Finish the calibration on the display or return to the home screen.",
+      "format": "The code has six digits.",
+      "wrong": "The code is incorrect. Enter the new code from the display.",
+      "expired": "The code has expired. Enter the new code from the display."
+    },
+    "abort": {
+      "no_device": "No unconfigured compatible door panel was found.",
+      "already_configured": "The terminal has already been configured.",
+      "already_in_progress": "This device is already being set up.",
+      "wrong_device": "A different door panel answers at this address.",
+      "reauth_successful": "The door panel is paired again."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "link": {
+        "name": "Connection"
+      },
+      "motion": {
+        "name": "Motion"
+      },
+      "grant": {
+        "name": "Access granted"
+      },
+      "bell": {
+        "name": "Ringing"
+      }
+    },
+    "button": {
+      "coming": {
+        "name": "Coming"
+      },
+      "decline": {
+        "name": "Decline doorbell"
+      },
+      "enroll_1": {
+        "name": "Enroll RFID 1"
+      },
+      "enroll_2": {
+        "name": "Enroll RFID 2"
+      },
+      "enroll_3": {
+        "name": "Enroll RFID 3"
+      },
+      "enroll_4": {
+        "name": "Enroll RFID 4"
+      },
+      "enroll_5": {
+        "name": "Enroll RFID 5"
+      },
+      "enroll_6": {
+        "name": "Enroll RFID 6"
+      },
+      "pin_1": {
+        "name": "Set PIN for slot 1"
+      },
+      "pin_2": {
+        "name": "Set PIN for slot 2"
+      },
+      "pin_3": {
+        "name": "Set PIN for slot 3"
+      },
+      "pin_4": {
+        "name": "Set PIN for slot 4"
+      },
+      "pin_5": {
+        "name": "Set PIN for slot 5"
+      },
+      "pin_6": {
+        "name": "Set PIN for slot 6"
+      },
+      "sync": {
+        "name": "Sync settings"
+      },
+      "reply1": {
+        "name": "Custom reply 1"
+      },
+      "reply2": {
+        "name": "Custom reply 2"
+      },
+      "reply3": {
+        "name": "Custom reply 3"
+      }
+    },
+    "event": {
+      "access": {
+        "name": "Access",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "granted": "Granted",
+              "denied": "Denied",
+              "login": "Menu login"
+            }
+          }
+        }
+      },
+      "doorbell": {
+        "name": "Doorbell"
+      }
+    },
+    "sensor": {
+      "last_user": {
+        "name": "Last access"
+      },
+      "sync_state": {
+        "name": "Sync",
+        "state": {
+          "idle": "Idle",
+          "connecting": "Connecting",
+          "syncing": "Syncing",
+          "done": "Up to date",
+          "error": "Error",
+          "offline": "Offline"
+        }
+      }
+    },
+    "switch": {
+      "user_enabled": {
+        "name": "Access slot {slot}"
+      },
+      "mute_bell": {
+        "name": "Mute doorbell"
+      },
+      "mute_all": {
+        "name": "Mute all sounds"
+      },
+      "channel": {
+        "name": "Channel {number}"
+      }
+    },
+    "number": {
+      "vol_ring": {
+        "name": "Doorbell volume"
+      },
+      "volume": {
+        "name": "General volume"
+      }
+    },
+    "select": {
+      "scheme": {
+        "name": "Color scheme",
+        "state": {
+          "night": "Night",
+          "ocean": "Ocean",
+          "forest": "Forest",
+          "light": "Light",
+          "graphite": "Graphite",
+          "custom": "Custom colors"
+        }
+      },
+      "layout": {
+        "name": "Home screen layout",
+        "state": {
+          "classic": "Classic",
+          "round": "Large round bell"
+        }
+      }
+    }
+  },
+  "services": {
+    "play_sound": {
+      "name": "Play sound",
+      "description": "Plays a track from the SD card of the door panel.",
+      "fields": {
+        "track": {
+          "name": "Track number",
+          "description": "Number of the file in /mp3. 0 stops playback."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leave empty for all terminals."
+        }
+      }
+    },
+    "answer_bell": {
+      "name": "Answer doorbell",
+      "description": "Answers a ringing doorbell.",
+      "fields": {
+        "answer": {
+          "name": "Answer",
+          "description": "What the display should show."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Not needed with a single terminal."
+        }
+      }
+    },
+    "notify_bell": {
+      "name": "Doorbell notification with reply",
+      "description": "Sends a notification with buttons to accept or decline. Buttons only appear in the Home Assistant app.",
+      "fields": {
+        "targets": {
+          "name": "Recipients",
+          "description": "Who is notified."
+        },
+        "camera": {
+          "name": "Camera",
+          "description": "Attaches a current image from this camera."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Leave empty to use the title from the panel."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Leave empty to use the message from the panel."
+        },
+        "accept": {
+          "name": "Accept button",
+          "description": "Label of the button."
+        },
+        "decline": {
+          "name": "Decline button",
+          "description": "Label of the button."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Not needed with a single terminal."
+        },
+        "custom": {
+          "name": "Offer custom replies",
+          "description": "Adds the enabled custom replies as further buttons. Android shows at most three buttons."
+        }
+      }
+    },
+    "grant_limited_access": {
+      "name": "Grant limited access",
+      "description": "Enables a user and disables them again once the uses are spent or the time is up.",
+      "fields": {
+        "uses": {
+          "name": "Number of uses",
+          "description": "0 means unlimited."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Leave empty for no time limit."
+        }
+      }
+    },
+    "show_message": {
+      "name": "Show message",
+      "description": "Shows a message on the display. If the device is in use, it appears afterwards.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Up to 48 characters."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Up to 48 characters. Leave empty for the default title."
+        },
+        "duration": {
+          "name": "Display time",
+          "description": "Between 3 seconds and one hour."
+        },
+        "style": {
+          "name": "Type",
+          "description": "Sets the icon and color."
+        },
+        "sound": {
+          "name": "Play sound",
+          "description": "Plays a short alert sound."
+        },
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leave empty for all terminals."
+        }
+      }
+    },
+    "hide_message": {
+      "name": "Close message",
+      "description": "Closes a message on the display.",
+      "fields": {
+        "entry_id": {
+          "name": "Terminal",
+          "description": "Leave empty for all terminals."
+        }
+      }
+    }
+  },
+  "selector": {
+    "answer": {
+      "options": {
+        "coming": "Accept",
+        "decline": "Decline",
+        "reply1": "Custom reply 1",
+        "reply2": "Custom reply 2",
+        "reply3": "Custom reply 3"
+      }
+    },
+    "style": {
+      "options": {
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning"
+      }
+    }
+  }
+}

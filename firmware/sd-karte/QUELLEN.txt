@@ -1,0 +1,228 @@
+Töne für das Türpanel / Sounds for the door panel
+
+0001-0013: Mit tools/sounds.py erzeugt. / Generated with tools/sounds.py.
+Ab 0101: Aufnahmen unter CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), geprüft am 2026-12-30.
+From 0101: Recordings under CC0 1.0, checked on 2026-12-30.
+Bearbeitet: Mono, gekürzt, Lautstärke angeglichen. / Edited: mono, trimmed, loudness matched.
+
+Klingeln und Telefone / Doorbells and phones
+
+0101.mp3  Ding-Dong (Aufnahme) / Ding-dong (recorded)
+          dingdong2.wav (baujahr66, Freesound) https://freesound.org/people/baujahr66/sounds/157251/
+0102.mp3  Ding-Dong kurz / Short ding-dong
+          Ding Dong (MatthewWong, Freesound) https://freesound.org/people/MatthewWong/sounds/361564/
+0103.mp3  Alte mechanische Türklingel / Old mechanical doorbell
+          doorbell1.wav (guitarguy1985, Freesound) https://freesound.org/people/guitarguy1985/sounds/69384/
+0104.mp3  Elektronische Türklingel / Electronic doorbell
+          Doorbell (vdr3, Freesound) https://freesound.org/people/vdr3/sounds/393333/
+0105.mp3  Schelle an der Haustür / Front door bell
+          Doorbell apartment front door (hanneswannerberger, Freesound) https://freesound.org/people/hanneswannerberger/sounds/275629/
+0106.mp3  Dreiklang-Klingel / Three-note chime
+          Three-Note Doorbell or Notification (eqylizer, Freesound) https://freesound.org/people/eqylizer/sounds/624599/
+0107.mp3  Klopfen an der Tür / Knock on the door
+          door_knock.wav (wjtaylor, Freesound) https://freesound.org/people/wjtaylor/sounds/268500/
+0108.mp3  Telefon W48 / W48 telephone
+          Telephone Ring (old German W48) (meisterleise, Freesound) https://freesound.org/people/meisterleise/sounds/332073/
+0109.mp3  Britisches Telefon (1965) / British telephone (1965)
+          ringUK1965.wav (Charliefarley, Freesound) https://freesound.org/people/Charliefarley/sounds/38229/
+0110.mp3  Bürotelefon der 60er / 1960s office phone
+          Ringtone: 1960s office phone (knufds, Freesound) https://freesound.org/people/knufds/sounds/345805/
+
+Tiergeräusche / Animal sounds
+
+0121.mp3  Hund bellt / Dog barking
+          Dog_Barking.wav (ken788, Freesound) https://freesound.org/people/ken788/sounds/386766/
+0122.mp3  Kleiner Hund bellt / Small dog barking
+          LBS_FX DOG Small Alert Bark001.wav (LittleBigSounds, Freesound) https://freesound.org/people/LittleBigSounds/sounds/163459/
+0123.mp3  Katze miaut / Cat meowing
+          cat meow (tuberatanka, Freesound) https://freesound.org/people/tuberatanka/sounds/110011/
+0124.mp3  Katze schnurrt und miaut / Cat purring and meowing
+          cat purring and meow (skymary, Freesound) https://freesound.org/people/skymary/sounds/412016/
+0125.mp3  Hahn kräht / Rooster crowing
+          Rooster chicken calls_2.wav (AGFX, Freesound) https://freesound.org/people/AGFX/sounds/43382/
+0126.mp3  Huhn gackert / Chicken clucking
+          Chicken (D4XX, Freesound) https://freesound.org/people/D4XX/sounds/607245/
+0127.mp3  Kuh muht / Cow mooing
+          z-moo01.wav (Zozzy, Freesound) https://freesound.org/people/Zozzy/sounds/59245/
+0128.mp3  Schaf blökt / Sheep bleating
+          sheep.wav (Gitanki, Freesound) https://freesound.org/people/Gitanki/sounds/172712/
+0129.mp3  Ziege meckert / Goat bleating
+          Single Goat Bleating 2x (Kinoton, Freesound) https://freesound.org/people/Kinoton/sounds/581240/
+0130.mp3  Schwein grunzt / Pig grunting
+          Pig - Multiple Snorts 2 (2 pigs) - 96kHz.wav (JarredGibb, Freesound) https://freesound.org/people/JarredGibb/sounds/233183/
+0131.mp3  Pferd wiehert / Horse neighing
+          Horse_Whinny.wav (foxen10, Freesound) https://freesound.org/people/foxen10/sounds/149024/
+0132.mp3  Enten quaken / Ducks quacking
+          Ducks (D4XX, Freesound) https://freesound.org/people/D4XX/sounds/607226/
+0133.mp3  Truthahn kollert / Turkey gobbling
+          Turkey - Gobble 3 - 96kHz.wav (JarredGibb, Freesound) https://freesound.org/people/JarredGibb/sounds/233125/
+
+Lustige Geräusche / Funny sounds
+
+0141.mp3  Boing / Boing
+          boing.wav (suzenako, Freesound) https://freesound.org/people/suzenako/sounds/537060/
+0142.mp3  Zugpfeife aufwärts / Slide whistle up
+          FX swanee whistle up.wav (v0idation, Freesound) https://freesound.org/people/v0idation/sounds/497092/
+0143.mp3  Zugpfeife abwärts / Slide whistle down
+          FX swanee whistle down.wav (v0idation, Freesound) https://freesound.org/people/v0idation/sounds/497093/
+0144.mp3  Glitzern / Sparkle
+          cartoon_wink_magic_sparkle.wav (MLaudio, Freesound) https://freesound.org/people/MLaudio/sounds/511485/
+0145.mp3  Traurige Posaune / Sad trombone
+          wah wah sad trombone.wav (kirbydx, Freesound) https://freesound.org/people/kirbydx/sounds/175409/
+0146.mp3  Clownshupe / Clown horn
+          Clown Horn 1_1 (Joao_Janz, Freesound) https://freesound.org/people/Joao_Janz/sounds/482657/
+0147.mp3  Furz / Fart
+          wet fart.mp3 (kuchtaa, Freesound) https://freesound.org/people/kuchtaa/sounds/555418/
+0148.mp3  Langer Furz / Long fart
+          Fart.aif (oldedgar, Freesound) https://freesound.org/people/oldedgar/sounds/97975/
+0149.mp3  Rülpser / Burp
+          belch (AlaskaRobotics, Freesound) https://freesound.org/people/AlaskaRobotics/sounds/221516/
+0150.mp3  Kurzer Rülpser / Short burp
+          burp.aiff (kyles, Freesound) https://freesound.org/people/kyles/sounds/51803/
+0151.mp3  Lachen / Laughter
+          Laughing (male) (dastudiospr, Freesound) https://freesound.org/people/dastudiospr/sounds/529818/
+0152.mp3  Finsteres Lachen / Evil laugh
+          evil man laughing.wav (ptrmax, Freesound) https://freesound.org/people/ptrmax/sounds/134720/
+0153.mp3  Gelächter / Crowd laughter
+          Small Crowd Laughing (snakebarney, Freesound) https://freesound.org/people/snakebarney/sounds/138112/
+0154.mp3  Autohupe (zweimal) / Car horn (twice)
+          Car Honking (MicktheMicGuy, Freesound) https://freesound.org/people/MicktheMicGuy/sounds/434878/
+0155.mp3  Autohupe / Car horn
+          JM_TRANSPORT_EXT_Horn 01a - Car_Short_Mini Countryman.wav (Julien_Matthey, Freesound) https://freesound.org/people/Julien_Matthey/sounds/436589/
+0156.mp3  Roboter wacht auf / Robot waking up
+          Wake Up the Robot (plasterbrain, Freesound) https://freesound.org/people/plasterbrain/sounds/266166/
+0157.mp3  Roboter piept / Robot beeping
+          SciFi, Beeping Technology 02.wav (LilMati, Freesound) https://freesound.org/people/LilMati/sounds/431901/
+0158.mp3  Roboter sagt Nein / Robot says no
+          Robo Nope (16bit flac) (steaq, Freesound) https://freesound.org/people/steaq/sounds/594210/
+
+Melodien und Erfolge / Jingles and achievements
+
+0161.mp3  8-Bit aufwärts / 8-bit rising
+          Music Jingles – Audio/8-Bit jingles/jingles_NES12.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0162.mp3  8-Bit abwärts / 8-bit falling
+          Music Jingles – Audio/8-Bit jingles/jingles_NES11.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0163.mp3  Pizzicato aufwärts / Pizzicato rising
+          Music Jingles – Audio/Pizzicato jingles/jingles_PIZZI02.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0164.mp3  Pizzicato abwärts / Pizzicato falling
+          Music Jingles – Audio/Pizzicato jingles/jingles_PIZZI01.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0165.mp3  Saxofon aufwärts / Saxophone rising
+          Music Jingles – Audio/Sax jingles/jingles_SAX02.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0166.mp3  Saxofon abwärts / Saxophone falling
+          Music Jingles – Audio/Sax jingles/jingles_SAX01.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0167.mp3  Saxofon, wehmütig / Wistful saxophone
+          Music Jingles – Audio/Sax jingles/jingles_SAX07.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0168.mp3  Steeldrum aufwärts / Steel drum rising
+          Music Jingles – Audio/Steel jingles/jingles_STEEL02.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0169.mp3  Steeldrum abwärts / Steel drum falling
+          Music Jingles – Audio/Steel jingles/jingles_STEEL01.ogg (Kenney, Kenney) https://kenney.nl/assets/music-jingles
+0170.mp3  Fanfare / Fanfare
+          Classic fanfare lick (fvcalderan, OpenGameArt) https://opengameart.org/content/classic-fanfare-lick
+0171.mp3  Große Fanfare / Grand fanfare
+          Hyper-Ultra-Fanfare (Zane Little Music, OpenGameArt) https://opengameart.org/content/hyper-ultra-fanfare
+0172.mp3  Erfolg freigeschaltet / Achievement unlocked
+          Achievement (mdkieran, OpenGameArt) https://opengameart.org/content/achievement
+0173.mp3  Vibrafon / Vibraphone
+          Bell Arpeggio 24 (cynicmusic, OpenGameArt) https://opengameart.org/content/bell-arpeggio-24
+0174.mp3  Zauberharfe / Magic harp
+          Magic Words + Healing Sound Effect (Spring Spring, OpenGameArt) https://opengameart.org/content/magic-words-healing-sound-effect
+0175.mp3  Zauberspruch / Magic spell
+          Magic Words + Healing Sound Effect (Spring Spring, OpenGameArt) https://opengameart.org/content/magic-words-healing-sound-effect
+0176.mp3  Applaus / Applause
+          Well Done (qubodup, OpenGameArt) https://opengameart.org/content/well-done
+0177.mp3  Münze / Coin
+          10 8bit coin sounds – coin2.wav (Luke.RUSTLTD, OpenGameArt) https://opengameart.org/content/10-8bit-coin-sounds
+
+Signaltöne / Interface sounds
+
+0181.mp3  Bestätigung, modern / Modern confirmation
+          Interface Sounds – Audio/confirmation_001.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0182.mp3  Bestätigung, Akkord / Chord confirmation
+          Interface Sounds – Audio/confirmation_004.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0183.mp3  Fehler, modern / Modern error
+          Interface Sounds – Audio/error_003.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0184.mp3  Fehler, brummend / Buzzing error
+          Interface Sounds – Audio/error_006.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0185.mp3  Hinweis, fragend / Questioning notice
+          Interface Sounds – Audio/question_003.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0186.mp3  Glasklang / Glass chime
+          Interface Sounds – Audio/glass_001.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0187.mp3  Aufsteigend / Rising tone
+          Interface Sounds – Audio/maximize_006.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0188.mp3  Absteigend / Falling tone
+          Interface Sounds – Audio/minimize_006.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0189.mp3  Tastenton, weich / Soft key press
+          Interface Sounds – Audio/select_005.ogg (Kenney, Kenney) https://kenney.nl/assets/interface-sounds
+0190.mp3  Schalter / Switch
+          UI Audio – Audio/switch2.ogg (Kenney, Kenney) https://kenney.nl/assets/ui-audio
+0191.mp3  Klick, kurz / Short click
+          UI Audio – Audio/click1.ogg (Kenney, Kenney) https://kenney.nl/assets/ui-audio
+
+Digital und Science-Fiction / Digital and sci-fi
+
+0201.mp3  Power-up / Power-up
+          Digital Audio – Audio/powerUp1.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0202.mp3  Power-up, kurz / Short power-up
+          Digital Audio – Audio/powerUp7.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0203.mp3  Digitaler Dreiklang / Digital triad
+          Digital Audio – Audio/threeTone2.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0204.mp3  Digital aufwärts / Digital up
+          Digital Audio – Audio/highUp.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0205.mp3  Digital abwärts / Digital down
+          Digital Audio – Audio/highDown.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0206.mp3  Phaser aufwärts / Phaser up
+          Digital Audio – Audio/phaserUp7.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0207.mp3  Phaser abwärts / Phaser down
+          Digital Audio – Audio/phaserDown3.ogg (Kenney, Kenney) https://kenney.nl/assets/digital-audio
+0208.mp3  Raumschifftür öffnet / Spaceship door opens
+          Sci-Fi Sounds – Audio/doorOpen_001.ogg (Kenney, Kenney) https://kenney.nl/assets/sci-fi-sounds
+0209.mp3  Raumschifftür schließt / Spaceship door closes
+          Sci-Fi Sounds – Audio/doorClose_001.ogg (Kenney, Kenney) https://kenney.nl/assets/sci-fi-sounds
+0210.mp3  Bordcomputer / On-board computer
+          Sci-Fi Sounds – Audio/computerNoise_000.ogg (Kenney, Kenney) https://kenney.nl/assets/sci-fi-sounds
+0211.mp3  Kraftfeld / Force field
+          Sci-Fi Sounds – Audio/forceField_002.ogg (Kenney, Kenney) https://kenney.nl/assets/sci-fi-sounds
+0212.mp3  Retro-Laser / Retro laser
+          Sci-Fi Sounds – Audio/laserRetro_003.ogg (Kenney, Kenney) https://kenney.nl/assets/sci-fi-sounds
+
+Geräusche / Foley sounds
+
+0221.mp3  Holztür öffnet / Wooden door opens
+          RPG Audio – Audio/doorOpen_2.ogg (Kenney, Kenney) https://kenney.nl/assets/rpg-audio
+0222.mp3  Holztür schließt / Wooden door closes
+          RPG Audio – Audio/doorClose_3.ogg (Kenney, Kenney) https://kenney.nl/assets/rpg-audio
+0223.mp3  Knarzen / Creak
+          RPG Audio – Audio/creak2.ogg (Kenney, Kenney) https://kenney.nl/assets/rpg-audio
+0224.mp3  Riegel / Latch
+          RPG Audio – Audio/metalClick.ogg (Kenney, Kenney) https://kenney.nl/assets/rpg-audio
+0225.mp3  Münzen klimpern / Jingling coins
+          RPG Audio – Audio/handleCoins.ogg (Kenney, Kenney) https://kenney.nl/assets/rpg-audio
+0226.mp3  Karten mischen / Shuffling cards
+          Casino Audio – Audio/card-shuffle.ogg (Kenney, Kenney) https://kenney.nl/assets/casino-audio
+0227.mp3  Würfelbecher / Shaking dice
+          Casino Audio – Audio/dice-shake-1.ogg (Kenney, Kenney) https://kenney.nl/assets/casino-audio
+0228.mp3  Würfelwurf / Dice roll
+          Casino Audio – Audio/dice-throw-1.ogg (Kenney, Kenney) https://kenney.nl/assets/casino-audio
+
+Ansagen (Englisch) / Voice announcements
+
+0241.mp3  „Correct“ / “Correct”
+          Voiceover Pack – Female/correct.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0242.mp3  „Wrong“ / “Wrong”
+          Voiceover Pack – Female/wrong.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0243.mp3  „Mission completed“ / “Mission completed”
+          Voiceover Pack – Female/mission_completed.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0244.mp3  „Mission failed“ / “Mission failed”
+          Voiceover Pack – Female/mission_failed.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0245.mp3  „Level up“ / “Level up”
+          Voiceover Pack – Female/level_up.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0246.mp3  „Congratulations“ / “Congratulations”
+          Voiceover Pack – Female/congratulations.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0247.mp3  „Hurry up“ / “Hurry up”
+          Voiceover Pack – Female/hurry_up.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0248.mp3  „Time over“ / “Time over”
+          Voiceover Pack – Female/time_over.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0249.mp3  „You win“ / “You win”
+          Voiceover Pack – Male/you_win.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
+0250.mp3  „Game over“ / “Game over”
+          Voiceover Pack – Male/game_over.ogg (Kenney, Kenney) https://kenney.nl/assets/voiceover-pack
