@@ -145,6 +145,9 @@ struct Config {
 struct Guard { u8 level=0; };
 // Passwort des eigenen WLANs für die Einrichtung. Jedes Gerät erzeugt es selbst.
 struct Hotspot { char pass[12]{}; };
+// Eigenes Passwort für das Einrichtungs-WLAN, festgelegt in Home Assistant.
+struct OwnPass { char pass[64]{}; };
+constexpr u32 RESCUE_MS=600000;
 
 
 // Steuert den DFPlayer Mini. Ablauf und Rahmen entsprechen der ESPHome-Komponente dfplayer.
@@ -227,21 +230,67 @@ struct Panel {
   void use_wifi(const char *name){
     wifi=true;lang=-1;strncpy(net_name,name,32);net_name[32]=0;
     Hotspot h;
-    if(!storage("hotspot",h,false)||h.pass[10]||strlen(h.pass)!=10){
-      // Ohne leicht verwechselbare Zeichen.
-      static const char A[]="abcdefghjkmnpqrstuvwxyz23456789";
-      h=Hotspot{};for(int i=0;i<10;++i)h.pass[i]=A[(random32()>>8)%(sizeof(A)-1)];
-      storage("hotspot",h,true);
-    }
+    if(!storage("hotspot",h,false)||h.pass[10]||strlen(h.pass)!=10){h=Hotspot{};new_pass(h.pass);storage("hotspot",h,true);}
     memcpy(net_pass,h.pass,sizeof(net_pass));
+    if(!storage("ownpass",own,false)||own.pass[63]||!valid_pass((const u8*)own.pass,strlen(own.pass)))own=OwnPass{};
   }
+  static void new_pass(char *out){
+    // Ohne leicht verwechselbare Zeichen.
+    static const char A[]="abcdefghjkmnpqrstuvwxyz23456789";
+    for(int i=0;i<10;++i)out[i]=A[(random32()>>8)%(sizeof(A)-1)];
+    out[10]=0;
+  }
+  // ---- Schutz des Einrichtungs-WLANs ----
+  // Vor der Kopplung steht das Passwort auf dem Display. Danach gilt nur das eigene Passwort,
+  // das nie angezeigt wird. Fehlt es, bleibt das Einrichtungs-WLAN aus.
+  OwnPass own;bool guarded=false,rescue=false;u32 rescue_at=0;char rescue_pass[12]{};
+  static bool valid_pass(const u8 *p,size_t n){
+    if(n<8||n>63||p[0]==' '||p[n-1]==' ')return false;
+    for(size_t i=0;i<n;++i)if(p[i]<32||p[i]>126)return false;
+    return true;
+  }
+  bool has_own()const{return own.pass[0]!=0;}
+  bool set_own(const u8 *p,size_t n){
+    if(!valid_pass(p,n))return false;
+    OwnPass next;memcpy(next.pass,p,n);
+    bool ok=storage("ownpass",next,true);
+    if(ok){own=next;end_rescue();}
+    clear_mem(&next,sizeof(next));
+    return ok;
+  }
+  // Passwort, mit dem das Einrichtungs-WLAN öffnet. nullptr: Es bleibt aus.
+  const char *ap_pass()const{return !guarded?net_pass:rescue?rescue_pass:has_own()?own.pass:nullptr;}
+  bool pass_hidden()const{return guarded&&!rescue;}
+  const char *shown_pass()const{return rescue?rescue_pass:guarded?"":net_pass;}
+  void net_redraw(){if(view==View::BOOT&&!linked){anim_done=false;anim_frame=-1;render();}}
+  void set_guarded(bool on){
+    if(guarded==on)return;
+    guarded=on;end_rescue();
+    if(!on){
+      // Nach dem Entkoppeln gelten weder das eigene noch das früher angezeigte Passwort.
+      own=OwnPass{};storage("ownpass",own,true);
+      Hotspot h;new_pass(h.pass);storage("hotspot",h,true);memcpy(net_pass,h.pass,sizeof(net_pass));
+    }
+    net_redraw();
+  }
+  // Die Taste am Gerät gibt für einige Minuten ein einmaliges Passwort frei.
+  bool start_rescue(u32 t){
+    if(!wifi||!guarded||net_up||!ready||remote_pin||view==View::WAIT||view==View::FATAL||view==View::UPDATE)return false;
+    if(view==View::CAL){if(!valid(cal))return false;cal_ok=true;point=0;}
+    if(!cal_ok)return false;
+    new_pass(rescue_pass);rescue=true;rescue_at=t;
+    now=last_activity=t;dim=false;linked=heard=false;change(View::BOOT);
+    return true;
+  }
+  void end_rescue(){if(!rescue)return;rescue=false;clear_mem(rescue_pass,sizeof(rescue_pass));net_redraw();}
+  void rescue_tick(u32 t){if(rescue&&(net_up||t-rescue_at>=RESCUE_MS))end_rescue();}
   void set_net(bool up,bool ap){
     if(up==net_up&&ap==hotspot)return;
-    net_up=up;hotspot=ap;if(view==View::BOOT&&!linked){anim_done=false;anim_frame=-1;render();}
+    net_up=up;hotspot=ap;if(up)end_rescue();net_redraw();
   }
   bool on_net()const{return (status&2)||(wifi&&net_up);}
-  // Zeigt Name und Passwort des Einrichtungs-WLANs, wenn das gespeicherte WLAN fehlt.
-  bool net_help()const{return wifi&&hotspot&&!net_up&&!first_run;}
+  // Zeigt das Einrichtungs-WLAN, wenn das gespeicherte WLAN fehlt.
+  bool net_help()const{return wifi&&(hotspot||rescue)&&!net_up&&!first_run;}
   void show_net(u32 t){
     if(!ready||!net_help()||view!=View::HOME)return;
     wake(t);now=t;linked=heard=false;change(View::BOOT);
@@ -379,7 +428,7 @@ struct Panel {
         done=(status&2)&&gone>=2500&&(heard||now-joined_at>=6000);
       }
       if(done){linked=true;linked_at=now;anim_at=now;anim_done=false;anim_wait=true;anim_frame=-1;render();}
-      else if(!first_run&&gone>=(net_help()?60000u:opt(S_BOOT_S)*1000u))end_boot();
+      else if(!first_run&&gone>=(net_help()?(rescue?RESCUE_MS:60000u):opt(S_BOOT_S)*1000u))end_boot();
     }else if(now-linked_at>=(first_run?5000u:1500u))end_boot();
   }
 
@@ -947,7 +996,7 @@ struct Panel {
         u8 d='1'-31;paint.text(f_label,&d,1,30,y+h/2,20,C(S_COL_ON_ACCENT),CENTER);
         paint.fit({&f_label,&f_body,&f_small},fixed(net_name,buf),52,y+14,174,C(S_COL_TEXT),LEFT);
         paint.fit({&f_small},fixed(L("WLAN-Passwort:","Wi-Fi password:"),buf),52,y+32,174,C(S_COL_MUTED),LEFT);
-        paint.fit({&f_body,&f_small},fixed(net_pass,buf),52,y+47,174,C(S_COL_ACCENT),LEFT);
+        paint.fit({&f_body,&f_small},fixed(pass_hidden()?L("Dein eigenes Passwort","Your own password"):shown_pass(),buf),52,y+47,174,pass_hidden()?C(S_COL_TEXT):C(S_COL_ACCENT),LEFT);
         paint.fit({&f_small},fixed(L("Im Browser öffnen:","Open in your browser:"),buf),52,y+65,174,C(S_COL_MUTED),LEFT);
         paint.fit({&f_body,&f_small},fixed("http://192.168.4.1",buf),52,y+80,174,C(S_COL_ACCENT),LEFT);
         continue;
@@ -976,8 +1025,13 @@ struct Panel {
     paint.rect(8,pick(128,112),224,pick(176,166),12,C(S_COL_CARD));
     paint.fit({&f_small},fixed(L("Name","Name"),buf),120,pick(148,130),200,C(S_COL_MUTED));
     paint.fit({&f_label,&f_body,&f_small},fixed(net_name,buf),120,pick(171,152),208,C(S_COL_TEXT));
-    paint.fit({&f_small},fixed(L("Passwort","Password"),buf),120,pick(204,182),200,C(S_COL_MUTED));
-    paint.fit({&f_label,&f_body},fixed(net_pass,buf),120,pick(227,204),208,C(S_COL_ACCENT));
+    if(pass_hidden()){
+      paint.fit({&f_small},fixed(L("Passwort","Password"),buf),120,pick(204,182),200,C(S_COL_MUTED));
+      paint.fit({&f_body,&f_small},fixed(L("Dein eigenes Passwort","Your own password"),buf),120,pick(227,204),208,C(S_COL_TEXT));
+    }else{
+      paint.fit({&f_small},fixed(rescue?L("Einmaliges Passwort (10 Minuten)","One-time password (10 minutes)"):L("Passwort","Password"),buf),120,pick(204,182),200,C(S_COL_MUTED));
+      paint.fit({&f_label,&f_body},fixed(shown_pass(),buf),120,pick(227,204),208,C(S_COL_ACCENT));
+    }
     paint.fit({&f_small},fixed(L("Im Browser öffnen","Open in your browser"),buf),120,pick(260,234),200,C(S_COL_MUTED));
     paint.fit({&f_label,&f_body},fixed("http://192.168.4.1",buf),120,pick(283,256),208,C(S_COL_ACCENT));
     paint.block({&f_small},0,txt(T_BOOT_SKIP),120,pick(334,304),220,C(S_COL_MUTED));
@@ -1538,6 +1592,7 @@ struct Panel {
     now=t;
     if(view==View::FATAL||view==View::UPDATE)return;
     heartbeat(t);
+    rescue_tick(t);
     if(view==View::BOOT){if(cfg_redraw&&now-cfg_at>=400){cfg_redraw=false;render();}boot_tick();animate();return;}
     if(remote_pin&&job.done)finish();
     if(remote_pin&&now-job_at>=JOB_MS){abort_job();send_up(proto::NACK+proto::PIN_ITEM+pin_slot);}

@@ -21,9 +21,10 @@ _LOGGER = logging.getLogger(__name__)
 PORT = 47810
 SERVICE = "_tuerpanel._tcp.local."
 SINCE = "0.12.0"  # erste Firmware mit Direktverbindung
+HOTSPOT_SINCE = "0.14.0"  # erste Firmware mit eigenem Hotspot-Passwort
 RESUME, PAIR = 1, 2
 STATUS = {1: "closed", 2: "unpaired", 3: "wait", 4: "busy", 5: "wrong"}
-AUTH, FRAMES, SET, PING, BEGIN, WRITE, FINISH, ABORT, UNPAIR = range(1, 10)
+AUTH, FRAMES, SET, PING, BEGIN, WRITE, FINISH, ABORT, UNPAIR, HOTSPOT = range(1, 11)
 R_AUTH, R_UP, R_STATE, R_REPLY = range(1, 5)
 BITS = ("motion", "grant", "bell", "light1", "light2", "light3")
 SETTABLE = ("light1", "light2", "light3", "ring", "dim")
@@ -75,7 +76,23 @@ def parse_state(data):
     if len(data) != 5:
         raise Lost
     bits, ring, dim = struct.unpack(">BHH", data)
-    return {**{k: bool(bits >> i & 1) for i, k in enumerate(BITS)}, "ring": ring, "dim": dim}
+    return {**{k: bool(bits >> i & 1) for i, k in enumerate(BITS)}, "ring": ring, "dim": dim, "hotspot": bool(bits & 64)}
+
+
+def has_hotspot(version):
+    return (P.parse_version(version) or (0,)) >= P.parse_version(HOTSPOT_SINCE)
+
+
+def hotspot_problem(password):
+    """Prüft ein Hotspot-Passwort wie die Firmware. Liefert den Fehler oder None."""
+    if not 8 <= len(password) <= 63:
+        return "length"
+    # WPA2 erlaubt nur druckbare ASCII-Zeichen.
+    if not all(" " <= c <= "~" for c in password):
+        return "chars"
+    if password != password.strip(" "):
+        return "spaces"
+    return None
 
 
 class Session:
@@ -221,14 +238,33 @@ async def session(host, port, device_id=None):
         s.close()
 
 
+async def _request(s, kind, data=b""):
+    await s.send(kind, data)
+    while (reply := await s.receive())[0] != R_REPLY:
+        pass
+    if reply[1]:
+        raise Refused(reply[1].decode("ascii", "replace"))
+
+
+async def store_hotspot(host, port, device_id, key, password):
+    """Hinterlegt das Hotspot-Passwort während der Einrichtung. False, wenn es später folgen muss."""
+    try:
+        async with asyncio.timeout(10), session(host, port, device_id) as s:
+            if not has_hotspot(s.version):
+                return False
+            await s.resume(key)
+            await _request(s, HOTSPOT, password.encode("ascii"))
+            return True
+    except (Lost, Denied, Refused, TimeoutError):
+        return False
+
+
 async def unpair(host, port, device_id, key):
     try:
         async with asyncio.timeout(10), session(host, port, device_id) as s:
             await s.resume(key)
-            await s.send(UNPAIR)
-            while (await s.receive())[0] != R_REPLY:
-                pass
-    except (Lost, Denied, TimeoutError):
+            await _request(s, UNPAIR)
+    except (Lost, Denied, Refused, TimeoutError):
         _LOGGER.info("Türpanel: Kopplung auf dem Gerät konnte nicht aufgehoben werden")
 
 
@@ -339,6 +375,9 @@ class WifiLink:
 
     async def set(self, key, value):
         await self.call(SET, struct.pack(">BH", SETTABLE.index(key), int(value)))
+
+    async def set_hotspot(self, password):
+        await self.call(HOTSPOT, password.encode("ascii"))
 
     async def flash(self, image, progress):
         await self.call(BEGIN, struct.pack(">I", len(image)) + hashlib.sha256(image).digest())

@@ -116,6 +116,8 @@ async def ws_command(hass, connection, msg):
         if not bell["players"] or not bell["media"]:
             raise HomeAssistantError("Bitte wähle zuerst einen Lautsprecher aus und gib die Adresse einer Audiodatei an.")
         await t.play_media(bell["players"], bell["media"])
+    elif cmd == "check_updates":
+        await t.check_updates()
     elif cmd == "update":
         await t.install_update()
     elif cmd == "identify":
@@ -201,6 +203,14 @@ async def ws_upload_firmware(hass, connection, msg):
     connection.send_result(msg["id"])
 
 
+@_schema("set_hotspot", entry_id=str, password=str)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_hotspot(hass, connection, msg):
+    await _terminal(hass, msg).set_hotspot(msg["password"])
+    connection.send_result(msg["id"])
+
+
 @_schema("subscribe", entry_id=str)
 @websocket_api.require_admin
 @callback
@@ -217,5 +227,5 @@ def ws_subscribe(hass, connection, msg):
 
 
 def register(hass):
-    for handler in (ws_list, ws_get, ws_config, ws_save, ws_limit, ws_message, ws_command, ws_set_pin, ws_enroll, ws_rename_tag, ws_upload_firmware, ws_subscribe):
+    for handler in (ws_list, ws_get, ws_config, ws_save, ws_limit, ws_message, ws_command, ws_set_pin, ws_enroll, ws_rename_tag, ws_upload_firmware, ws_set_hotspot, ws_subscribe):
         websocket_api.async_register_command(hass, handler)

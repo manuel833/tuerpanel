@@ -33,6 +33,17 @@
       "reauth_confirm": {
         "title": "Türpanel erneut koppeln",
         "description": "{name} erkennt diese Verbindung nicht mehr. Die Einstellungen in Home Assistant bleiben beim erneuten Koppeln erhalten."
+      },
+      "hotspot": {
+        "title": "Hotspot-Passwort festlegen",
+        "description": "Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.\n\nOhne dieses Passwort lässt sich die Einrichtung nicht abschließen. Du kannst es später in der Verwaltung unter „Gerät“ ändern.",
+        "data": {
+          "password": "Hotspot-Passwort",
+          "repeat": "Passwort wiederholen"
+        },
+        "data_description": {
+          "password": "8 bis 63 Zeichen, ohne Umlaute."
+        }
       }
     },
     "error": {
@@ -42,7 +53,11 @@
       "busy": "Das Türpanel ist noch nicht bereit. Schließe die Kalibrierung auf dem Display ab oder kehre zur Startseite zurück.",
       "format": "Der Code besteht aus sechs Ziffern.",
       "wrong": "Der Code stimmt nicht. Gib den neuen Code vom Display ein.",
-      "expired": "Der Code ist abgelaufen. Gib den neuen Code vom Display ein."
+      "expired": "Der Code ist abgelaufen. Gib den neuen Code vom Display ein.",
+      "hotspot_length": "Das Passwort muss 8 bis 63 Zeichen lang sein.",
+      "hotspot_chars": "Bitte verwende nur Buchstaben ohne Umlaute, Ziffern und übliche Sonderzeichen.",
+      "hotspot_spaces": "Das Passwort darf nicht mit einem Leerzeichen beginnen oder enden.",
+      "hotspot_repeat": "Die beiden Passwörter stimmen nicht überein."
     },
     "abort": {
       "no_device": "Es wurde kein freies, kompatibles Türpanel gefunden.",

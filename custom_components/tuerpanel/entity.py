@@ -20,6 +20,8 @@ class PanelEntity(Entity):
             model="Türterminal",
             configuration_url=f"homeassistant://{DOMAIN}",
         )
+        if board := terminal.board():
+            self._attr_device_info.hw_version = board
         if terminal.wifi and terminal.installed():
             self._attr_device_info.sw_version = terminal.installed()
         if placeholders:

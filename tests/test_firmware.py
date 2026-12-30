@@ -608,6 +608,28 @@ def wifi(binary, shots):
     s("help"); s("wait 61000"); assert s.view() == "HOME"
     s("help"); s("net 1 0"); s("join"); s(f"ans {P.CMD_HELLO}"); s("wait 6000"); assert s.view() == "HOME"
 
+    # Nach der Kopplung bleibt das Einrichtungs-WLAN aus, bis ein eigenes Passwort feststeht.
+    assert s("ap") == [f"ap {pw} {pw}"]
+    s("guard 1"); assert s("ap") == ["ap - -"]
+    for bad in ("kurz123", "x" * 64, "passwört1"):
+        assert s(f"own {bad}") == ["own 0"], bad
+    assert s("own geheim-123") == ["own 1"]; assert s("ap") == ["ap geheim-123 -"]
+    assert s("rescue") == ["rescue 0"]  # nur ohne WLAN
+    s("start 0"); s("wifi"); s("guard 1"); assert s("ap") == ["ap geheim-123 -"]
+    s("net 0 1"); fits("59de_guarded")
+    s("wait 61000"); assert s.view() == "HOME"
+    # Die Taste gibt nach der Kalibrierung ein einmaliges Passwort frei.
+    s(f"ans {P.CMD_CALIBRATE}"); assert s.view() == "CAL"
+    assert s("rescue") == ["rescue 1"]; assert s.view() == "BOOT"
+    _, once, shown = s("ap")[0].split(); assert once == shown and len(once) == 10 and once not in (pw, "geheim-123")
+    fits("60de_rescue")
+    s("wait 120000"); assert s.view() == "BOOT"
+    s("wait 490000"); assert s.view() == "HOME"; assert s("ap") == ["ap geheim-123 -"]
+    s("rescue"); s("net 1 0"); assert s("ap") == ["ap geheim-123 -"]
+    s("join"); s(f"ans {P.CMD_HELLO}"); s("wait 6000"); assert s.view() == "HOME"
+    s("start 0"); s("wifi"); s("guard 1"); s("again"); s("net 0 1"); fits("61de_guarded_setup")
+    s("net 1 0"); s("join"); s(f"ans {P.CMD_HELLO}"); s("wait 9000"); assert s.view() == "HOME"
+
     # Update
     s(f"ans {P.CMD_ENROLL + 1}"); s("upd 0"); assert s.view() == "LEARN"; s(f"ans {P.CMD_CANCEL}")
     s("upd 0"); assert s.view() == "UPDATE"; fits("55de_update")
@@ -630,6 +652,11 @@ def wifi(binary, shots):
     s("start 0"); assert s.view() == "BOOT"; s("join"); s(f"ans {P.CMD_HELLO}"); s("wait 9000"); assert s.view() == "HOME"
     s("start 0"); s("wifi"); fits("53en_boot")
     s("net 0 1"); fits("54en_help")
+    s("guard 1"); fits("59en_guarded"); s("rescue"); fits("60en_rescue")
+    s("again"); fits("61en_guarded_setup")
+    # Entkoppeln löscht das eigene Passwort und erneuert das angezeigte.
+    s("guard 0"); _, fresh, shown = s("ap")[0].split(); assert fresh == shown and fresh != pw
+    s("guard 1"); assert s("ap") == ["ap - -"]
     s("start 0"); s("wifi"); s("again"); assert s.view() == "BOOT"
     screens("en")
 

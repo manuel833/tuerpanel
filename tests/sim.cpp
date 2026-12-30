@@ -118,6 +118,10 @@ int main() {
     else if (cmd == "again") { ui.mark_paired(1); ui.start_boot(); }
     else if (cmd == "pair") { in >> a; if (a == -2) ui.end_pair(t); else ui.show_pair(a, t); advance(100); }
     else if (cmd == "unpair") { ui.set_unpaired(true, t); advance(100); }
+    else if (cmd == "guard") { in >> a; ui.set_guarded(a); advance(100); }
+    else if (cmd == "own") { std::getline(in >> std::ws, arg); printf("own %d\n", ui.set_own((const u8 *)arg.data(), arg.size()) ? 1 : 0); }
+    else if (cmd == "ap") printf("ap %s %s\n", ui.ap_pass() ? ui.ap_pass() : "-", *ui.shown_pass() ? ui.shown_pass() : "-");
+    else if (cmd == "rescue") { printf("rescue %d\n", ui.start_rescue(t) ? 1 : 0); advance(100); }
     else if (cmd == "help") { ui.show_net(t); advance(100); }
     else if (cmd == "upd") { in >> a; if (a < 0) ui.end_update(t); else if (ui.view == View::UPDATE) ui.set_progress(a, t); else if (ui.can_update()) ui.begin_update(t); advance(100); }
     else if (cmd == "keys") { printf("keys "); for (u8 k : ui.keys) printf("%d", k); printf("\n"); }

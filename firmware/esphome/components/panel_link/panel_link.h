@@ -21,7 +21,7 @@ namespace esphome::panel_link {
 
 enum : uint8_t { MODE_RESUME = 1, MODE_PAIR = 2 };
 enum : uint8_t { ST_OK = 0, ST_CLOSED = 1, ST_UNPAIRED = 2, ST_WAIT = 3, ST_BUSY = 4, ST_WRONG = 5 };
-enum : uint8_t { M_AUTH = 1, M_FRAMES = 2, M_SET = 3, M_PING = 4, M_OTA_BEGIN = 5, M_OTA_DATA = 6, M_OTA_END = 7, M_OTA_ABORT = 8, M_UNPAIR = 9 };
+enum : uint8_t { M_AUTH = 1, M_FRAMES = 2, M_SET = 3, M_PING = 4, M_OTA_BEGIN = 5, M_OTA_DATA = 6, M_OTA_END = 7, M_OTA_ABORT = 8, M_UNPAIR = 9, M_HOTSPOT = 10 };
 enum : uint8_t { R_AUTH = 1, R_UP = 2, R_STATE = 3, R_REPLY = 4 };
 
 constexpr size_t MAX_FRAME = 8192 + 64;

@@ -3,6 +3,7 @@
 from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, UpdateEntityFeature
 
 from . import protocol as P
+from . import releases
 from .entity import LiveEntity
 
 
@@ -32,6 +33,11 @@ class FirmwareUpdate(LiveEntity, UpdateEntity):
     def latest_version(self):
         offer = (self.terminal.offer or {}).get("version")
         return offer if P.newer(offer, self.installed_version) else self.installed_version
+
+    @property
+    def release_url(self):
+        offer = self.terminal.offer or {}
+        return releases.notes(offer["version"]) if offer.get("remote") and P.newer(offer["version"], self.installed_version) else None
 
     @property
     def in_progress(self):

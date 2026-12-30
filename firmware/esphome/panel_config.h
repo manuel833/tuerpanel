@@ -4,7 +4,7 @@
 namespace panel {
 constexpr int MAX_TEXT=48, TEXT_SLOTS=128, SETTING_SLOTS=64, USERS=20, TAGS=50;
 constexpr int BASE_TEXTS=128, BASE_SETTINGS=54, EXT_TEXTS=16, EXT_SETTINGS=32;
-constexpr int FW_VERSION=1300;
+constexpr int FW_VERSION=1400;
 enum TextId : uint8_t {
   T_BRAND=0,
   T_BRAND_SUB=1,

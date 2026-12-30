@@ -43,7 +43,7 @@ def pack(target, folder, prefix=""):
 def main():
     v = version()
     out = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "dist").resolve()
-    images = []
+    images, remote = [], {}
     for size, suffix, manifest_name in DISPLAYS:
         for chip, model in MODELS:
             folder = ROOT / f"firmware/{chip}/{size}-Zoll"
@@ -55,6 +55,9 @@ def main():
             bundled = COMPONENT / f"firmware/{model}{suffix}.bin"
             if model and (not bundled.is_file() or bundled.read_bytes() != update.read_bytes()):
                 sys.exit(f"firmware/{bundled.name} in der Integration passt nicht zu {update.name}. Zuerst sh tools/build.sh ausführen.")
+            if model:
+                remote[model + suffix] = {"file": update.name, "size": update.stat().st_size,
+                                          "sha256": hashlib.sha256(update.read_bytes()).hexdigest()}
             images.append((factory, update, chip, manifest_name))
 
     site, assets = out / "site", out / "assets"
@@ -89,6 +92,10 @@ def main():
     pack(assets / f"Tuerpanel-{v}-installer.zip", site)
     pack(assets / "sd-karte.zip", ROOT / "firmware/sd-karte")
     shutil.copy(ROOT / "firmware/Anschlussplan.pdf", assets)
+    # Daraus erfährt die Integration, welche Firmware es gibt und ob sie damit arbeiten kann.
+    protocol = int(re.search(r"^VERSION = (\d+)", (COMPONENT / "protocol.py").read_text(encoding="utf-8"), re.M)[1])
+    (assets / "updates.json").write_text(json.dumps({"version": v, "protocol": protocol, "images": remote}, indent=1) + "\n",
+                                         encoding="utf-8")
     sums = [f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in sorted(assets.iterdir())]
     (assets / "SHA256.txt").write_text("".join(sums), encoding="utf-8")
     print(f"Version {v}: {site} und {assets}")

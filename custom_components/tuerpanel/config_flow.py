@@ -8,6 +8,7 @@ import probatio
 from homeassistant.components import zeroconf
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow
 from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from . import i18n, link
 from .registry import DOMAIN, WIFI_PREFIX, supported_devices, wifi_id
@@ -34,10 +35,24 @@ class PanelFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self):
         self.host, self.port, self.device_id = "", link.PORT, ""
         self.session = None
+        self.pending = None  # gekoppelt, aber noch ohne Hotspot-Passwort
+        self.fresh = False
 
     @callback
     def async_remove(self):
         self._close()
+        if d := self.pending:
+            self.pending = None
+            if self.source == SOURCE_REAUTH:
+                # Der neue Schlüssel bleibt erhalten, nach dem Passwort fragt die Verwaltung.
+                entry = self.hass.config_entries.async_get_entry(self.context["entry_id"])
+                if entry:
+                    self.hass.config_entries.async_update_entry(entry, data=d)
+                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+            elif self.fresh:
+                # Abgebrochene Einrichtung: Das Gerät wartet wieder auf eine Kopplung.
+                self.hass.async_create_background_task(
+                    link.unpair(d["host"], d["port"], d["id"], bytes.fromhex(d["key"])), "Türpanel: Kopplung aufheben")
 
     def _close(self):
         if self.session:
@@ -218,14 +233,45 @@ class PanelFlow(ConfigFlow, domain=DOMAIN):
             else:
                 data = {"host": self.host, "port": self.port, "id": self.device_id,
                         "model": self.session.model, "key": key.hex()}
+                self.fresh = not self.session.paired
+                known = self.session.state.get("hotspot")
                 self._close()
                 if self.source == SOURCE_REAUTH:
-                    return self.async_update_reload_and_abort(
-                        self._get_reauth_entry(), data=data)
-                return self.async_create_entry(title=title(self.device_id), data=data)
+                    if known:
+                        return self._finish(data)
+                    if old := self._get_reauth_entry().data.get("hotspot"):
+                        return self._finish({**data, "hotspot": old})
+                self.pending = data
+                return await self.async_step_hotspot()
         # Jeder Versuch braucht einen neuen Code.
         self._close()
         await asyncio.sleep(0.2)
         if failed := await self._begin():
             return self.async_show_form(step_id="pair", errors={"base": failed}, data_schema=probatio.Schema({}))
         return self._code_form(error)
+
+    def _finish(self, data):
+        self.pending = None
+        if self.source == SOURCE_REAUTH:
+            return self.async_update_reload_and_abort(self._get_reauth_entry(), data=data)
+        return self.async_create_entry(title=title(self.device_id), data=data)
+
+    # ---- Passwort für das Einrichtungs-WLAN ----
+    async def async_step_hotspot(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            password = user_input.get("password", "")
+            if problem := link.hotspot_problem(password):
+                errors["password"] = f"hotspot_{problem}"
+            elif password != user_input.get("repeat", ""):
+                errors["repeat"] = "hotspot_repeat"
+            else:
+                d = dict(self.pending)
+                if not await link.store_hotspot(d["host"], d["port"], d["id"], bytes.fromhex(d["key"]), password):
+                    # Wird nachgereicht, sobald das Gerät erreichbar ist und eine passende Firmware hat.
+                    d["hotspot"] = password
+                return self._finish(d)
+        secret = selector.TextSelector(selector.TextSelectorConfig(
+            type=selector.TextSelectorType.PASSWORD, autocomplete="new-password"))
+        return self.async_show_form(step_id="hotspot", errors=errors, data_schema=probatio.Schema({
+            probatio.Required("password"): secret, probatio.Required("repeat"): secret}))

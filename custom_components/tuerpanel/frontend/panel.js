@@ -47,12 +47,12 @@ const TABS = [['home', 'Übersicht'], ['users', 'Benutzer'], ['tags', 'Schlüsse
 const SYNC = { idle: 'Bereit', connecting: 'Verbindung wird aufgebaut …', syncing: 'Übertragung läuft …', done: 'Auf dem neuesten Stand', error: 'Übertragung fehlgeschlagen', offline: 'Wartet auf Verbindung' };
 const LINK = { online: ['ok', 'Verbunden'], connecting: ['', 'Verbinde …'], offline: ['err', 'Nicht verbunden'] };
 // Bedienelemente, die einen Befehl an das Gerät senden.
-const NEEDS_LINK = '[data-c]:not([data-c=sync]):not([data-c=clear_log]):not([data-c=mute_bell]):not([data-c=mute_all]),[data-a=calibrate],[data-a=cred],[data-a=identify],[data-a=deltag],[data-a=play],[data-a=setpin],[data-a=sendmsg]';
+const NEEDS_LINK = '[data-c]:not([data-c=sync]):not([data-c=check_updates]):not([data-c=clear_log]):not([data-c=mute_bell]):not([data-c=mute_all]),[data-a=calibrate],[data-a=cred],[data-a=identify],[data-a=deltag],[data-a=play],[data-a=setpin],[data-a=sendmsg]';
 const OPS = { auto: 'Standardaktion', on: 'Einschalten oder öffnen', off: 'Ausschalten oder schließen', toggle: 'Umschalten' };
 const KIND = { granted: 'Zutritt gewährt', denied: 'Zutritt verweigert', login: 'Anmeldung am Menü', bell: 'Es hat geklingelt' };
 // Ansichten der Vorschau: [Szene, Text-ID, Beschriftung]. Die Szenennummern stehen in tools/preview.cpp.
 const SCENES = [['home', 0, '', 'Startseite'], ['good', 1, '', 'Begrüßung'], ['light', 2, '', 'Steuerungsmenü'], ['enter', 3, '', 'PIN-Eingabe'],
-  ['ring', 11, 'ring', 'Klingeln'], ['checking', 11, 'checking', 'Prüfung'], ['wait', 5, '', 'PIN-Verarbeitung'], ['denied', 11, 'noaccess', 'Zutritt verweigert'], ['outtime', 11, 'outtime', 'Außerhalb der Zugangszeiten'], ['learn', 4, '', 'Schlüssel anlernen'], ['login', 10, '', 'Anmeldung am Menü'], ['twofa', 19, '', 'PIN nach dem Schlüssel'], ['boot', 14, '', 'Startanimation'], ['bootok', 15, '', 'Start: verbunden'], ['setup', 16, '', 'Ersteinrichtung'], ['setup2', 17, '', 'Ersteinrichtung: Zigbee verbunden'], ['pairing', 21, '', 'Kopplungscode'], ['update', 20, '', 'Firmware-Update']];
+  ['ring', 11, 'ring', 'Klingeln'], ['checking', 11, 'checking', 'Prüfung'], ['wait', 5, '', 'PIN-Verarbeitung'], ['denied', 11, 'noaccess', 'Zutritt verweigert'], ['outtime', 11, 'outtime', 'Außerhalb der Zugangszeiten'], ['learn', 4, '', 'Schlüssel anlernen'], ['login', 10, '', 'Anmeldung am Menü'], ['twofa', 19, '', 'PIN nach dem Schlüssel'], ['boot', 14, '', 'Startanimation'], ['bootok', 15, '', 'Start: verbunden'], ['setup', 16, '', 'Ersteinrichtung'], ['setup2', 17, '', 'Ersteinrichtung: Zigbee verbunden'], ['pairing', 21, '', 'Kopplungscode'], ['nonet', 22, '', 'Kein WLAN'], ['update', 20, '', 'Firmware-Update']];
 const TEXT_SCENE = { welcome: 1, welcome_sub: 1, lights: 2, alloff: 2, nolights: 2, triggered: 2, h_enter: 3, h_enroll: 4, scan: 4, slot: 4, wait: 5, calibrate: 6, first_sub: 7, h_pinset: 8, h_pinrepeat: 9, login_hint: 10, login_sub: 10, pinshort: 18, boot: 14, boot_skip: 14, boot_ok: 15, next: 11, ident: 12, identok: 13, twofa: 19, twofa_sub: 19, msg: 11 };
 const WHY_GROUP = 'Zutrittsbeschränkungen';
 const RANGES = [['', 'Gesamter Zeitraum'], ['0', 'Heute'], ['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage']];
@@ -146,6 +146,8 @@ details summary{cursor:pointer;font-weight:500;font-size:16px}
 .tag .meta{grid-column:1/-1}
 .found{font-size:18px;margin:14px 0 4px;overflow-wrap:anywhere}.found.ok{color:var(--ok)}.found.err{color:var(--err)}
 .warn{color:var(--err)}
+main a{color:var(--acc)}
+.hs{max-width:480px}.hsform{max-width:420px}.hsform .row{margin-top:12px}
 .chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
 @media(max-width:600px){.bar{gap:8px;padding:8px 10px;height:auto;min-height:56px;flex-wrap:wrap}.bar h1{min-width:120px}}
 .vol{grid-column:1/-1;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);min-height:32px}
@@ -183,6 +185,7 @@ class TuerpanelPanel extends HTMLElement {
     this.app.addEventListener('click', (e) => this.onClick(e));
     this.app.addEventListener('input', (e) => this.onInput(e));
     this.app.addEventListener('change', (e) => this.onChange(e));
+    this.app.addEventListener('submit', (e) => { e.preventDefault(); this.hsSave(); });
     this.app.addEventListener('focusout', () => setTimeout(() => { if (this.stale && !this.shadowRoot.activeElement?.dataset?.tag) this.keepRender(); }, 300));
     this.app.addEventListener('focusin', (e) => { if (e.target.dataset.text) { this.focusText = e.target.dataset.text; this.preview(); } });
   }
@@ -206,7 +209,7 @@ class TuerpanelPanel extends HTMLElement {
     } catch (e) { put(this.app, `<main>Fehler: ${esc(e.message)}</main>`); }
   }
   async load(id) {
-    this.drop(); this.id = id;
+    this.drop(); this.id = id; this.hs = { a: '', b: '', show: false, edit: false, err: '', busy: false };
     this.d = await this.ws('get', { entry_id: id });
     this.cfg = clone(this.d.config); this.live = this.d.live; this.rev = this.live.rev; this.edit = -1; this.lf = { q: '', type: '', who: '', range: '' };
     if (EN) {
@@ -227,6 +230,7 @@ class TuerpanelPanel extends HTMLElement {
     this.unsub = this._hass.connection.subscribeMessage((live) => {
       this.live = live;
       if (live.rev !== this.rev && !this.saving) this.pull();
+      if (this.hsKey !== undefined && this.hsKey !== this.hsSig()) { this.keepRender(); return; }
       if (this.tagKey !== undefined && this.tagKey !== this.tagSig() && this.app.querySelector('[data-tags]')) {
         const act = this.shadowRoot.activeElement;
         if (act?.dataset?.tag) this.stale = true; else { this.keepRender(); return; }
@@ -294,7 +298,7 @@ class TuerpanelPanel extends HTMLElement {
   get ext() { return !!this.live.firmware.ext; }
   get wifi() { return !!this.live.firmware.wifi; }
   scenes() {
-    if (!this.wifi) return SCENES.filter(([k]) => k !== 'update' && k !== 'pairing');
+    if (!this.wifi) return SCENES.filter(([k]) => !['update', 'pairing', 'nonet'].includes(k));
     return SCENES.map((s) => s[0] === 'setup2' ? [...s.slice(0, 3), 'Ersteinrichtung: WLAN verbunden'] : s);
   }
   // Funktionen ab 0.9.0 bleiben sichtbar, solange die Firmware noch unbekannt ist.
@@ -370,12 +374,13 @@ class TuerpanelPanel extends HTMLElement {
     const l = this.live, st = l.online ? l.status : null;
     const flag = (ok, a, b) => `<span class="chip ${ok ? 'ok' : 'err'}">${ok ? a : b}</span>`;
     const fw = l.firmware, off = l.version === fw.protocol ? '' : 'disabled';
-    return `${this.updating || fw.update?.available || fw.update?.error ? `<div class="note"><div class="row between"><span class="grow">${this.updating ? this.updateState() : fw.update.error ? esc(fw.update.error) : `<b>Firmware ${esc(fw.update.available)} ist verfügbar.</b>`}</span>${this.updating ? '' : this.updateButton()}</div></div>` : ''}
+    return `${this.blockedNote(fw.update)}${this.updating || fw.update?.available || fw.update?.error ? `<div class="note"><div class="row between"><span class="grow">${this.updating ? this.updateState() : fw.update.error ? esc(fw.update.error) : `<b>Firmware ${esc(fw.update.available)} ist verfügbar.</b>`}</span>${this.updating ? '' : this.updateButton()}</div></div>` : ''}
     ${l.version && l.version !== fw.protocol ? `<div class="note">Die Firmware auf dem Gerät passt nicht zu dieser Integration. Bitte installiere die Firmware ${esc(fw.integration)}.</div>` : ''}
     ${st && st.calibrated && !st.rfid.some(Boolean) && !st.pin.some(Boolean) ? '<div class="note">Es ist noch kein Zugang eingerichtet. Lege unter „Benutzer“ eine Person an und hinterlege einen Schlüssel oder eine PIN.</div>' : ''}
+    ${fw.hotspot?.state === 'missing' ? '<div class="note">Das Hotspot-Passwort fehlt noch. Du kannst es festlegen, sobald das Gerät verbunden ist.</div>' : ''}
     ${l.sync.error ? `<div class="note">${esc(l.sync.error)}</div>` : ''}
     <div class="grid"><div class="card"><h2>Gerät</h2><div class="chips">${this.linkChip()}
-      ${fw.installed ? `<span class="chip">Firmware ${esc(fw.installed)}</span>` : l.version ? `<span class="chip">Protokollversion ${l.version}</span>` : ''}${st ? this.motionChip() : ''}
+      ${fw.board ? `<span class="chip">${esc(fw.board)}</span>` : ''}${fw.installed ? `<span class="chip">Firmware ${esc(fw.installed)}</span>` : l.version ? `<span class="chip">Protokollversion ${l.version}</span>` : ''}${st ? this.motionChip() : ''}
       ${st ? flag(st.calibrated, 'Touchscreen kalibriert', 'Touchscreen nicht kalibriert') + flag(st.reader, 'RFID-Lesegerät bereit', 'RFID-Lesegerät gestört') + (st.locked ? flag(false, '', 'PIN-Eingabe gesperrt') : '') : ''}</div>
       <div class="row" style="margin-top:14px">${l.online ? '<button data-c="sync" data-m="Die Einstellungen werden abgeglichen.">Einstellungen abgleichen</button>' : ''}<button data-c="wake" ${off}>Display aufwecken</button><button data-c="status" ${off}>Status aktualisieren</button><button data-a="calibrate" ${off}>Touchscreen kalibrieren</button>${st?.locked ? '<button data-c="unblock" data-m="Die PIN-Sperre wurde aufgehoben.">PIN-Sperre aufheben</button>' : ''}</div></div>
     <div class="card"><h2>Klingel</h2><p>${!l.online ? '<span class="mut">Ohne Verbindung nicht verfügbar.</span>' : l.ringing ? '<span class="chip ok">Es klingelt gerade</span>' : '<span class="mut">Im Moment klingelt niemand.</span>'}</p>
@@ -414,18 +419,62 @@ class TuerpanelPanel extends HTMLElement {
     if (u.state === 'rebooting') return '<span role="status">Das Gerät startet neu …</span>';
     return `<span class="row" role="status"><span>Update wird übertragen … ${u.progress} %</span><progress max="100" value="${u.progress}"></progress></span>`;
   }
+  blockedNote(u) { return u?.blocked ? `<div class="note">Firmware ${esc(u.blocked)} benötigt eine neuere Version der Integration. Bitte aktualisiere zuerst die Türpanel-Integration.</div>` : ''; }
+  searchState(u) {
+    const s = u.search || {};
+    if (s.state === 'searching') return '<p class="mut small" role="status">Suche nach Updates …</p>';
+    if (s.state === 'error') return '<p class="mut small">GitHub war bei der letzten Suche nach Updates nicht erreichbar. Die Suche wird automatisch wiederholt.</p>';
+    if (s.at) return `<p class="mut small">Zuletzt nach Updates gesucht: ${new Date(s.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}</p>`;
+    return '';
+  }
   updateBox() {
     const f = this.live.firmware, u = f.update;
     if (!u) return '';
     if (this.updating) return `<div style="margin-top:14px">${this.updateState()}<p class="mut small">Während des Updates ist das Gerät nicht bedienbar. Lass es eingeschaltet.</p></div>`;
     return `${u.error ? `<p class="warn small">${esc(u.error)}</p>` : u.state === 'done' ? `<p class="small">Das Update auf Version ${esc(u.target)} wurde installiert.</p>` : ''}
-      ${u.available ? `<p>Firmware ${esc(u.available)} ist verfügbar.</p>` : f.installed && u.state !== 'done' ? '<p class="mut small">Die Firmware ist auf dem neuesten Stand.</p>' : ''}
-      <div class="row" style="margin-top:12px">${this.updateButton()}<button data-a="fwfile" ${u.ready ? '' : 'disabled'}>Update-Datei hochladen</button></div>`;
+      ${u.available ? `<p><span>Firmware ${esc(u.available)} ist verfügbar.</span>${u.notes ? ` <a href="${esc(u.notes)}" target="_blank" rel="noopener noreferrer">Neuerungen ansehen</a>` : ''}</p>` : f.installed && u.state !== 'done' && !u.blocked ? '<p class="mut small">Die Firmware ist auf dem neuesten Stand.</p>' : ''}
+      ${this.blockedNote(u)}${this.searchState(u)}
+      <div class="row" style="margin-top:12px">${this.updateButton()}<button data-c="check_updates" data-m="Die Suche nach Updates ist abgeschlossen." ${u.search?.state === 'searching' ? 'disabled' : ''}>Nach Updates suchen</button><button data-a="fwfile" ${u.ready ? '' : 'disabled'}>Update-Datei hochladen</button></div>`;
+  }
+  // ---------- Hotspot-Passwort ----------
+  get hsState() { return this.live.firmware.hotspot; }
+  // Ohne Passwort bleibt die Verwaltung gesperrt, solange es sich festlegen lässt.
+  get hsGate() { const h = this.hsState; return !!h && h.state === 'missing' && h.ready; }
+  hsSig() { const h = this.hsState; return h ? `${h.state}${h.ready}` : ''; }
+  hsForm(cancel) {
+    const h = this.hs, f = (k, l) => `<label class="f">${l}<input type="${h.show ? 'text' : 'password'}" data-hs="${k}" value="${esc(h[k])}" maxlength="63" autocomplete="new-password" autocapitalize="off" spellcheck="false"></label>`;
+    return `<form class="hsform" id="hsform">${f('a', 'Neues Passwort')}<div class="mut small">8 bis 63 Zeichen, ohne Umlaute.</div>${f('b', 'Passwort wiederholen')}
+      <label class="sw"><span>Passwort anzeigen</span><input type="checkbox" data-hs="show" ${h.show ? 'checked' : ''}></label>
+      <p class="warn small" id="hserr" role="alert" ${h.err ? '' : 'hidden'}>${esc(h.err)}</p>
+      <div class="row"><button class="pri" type="submit" ${h.busy || !this.hsState.ready ? 'disabled' : ''}>${h.busy ? 'Wird übertragen …' : 'Passwort speichern'}</button>${cancel ? '<button type="button" data-a="hsedit">Abbrechen</button>' : ''}</div></form>`;
+  }
+  hsCard() {
+    const s = this.hsState; if (!s) return '';
+    const intro = '<p class="mut">Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.</p>';
+    let body;
+    if (s.state === 'unsupported') body = `<p class="mut small">Benötigt die Firmware ${esc(s.since)} auf dem Gerät.</p>`;
+    else if (s.state === 'pending') body = `<div class="chips"><span class="chip">Wird übertragen</span></div><p class="mut small">Das Passwort wird gespeichert, sobald das Gerät verbunden ist und die Firmware ${esc(s.since)} oder neuer hat.</p>`;
+    else if (s.state === 'set') body = `<div class="chips"><span class="chip ok">Festgelegt</span></div>${this.hs.edit ? this.hsForm(true) : `<button data-a="hsedit" ${s.ready ? '' : 'disabled'}>Passwort ändern</button>`}`;
+    else body = `${s.state === 'missing' ? '<div class="chips"><span class="chip err">Fehlt</span></div>' : ''}<p class="mut small">Ohne Verbindung nicht verfügbar.</p>`;
+    return `<div class="card"><h2>Hotspot-Passwort</h2>${intro}${body}${s.state === 'unsupported' ? '' : '<p class="mut small">Vergessen? Halte bei fehlendem WLAN die BOOT-Taste am Gerät 10 Sekunden gedrückt. Das Display zeigt dann für 10 Minuten ein einmaliges Passwort.</p>'}</div>`;
+  }
+  async hsSave() {
+    const h = this.hs, a = h.a; if (h.busy) return;
+    h.err = a.length < 8 || a.length > 63 ? 'Das Passwort muss 8 bis 63 Zeichen lang sein.' : /[^ -~]/.test(a) ? 'Bitte verwende nur Buchstaben ohne Umlaute, Ziffern und übliche Sonderzeichen.' : a !== a.trim() ? 'Das Passwort darf nicht mit einem Leerzeichen beginnen oder enden.' : a !== h.b ? 'Die beiden Passwörter stimmen nicht überein.' : '';
+    if (h.err) { const e = this.app.querySelector('#hserr'); e.textContent = tr(h.err); e.hidden = false; return; }
+    h.busy = true; this.keepRender();
+    try {
+      await this.ws('set_hotspot', { entry_id: this.id, password: a });
+      Object.assign(h, { a: '', b: '', show: false, edit: false });
+      if (this.hsState) this.hsState.state = 'set';
+      this.toast('Das Hotspot-Passwort wurde auf dem Gerät gespeichert.');
+    } catch (e) { h.err = e.message; }
+    h.busy = false; this.keepRender();
   }
   live_fw() {
     const f = this.live.firmware;
     const bad = this.live.version && this.live.version !== f.protocol;
-    return `<div class="chips"><span class="chip">${f.wifi ? 'WLAN' : 'Zigbee'}</span>${f.installed ? `<span class="chip">Display ${f.display === 28 ? (EN ? '2.8' : '2,8') : (EN ? '4.0' : '4,0')} Zoll</span>` : ''}<span class="chip ${bad ? 'err' : f.installed ? 'ok' : ''}">Auf dem Gerät: ${f.installed ? esc(f.installed) : bad ? 'ältere Version' : 'unbekannt'}</span><span class="chip">Integration: ${esc(f.integration)}</span></div>
+    return `<div class="chips">${f.board ? `<span class="chip">${esc(f.board)}</span>` : ''}<span class="chip">${f.wifi ? 'WLAN' : 'Zigbee'}</span>${f.installed ? `<span class="chip">Display ${f.display === 28 ? (EN ? '2.8' : '2,8') : (EN ? '4.0' : '4,0')} Zoll</span>` : ''}<span class="chip ${bad ? 'err' : f.installed ? 'ok' : ''}">Auf dem Gerät: ${f.installed ? esc(f.installed) : bad ? 'ältere Version' : 'unbekannt'}</span><span class="chip">Integration: ${esc(f.integration)}</span></div>
       ${bad ? `<p class="warn small">Die Firmware auf dem Gerät passt nicht zur Integration. Bitte installiere die Version ${esc(f.integration)}.</p>` : this.old ? `<p class="mut small">Einige neue Funktionen benötigen die Firmware ${esc(f.ext_since)}.</p>` : ''}${this.updateBox()}`;
   }
   live_recent() { return this.logRows(6); }
@@ -519,14 +568,15 @@ class TuerpanelPanel extends HTMLElement {
 
   // ---------- Ansichten ----------
   render() {
-    this.tagKey = this.tagSig(); this.stale = false;
+    this.tagKey = this.tagSig(); this.hsKey = this.hsSig(); this.stale = false;
+    const locked = this.hsGate;
     this.app.querySelectorAll('details:not([data-q])').forEach((d) => (d.open ? this.open.add(d.dataset.g) : this.open.delete(d.dataset.g)));
     this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button><h1 translate="no">${esc(this.d.title)}</h1>
       ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${this.L('link')}${this.L('sync')}</div>
-      <nav>${TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</nav></header>
-      <main>${this.L('offline')}${this['v_' + this.tab]()}</main><div id="save"></div>`;
+      ${locked ? '' : `<nav>${TABS.map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</nav>`}</header>
+      <main>${locked ? `<div class="card hs" style="margin:20px auto"><h2>Hotspot-Passwort festlegen</h2><p class="mut">Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.</p><p class="mut">Bis du ein Passwort festlegst, bleibt dieses WLAN ausgeschaltet.</p>${this.hsForm(false)}</div>` : this.L('offline') + this['v_' + this.tab]()}</main><div id="save"></div>`;
     translate(this.app);
-    this.gate(); this.savebar(); this.preview();
+    this.gate(); if (!locked) { this.savebar(); this.preview(); }
   }
   savebar() {
     put(this.app.querySelector('#save'), this.dirty ? '<div class="savebar"><span>Ungespeicherte Änderungen</span><button data-a="discard">Verwerfen</button><button class="pri" data-a="save">Speichern</button></div>' : '');
@@ -699,7 +749,7 @@ class TuerpanelPanel extends HTMLElement {
   v_display() {
     const card = (g, extra = '', skip = [], tail = '') => `<div class="card"><h2>${esc(g)}</h2>${extra}${this.d.catalog.settings.filter((s) => s.group === g && !skip.includes(s.key)).map((s) => this.settingRow(s)).join('')}${tail}</div>`;
     return this.withPreview(
-      `<div class="card"><h2>Firmware</h2>${this.L('fw')}</div>
+      `<div class="card"><h2>Firmware</h2>${this.L('fw')}</div>${this.hsCard()}
       <div class="card"><h2>Bewegungsmelder</h2>${this.L('motion')}${['motion_on', 'motion_wake', 'motion_hold', 'motion_delay'].map((k) => this.settingRow(this.S[k])).join('')}</div>` +
       card('Startseite', this.settingRow(this.S.layout) + `<div class="row">${this.textField('Titel', 'brand')}${this.textField('Untertitel', 'brand_sub')}</div>` + this.nfcRow(), ['layout', 'nfc_anim', 'light_login', 'show_alloff'],
         this.old ? '' : `<label class="f">Wetter anzeigen${this.picker('data-p="weather"', this.cfg.weather, ['weather'], 'Kein Wetter')}</label>`) +
@@ -844,6 +894,11 @@ class TuerpanelPanel extends HTMLElement {
       this.filter = el.value; const pos = el.selectionStart; this.render();
       const n = this.app.querySelector('[data-a=filter]'); n.focus(); n.setSelectionRange(pos, pos); return;
     }
+    if (d.hs) {
+      if (d.hs === 'show') { this.hs.show = el.checked; this.app.querySelectorAll('#hsform input[maxlength]').forEach((i) => (i.type = el.checked ? 'text' : 'password')); }
+      else this.hs[d.hs] = el.value;
+      return;
+    }
     if (d.msg) { this.msg[d.msg] = el.type === 'checkbox' ? el.checked : d.msg === 'seconds' ? +el.value : el.value; return; }
     if (el.id === 'sndq') {
       const lib = this.app.querySelector('#sndlib');
@@ -987,6 +1042,7 @@ class TuerpanelPanel extends HTMLElement {
         };
         return inp.click();
       }
+      case 'hsedit': this.hs = { a: '', b: '', show: false, edit: !this.hs.edit, err: '', busy: false }; if (this.hs.edit) this.scene = 'nonet'; return this.keepRender();
       case 'replay': return this.preview();
       case 'calibrate': if (ask('Möchtest du den Touchscreen neu kalibrieren? Anschließend musst du die vier Punkte auf dem Display antippen.')) await this.cmd('calibrate', 0, 'Die Kalibrierung wurde gestartet.'); return;
       case 'volreset': this.setSetting(v, 101); break;

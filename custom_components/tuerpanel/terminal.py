@@ -22,7 +22,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from .i18n import HomeAssistantError
-from . import i18n, link, model
+from . import i18n, link, model, releases
 from . import protocol as P
 from .registry import DOMAIN, is_wifi, own_ports, resolve_ports
 
@@ -124,7 +124,9 @@ class Terminal:
             self.wifi.on_change, self.wifi.on_frames = self.wifi_changed, self.received
             self.wifi.on_state, self.wifi.on_denied = self.wifi_state, lambda: entry.async_start_reauth(hass)
             self.model = d["model"]
-        self.offer = None  # mitgeliefertes Firmware-Abbild
+        self.bundled = self.release = None  # mitgeliefertes Abbild und neuestes Release auf GitHub
+        self.search = {"state": "idle", "at": ""}
+        self.search_task = None
         self.update = {"state": "idle", "progress": 0, "error": "", "target": ""}
         self.update_task = None
 
@@ -166,8 +168,9 @@ class Terminal:
             async_track_time_interval(self.hass, self.watchdog, timedelta(seconds=30)),
         ]
         if self.wifi:
-            self.offer = await self.hass.async_add_executor_job(link.bundled, self.model)
+            self.bundled = await self.hass.async_add_executor_job(link.bundled, self.model)
             self.link_task = self.spawn(self.wifi.run(), "Verbindung")
+            self.search_task = self.spawn(self.watch_releases(), "Update-Suche")
 
     @callback
     def _started(self, _hass):
@@ -188,7 +191,7 @@ class Terminal:
         for unsub in (*self.unsubs, self.unsub_ports, self.unsub_watch, self.retry, self.ident_timer, *self.limit_timers.values()):
             if unsub:
                 unsub()
-        for task in (self.scan_task, self.sync_task, self.stock_task, self.update_task, self.link_task):
+        for task in (self.scan_task, self.sync_task, self.stock_task, self.update_task, self.link_task, self.search_task):
             if task:
                 task.cancel()
         await self.store.async_save(self._data())
@@ -1043,11 +1046,15 @@ class Terminal:
             device = registry.async_get_device_by_identifier((DOMAIN, self.entry.unique_id), self.entry.entry_id)
             if device and device.sw_version != self.wifi.version():
                 registry.async_update_device(device.id, sw_version=self.wifi.version())
+            if device and (board := P.board_of(self.wifi.model)) and device.hw_version != board:
+                registry.async_update_device(device.id, hw_version=board)
             if self.wifi.model != self.model:
                 # Per USB wurde die Firmware für eine andere Displaygröße aufgespielt.
-                self.model, self.offer = self.wifi.model, None
+                self.model, self.bundled = self.wifi.model, None
                 self.hass.config_entries.async_update_entry(self.entry, data={**self.entry.data, "model": self.model})
                 self.spawn(self.load_offer(), "Firmware suchen")
+            if self.entry.data.get("hotspot") and link.has_hotspot(self.wifi.version()):
+                self.spawn(self.deliver_hotspot(), "Hotspot-Passwort")
             if not self.updating:
                 self.reconnect()
         else:
@@ -1058,12 +1065,96 @@ class Terminal:
                 self.go_offline()
         self.notify_listeners()
 
+    def drop_hotspot(self):
+        if "hotspot" in self.entry.data:
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={k: v for k, v in self.entry.data.items() if k != "hotspot"})
+
+    async def deliver_hotspot(self):
+        """Reicht das Passwort aus der Einrichtung nach."""
+        password = self.entry.data.get("hotspot", "")
+        try:
+            if not link.hotspot_problem(password):
+                await self.wifi.set_hotspot(password)
+        except link.Lost:
+            return
+        except link.Refused:
+            pass  # Die Verwaltung fragt erneut danach.
+        if self.entry.data.get("hotspot") == password:
+            self.drop_hotspot()
+        self.notify_listeners()
+
+    async def set_hotspot(self, password):
+        if not self.wifi:
+            raise HomeAssistantError("Das Hotspot-Passwort gibt es nur beim WLAN-Modell.")
+        if problem := link.hotspot_problem(password):
+            raise HomeAssistantError({
+                "length": "Das Passwort muss 8 bis 63 Zeichen lang sein.",
+                "chars": "Bitte verwende nur Buchstaben ohne Umlaute, Ziffern und übliche Sonderzeichen.",
+                "spaces": "Das Passwort darf nicht mit einem Leerzeichen beginnen oder enden."}[problem])
+        if self.updating:
+            raise HomeAssistantError(UPDATING_TEXT)
+        if not self.wifi.available:
+            raise HomeAssistantError(OFFLINE_TEXT)
+        if not link.has_hotspot(self.wifi.version()):
+            raise HomeAssistantError(f"Diese Funktion benötigt die Firmware {link.HOTSPOT_SINCE} auf dem Gerät.")
+        try:
+            await self.wifi.set_hotspot(password)
+        except link.Lost:
+            raise HomeAssistantError(OFFLINE_TEXT) from None
+        except link.Refused:
+            raise HomeAssistantError("Das Gerät konnte das Passwort nicht speichern.") from None
+        self.drop_hotspot()
+        self.notify_listeners()
+
+    def hotspot_view(self):
+        if self.entry.data.get("hotspot"):
+            state = "pending"
+        elif not link.has_hotspot(self.installed()):
+            state = "unsupported"
+        elif not self.wifi.state:
+            state = "unknown"
+        else:
+            state = "set" if self.wifi.state.get("hotspot") else "missing"
+        return {"state": state, "since": link.HOTSPOT_SINCE, "ready": self.wifi.available and not self.updating}
+
     async def load_offer(self):
         model = self.model
         offer = await self.hass.async_add_executor_job(link.bundled, model)
         if model == self.model:
-            self.offer = offer
+            self.bundled = offer
             self.notify_listeners()
+
+    def board(self):
+        return P.board_of(self.model) if self.model or not self.wifi else ""
+
+    @property
+    def offer(self):
+        return P.best_offer(self.bundled, self.release, self.model)[0]
+
+    async def watch_releases(self):
+        while True:
+            ok = await self.find_release()
+            await asyncio.sleep(releases.EVERY if ok else releases.RETRY)
+
+    async def find_release(self, force=False):
+        self.search = {**self.search, "state": "searching"}
+        self.notify_listeners()
+        found = await releases.latest(self.hass, force)
+        if found:
+            self.release = found
+            self.search = {"state": "done", "at": dt_util.utcnow().isoformat()}
+        else:
+            # Ein früher gefundenes Update bleibt verfügbar.
+            self.search = {**self.search, "state": "error"}
+        self.notify_listeners()
+        return bool(found)
+
+    async def check_updates(self):
+        if not self.wifi:
+            raise HomeAssistantError("Dieses Gerät unterstützt keine Updates über Funk.")
+        if not await self.find_release(force=True):
+            raise HomeAssistantError("Die Suche nach Updates ist fehlgeschlagen. Bitte prüfe die Internetverbindung von Home Assistant.")
 
     @callback
     def wifi_state(self, old, new):
@@ -1231,7 +1322,7 @@ class Terminal:
         return (self.wifi.version() if self.wifi else "") or self.firmware
 
     async def install_update(self, upload=None, wait=False):
-        """Überträgt das mitgelieferte oder ein hochgeladenes Abbild per WLAN."""
+        """Überträgt das angebotene oder ein hochgeladenes Abbild per WLAN."""
         if not self.wifi:
             raise HomeAssistantError("Dieses Gerät unterstützt keine Updates über Funk.")
         if self.updating:
@@ -1241,12 +1332,21 @@ class Terminal:
         if self.busy() or self.ringing or self.pin_lock.locked():
             raise HomeAssistantError(UPDATE_ERRORS["busy"])
         if upload is None:
-            if not self.offer or not P.newer(self.offer["version"], self.installed()):
+            offer = self.offer
+            if not offer or not P.newer(offer["version"], self.installed()):
                 raise HomeAssistantError("Es ist kein neueres Update verfügbar.")
-            try:
-                image = await self.hass.async_add_executor_job(link.load, self.offer, self.model)
-            except (OSError, ValueError):
-                raise HomeAssistantError("Die mitgelieferte Firmware ist beschädigt. Bitte installiere die Integration neu.") from None
+            if offer.get("remote"):
+                try:
+                    image = await releases.download(self.hass, offer, self.model)
+                except ValueError:
+                    raise HomeAssistantError("Das heruntergeladene Update ist beschädigt. Bitte versuche es erneut.") from None
+                except releases.ERRORS:
+                    raise HomeAssistantError("Das Update konnte nicht heruntergeladen werden. Bitte prüfe die Internetverbindung von Home Assistant.") from None
+            else:
+                try:
+                    image = await self.hass.async_add_executor_job(link.load, offer, self.model)
+                except (OSError, ValueError):
+                    raise HomeAssistantError("Die mitgelieferte Firmware ist beschädigt. Bitte installiere die Integration neu.") from None
         else:
             try:
                 image = base64.b64decode(upload, validate=True)
@@ -1314,11 +1414,15 @@ class Terminal:
             known = device.sw_version or ""
             installed = known if P.parse_version(known) else ""
         view = {"installed": installed, "integration": P.APP_VERSION, "protocol": P.VERSION, "ext": self.ext, "ext_since": P.EXT_SINCE, "missing": P.missing_keys(installed),
-                "wifi": bool(self.wifi), "display": P.display_of(installed, self.display, self.model)}
+                "wifi": bool(self.wifi), "board": self.board(), "display": P.display_of(installed, self.display, self.model)}
         if self.wifi:
-            offer = (self.offer or {}).get("version", "")
-            view["update"] = {**self.update, "available": offer if P.newer(offer, installed) else "",
-                              "ready": self.wifi.available}
+            best, blocked = P.best_offer(self.bundled, self.release, self.model)
+            offer = (best or {}).get("version", "")
+            offer = offer if P.newer(offer, installed) else ""
+            view["update"] = {**self.update, "available": offer, "ready": self.wifi.available,
+                              "notes": releases.notes(offer) if offer and best.get("remote") else "",
+                              "blocked": blocked if P.newer(blocked, installed) else "", "search": self.search}
+            view["hotspot"] = self.hotspot_view()
         return view
 
     def context(self, uid):

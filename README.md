@@ -1,4 +1,4 @@
-# Türpanel 0.13.0
+# Türpanel 0.14.0
 
 Home-Assistant-Integration und ESPHome-Firmware für ein Türterminal mit Touchdisplay, RFID, Bewegungsmelder und DFPlayer Mini. Das Terminal ist wahlweise über Zigbee2MQTT oder über WLAN angebunden. Das WLAN-Modell erhält Firmware-Updates direkt aus Home Assistant. Benutzer, Namen, Texte, Farben, Animationen und Töne werden in der Verwaltungsseite **Türpanel** in Home Assistant eingestellt. Am Display selbst wird nur der Touchscreen kalibriert.
 
@@ -67,14 +67,14 @@ firmware/
   ESP32-H2/   (ebenso ESP32/, ESP32-S3/, ESP32-C6/)
     2.8-Zoll/
     4.0-Zoll/
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Neuinstallation.bin
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Update.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.14.0-Neuinstallation.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.14.0-Update.bin
 ```
 
 Alternativ zum Installer die passende Datei `…-Neuinstallation.bin` an Adresse `0x0` flashen, zum Beispiel mit [ESPHome Web](https://web.esphome.io) oder:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Neuinstallation.bin
+esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.14.0-Neuinstallation.bin
 ```
 
 Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen zu kalibrieren. Danach zeigt das Display die Schritte der Einrichtung und wartet, bis die Integration in Home Assistant antwortet. Dieser Bildschirm lässt sich nicht überspringen.
@@ -82,7 +82,7 @@ Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen z
 Für ein Update einer bestehenden Installation genügt `…-Update.bin`. Sie enthält nur das Programm und wird an Adresse `0x10000` geschrieben:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.13.0-Update.bin
+esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.14.0-Update.bin
 ```
 
 Jede Displaygröße speichert ihre eigene Kalibrierung. Beim ersten Start mit einer anderen Größe fragt das Gerät sie neu ab.
@@ -91,30 +91,48 @@ ESPHome Web erwartet immer die Datei für die Neuinstallation. Beim Zigbee-Model
 
 #### Updates über WLAN
 
-Das WLAN-Modell wird per WLAN aktualisiert. Die Integration bringt die passende Firmware mit. Sobald eine neuere Integration installiert ist, erscheint **Update installieren** in der Übersicht und unter **Gerät → Firmware**. Dasselbe Update bietet Home Assistant auch als Firmware-Update-Entität an. Mit **Update-Datei hochladen** lässt sich eine `…-Update.bin` von Hand einspielen.
+Das WLAN-Modell wird per WLAN aktualisiert. Die Integration erkennt Board und Displaygröße des Geräts und sucht beim Start und danach alle 6 Stunden im [neuesten Release auf GitHub](https://github.com/manuel833/tuerpanel/releases) nach passender Firmware. **Nach Updates suchen** unter **Gerät → Firmware** startet die Suche sofort. Zusätzlich bringt jede Integration die Firmware ihrer eigenen Version mit.
+
+Ist ein Update verfügbar, erscheint **Update installieren** in der Übersicht und unter **Gerät → Firmware**. Dasselbe Update bietet Home Assistant auch als Firmware-Update-Entität an. Installiert wird erst nach Bestätigung. Die heruntergeladene Datei wird vor der Übertragung mit der SHA-256-Prüfsumme, dem Board und der Displaygröße abgeglichen. Braucht eine neue Firmware eine neuere Integration, weist die Verwaltung darauf hin, zuerst die Integration zu aktualisieren. Mit **Update-Datei hochladen** lässt sich eine `…-Update.bin` von Hand einspielen.
 
 Die Übertragung läuft über die verschlüsselte Verbindung zwischen Home Assistant und dem Gerät. Das Gerät prüft Prüfsumme, Modell und Displaygröße, bevor es umschaltet. Bricht die Übertragung ab oder startet die neue Firmware nicht, bleibt die bisherige aktiv. Schlüssel, PINs und Einstellungen bleiben erhalten. Ein Update beginnt nur, wenn das Gerät gerade nicht benutzt wird. Für ein anderes Display wird die Firmware per USB geflasht.
 
-Unter **Gerät → Firmware** zeigt die Verwaltung die installierte Version und die Displaygröße. Die Vorschau passt sich dieser Größe an. Die Integration arbeitet weiter mit älterer Firmware, die dasselbe Protokoll spricht. Die Funktionen aus 0.9.1 erscheinen erst, wenn auch das Gerät diese Version hat.
+Unter **Gerät → Firmware** zeigt die Verwaltung das Board, die installierte Version und die Displaygröße. Das Board steht auch in der Übersicht und als Hardware in den Geräteinformationen von Home Assistant. Die Vorschau passt sich dieser Größe an. Die Integration arbeitet weiter mit älterer Firmware, die dasselbe Protokoll spricht. Die Funktionen aus 0.9.1 erscheinen erst, wenn auch das Gerät diese Version hat.
 
 ### 3. Verbinden
 
 **Zigbee:** Das Anlernen in Zigbee2MQTT erlauben. Das Gerät meldet sich mit dem Modell `tuerpanel`.
 
-**WLAN:** Die Zugangsdaten direkt nach der Installation im Browser-Installer eingeben. Alternativ das Handy mit dem WLAN `tuerpanel-…` verbinden, dessen Name und Passwort auf dem Display stehen, und dort das eigene WLAN auswählen. Öffnet sich die Seite nicht von selbst, im Browser `http://192.168.4.1` aufrufen. Jedes Gerät erzeugt dieses Passwort selbst.
+**WLAN:** Die Zugangsdaten direkt nach der Installation im Browser-Installer eingeben. Alternativ das Handy mit dem WLAN `tuerpanel-…` verbinden, dessen Name und Passwort auf dem Display stehen, und dort das eigene WLAN auswählen. Öffnet sich die Seite nicht von selbst, im Browser `http://192.168.4.1` aufrufen. Jedes Gerät erzeugt dieses Passwort selbst. Die Einrichtungsseite gibt es auf Deutsch und Englisch. Sie richtet ausschließlich das WLAN ein, Firmware lässt sich darüber nicht aufspielen.
 
-Ist das gespeicherte WLAN nach etwa einer Minute nicht erreichbar, öffnet das Gerät sein Einrichtungs-WLAN erneut und zeigt die Zugangsdaten eine Minute lang an.
+![Einrichtungsseite des Hotspots](docs/bilder/hotspot-seite.png)
+
+#### Geschützter Hotspot bei WLAN-Ausfall
+
+Ist das gespeicherte WLAN nach etwa einer Minute nicht erreichbar, öffnet das Gerät seinen Hotspot erneut und zeigt den Hinweis eine Minute lang an. Nach der Kopplung ist dieser Hotspot mit einem eigenen **Hotspot-Passwort** geschützt. Das Display zeigt dann nur noch den Namen des Hotspots und die Adresse `http://192.168.4.1`.
+
+![Display bei der Ersteinrichtung, bei WLAN-Ausfall und nach der Freigabe mit der BOOT-Taste](docs/bilder/display-wlan.png)
+
+- Das Passwort wird direkt nach der Kopplung festgelegt. Ohne Passwort lässt sich die Einrichtung nicht abschließen. Es hat 8 bis 63 Zeichen ohne Umlaute.
+- Bei bereits gekoppelten Geräten fragt die Verwaltung nach dem Update auf 0.14.0 danach. Bis dahin bleibt der Hotspot ausgeschaltet.
+- Ändern lässt sich das Passwort unter **Gerät → Hotspot-Passwort**. Es wird auf dem Gerät gespeichert. Home Assistant behält es nur so lange, bis das Gerät es übernommen hat.
+- **Passwort vergessen:** Bei fehlendem WLAN die BOOT-Taste 10 Sekunden gedrückt halten. Das Display zeigt dann für 10 Minuten ein einmaliges Passwort. Das eigene Passwort bleibt gespeichert.
+- Wird das Gerät in Home Assistant gelöscht, löscht es auch das Hotspot-Passwort und erzeugt ein neues für die Ersteinrichtung.
+
+![Hotspot-Passwort in Home Assistant festlegen](docs/bilder/hotspot-passwort.png)
+
+![Verwaltung mit Firmware, Board und Hotspot-Passwort](docs/bilder/verwaltung-geraet.png)
 
 ### 4. Integration
 
 Den Ordner `custom_components/tuerpanel` nach `/config/custom_components/tuerpanel` kopieren (oder `tuerpanel.zip` aus dem Release dorthin entpacken) und Home Assistant (ab 2026.12) neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** **Türpanel** wählen und anschließend **Türpanel** in der Seitenleiste öffnen. Die Seite ist nur für Administratoren sichtbar.
 
-**WLAN-Modell koppeln:** Die Integration verbindet sich direkt mit dem Gerät. Die ESPHome-Integration wird dafür nicht benötigt. Das Gerät erscheint unter **Einstellungen → Geräte & Dienste** als gefundenes Türpanel. Fehlt es dort, die Integration **Türpanel** hinzufügen und die IP-Adresse eingeben. Beim Hinzufügen zeigt das Display einen sechsstelligen Kopplungscode, der in Home Assistant eingegeben wird. Jeder Versuch erhält einen neuen Code, nach mehreren Fehlversuchen muss man kurz warten.
+**WLAN-Modell koppeln:** Die Integration verbindet sich direkt mit dem Gerät. Die ESPHome-Integration wird dafür nicht benötigt. Das Gerät erscheint unter **Einstellungen → Geräte & Dienste** als gefundenes Türpanel. Fehlt es dort, die Integration **Türpanel** hinzufügen und die IP-Adresse eingeben. Beim Hinzufügen zeigt das Display einen sechsstelligen Kopplungscode, der in Home Assistant eingegeben wird. Anschließend wird das Hotspot-Passwort festgelegt. Jeder Versuch erhält einen neuen Code, nach mehreren Fehlversuchen muss man kurz warten.
 
 Bei der Kopplung handeln Gerät und Integration einen gemeinsamen Schlüssel aus. Der Code selbst wird dabei nicht übertragen. Danach ist die gesamte Verbindung verschlüsselt (TCP-Port 47810), und das Gerät nimmt nur noch Befehle dieser Integration an.
 
-- Wird das Gerät in Home Assistant gelöscht, während es erreichbar ist, hebt die Integration die Kopplung auf und das Display zeigt wieder die Einrichtung.
-- Um ein bereits gekoppeltes Gerät neu zu koppeln, die BOOT-Taste 10 Sekunden gedrückt halten, bis **Bereit zum Koppeln** erscheint. Die bisherige Kopplung gilt weiter, bis die neue abgeschlossen ist. Schlüssel und PINs bleiben erhalten.
+- Wird das Gerät in Home Assistant gelöscht, während es erreichbar ist, hebt die Integration die Kopplung auf, das Hotspot-Passwort wird gelöscht und das Display zeigt wieder die Einrichtung.
+- Um ein bereits gekoppeltes Gerät neu zu koppeln, bei bestehender WLAN-Verbindung die BOOT-Taste 10 Sekunden gedrückt halten, bis **Bereit zum Koppeln** erscheint. Die bisherige Kopplung gilt weiter, bis die neue abgeschlossen ist. Schlüssel und PINs bleiben erhalten.
 - Ein WLAN-Gerät mit Firmware 0.11.0 einmal per USB auf 0.12.0 oder neuer aktualisieren und in Home Assistant über die Aufforderung zum erneuten Koppeln verbinden. Die Einstellungen in Home Assistant bleiben erhalten. Das alte ESPHome-Gerät kann danach gelöscht werden.
 
 ## Funktionen
@@ -234,6 +252,8 @@ Zehn fertige Vorlagen legt die Integration unter `/config/blueprints/automation/
 - `tools/sound_sources.json`: Namen, Kategorien, Quellen und Lizenzen der Aufnahmen ab 0101. `tools/import_sounds.py ORDNER` bereitet sie aus den Originalen neu auf (numpy, ffmpeg).
 - `firmware/esphome/tuerpanel.yaml` (Zigbee) und `tuerpanel-esp32*.yaml` (WLAN): Version und Pins je Modell.
 - `firmware/esphome/common/`: gemeinsame Hardware- und Verbindungskonfiguration.
+- `firmware/esphome/components/captive_portal/`: Einrichtungsseite des Hotspots.
+- `custom_components/tuerpanel/releases.py`: Suche und Download von Firmware aus GitHub-Releases. `tools/release.py` erzeugt dafür die Datei `updates.json`.
 - `firmware/esphome/link_zigbee.h`, `link_wifi.h`, `components/panel_link/` und `components/panel_ota/`: Übertragung, Kopplung und Updates über WLAN.
 - `custom_components/tuerpanel/link.py`, `config_flow.py` und `update.py`: WLAN-Verbindung, Kopplung und Update-Entität in Home Assistant.
 - `firmware/esphome/panel.h`: Ablauf, Animationen und DFPlayer-Ansteuerung.

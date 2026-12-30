@@ -32,7 +32,7 @@ static void reset() {
   ui.menu_login = false; ui.session = 0; ui.allowed = 7; ui.duration = 0; ui.pin_slot = 1;
   ui.dim = false; ui.dim_ms = 0; ui.first_run = false; ui.linked = false;
   ui.twofa_slot = ui.twofa_tag = 0; ui.guard = Guard{}; ui.msg_wait = false;
-  ui.net_up = true; ui.hotspot = false;
+  ui.net_up = true; ui.hotspot = false; ui.guarded = false; ui.rescue = false;
   ui.load_lang();
 }
 
@@ -57,6 +57,7 @@ static void show() {
     case 12: ui.seen_tag = -1; ui.seen_slot = 0; ui.change(View::IDENT); break;
     case 13: ui.seen_tag = 1; ui.seen_slot = 1; ui.change(View::IDENT); break;
     case 14: ui.linked = ui.first_run = false; ui.change(View::BOOT); break;
+    case 22: ui.guarded = true; ui.net_up = false; ui.hotspot = ui.wifi; ui.status = 1; ui.change(View::BOOT); break;
     case 21: ui.pair_code = 482915; ui.change(View::PAIR); break;
     case 20: ui.progress = 60; ui.change(View::UPDATE); break;
     case 16: case 17: ui.net_up = scene == 17; ui.hotspot = ui.wifi && scene == 16; ui.linked = false; ui.first_run = true; ui.status = scene == 16 ? 1 : 3; ui.change(View::BOOT); break;

@@ -363,3 +363,44 @@ def firmware_info(data):
 def newer(candidate, installed):
     a, b = parse_version(candidate), parse_version(installed)
     return bool(a and b and a > b)
+
+
+BOARDS = {"esp32": "ESP32", "esp32s3": "ESP32-S3", "esp32c6": "ESP32-C6"}
+
+
+def board_of(model):
+    """Name des Boards zu einer Modellkennung. Ohne Kennung ist es das Zigbee-Modell."""
+    if not model:
+        return "ESP32-H2"
+    return BOARDS.get(model.removesuffix("d28"), "")
+
+
+def parse_release(data):
+    """Prüft die Datei updates.json eines Releases."""
+    if not isinstance(data, dict):
+        raise ValueError("release")
+    version, protocol, images = data.get("version"), data.get("protocol"), data.get("images")
+    if (not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version)
+            or not isinstance(protocol, int) or not isinstance(images, dict)):
+        raise ValueError("release")
+    found = {}
+    for model, info in images.items():
+        if not isinstance(info, dict):
+            raise ValueError("image")
+        name, size, digest = info.get("file"), info.get("size"), info.get("sha256")
+        if (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._-]+\.bin", name)
+                or not isinstance(size, int) or not 1024 <= size <= FW_MAX
+                or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+            raise ValueError("image")
+        found[model] = {"version": version, "file": name, "size": size, "sha256": digest, "remote": True}
+    return {"version": version, "protocol": protocol, "images": found}
+
+
+def best_offer(bundled, release, model):
+    """(angebotenes Update, Version, die eine neuere Integration braucht)."""
+    remote = (release or {}).get("images", {}).get(model)
+    if not remote or (bundled and not newer(remote["version"], bundled["version"])):
+        return bundled, ""
+    if release["protocol"] != VERSION:
+        return bundled, remote["version"]
+    return remote, ""

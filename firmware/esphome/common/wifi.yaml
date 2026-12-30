@@ -20,7 +20,7 @@ external_components:
   - source:
       type: local
       path: ../components
-    components: [panel_link, panel_ota]
+    components: [panel_link, panel_ota, captive_portal]
 
 wifi:
   id: net
@@ -30,6 +30,7 @@ wifi:
   ap:
     ap_timeout: 60s
 
+# Eigene Einrichtungsseite, ersetzt die von ESPHome und bietet keinen Firmware-Upload.
 captive_portal:
 improv_serial:
 

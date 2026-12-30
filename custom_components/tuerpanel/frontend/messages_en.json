@@ -1,4 +1,12 @@
 {
+ "Die Suche nach Updates ist fehlgeschlagen. Bitte prüfe die Internetverbindung von Home Assistant.": "The update check failed. Please check the internet connection of Home Assistant.",
+ "Das heruntergeladene Update ist beschädigt. Bitte versuche es erneut.": "The downloaded update is damaged. Please try again.",
+ "Das Update konnte nicht heruntergeladen werden. Bitte prüfe die Internetverbindung von Home Assistant.": "The update could not be downloaded. Please check the internet connection of Home Assistant.",
+ "Das Passwort muss 8 bis 63 Zeichen lang sein.": "The password must be 8 to 63 characters long.",
+ "Bitte verwende nur Buchstaben ohne Umlaute, Ziffern und übliche Sonderzeichen.": "Please use only unaccented letters, digits and common special characters.",
+ "Das Passwort darf nicht mit einem Leerzeichen beginnen oder enden.": "The password must not start or end with a space.",
+ "Das Hotspot-Passwort gibt es nur beim WLAN-Modell.": "The hotspot password is only available on the Wi-Fi model.",
+ "Das Gerät konnte das Passwort nicht speichern.": "The device could not save the password.",
  "Gerade läuft ein Firmware-Update. Bitte warte, bis es abgeschlossen ist.": "A firmware update is in progress. Please wait until it has finished.",
  "Das Gerät wird gerade benutzt. Bitte versuche es erneut, wenn es die Startseite anzeigt.": "The device is in use. Please try again when it shows the home screen.",
  "Diese Firmware ist zu alt für die direkte Verbindung. Bitte wähle Version 0.12.0 oder neuer.": "This firmware is too old for the direct connection. Please choose version 0.12.0 or newer.",

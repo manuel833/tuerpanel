@@ -33,6 +33,17 @@
       "reauth_confirm": {
         "title": "Pair door panel again",
         "description": "{name} no longer recognizes this connection. Your settings in Home Assistant are kept when you pair again."
+      },
+      "hotspot": {
+        "title": "Set hotspot password",
+        "description": "If your Wi-Fi goes down, the door panel opens its own network so you can set up the connection again. This password protects access and is not shown on the display.\n\nSetup cannot be completed without this password. You can change it later in the management page under “Device”.",
+        "data": {
+          "password": "Hotspot password",
+          "repeat": "Repeat password"
+        },
+        "data_description": {
+          "password": "8 to 63 characters, no accented letters."
+        }
       }
     },
     "error": {
@@ -42,7 +53,11 @@
       "busy": "The door panel is not ready yet. Finish the calibration on the display or return to the home screen.",
       "format": "The code has six digits.",
       "wrong": "The code is incorrect. Enter the new code from the display.",
-      "expired": "The code has expired. Enter the new code from the display."
+      "expired": "The code has expired. Enter the new code from the display.",
+      "hotspot_length": "The password must be 8 to 63 characters long.",
+      "hotspot_chars": "Please use only unaccented letters, digits and common special characters.",
+      "hotspot_spaces": "The password must not start or end with a space.",
+      "hotspot_repeat": "The two passwords do not match."
     },
     "abort": {
       "no_device": "No unconfigured compatible door panel was found.",

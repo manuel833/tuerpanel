@@ -110,4 +110,19 @@ for folder in ("firmware/sd-karte/mp3", "custom_components/tuerpanel/frontend/so
 sources = json.loads((root / "tools/sound_sources.json").read_text(encoding="utf-8"))["sounds"]
 assert all(e["license"] == "CC0-1.0" and e["url"].startswith("https://") for e in sources)
 assert {str(e["track"]) for e in sources} == {n for n in P.CATALOG["sounds"] if int(n) > 100}
+assert [P.board_of(m) for m in ("", "esp32", "esp32s3d28", "esp32c6", "other")] == ["ESP32-H2", "ESP32", "ESP32-S3", "ESP32-C6", ""]
+img = {"file": "Tuerpanel-ESP32-4.0-Zoll-9.0.0-Update.bin", "size": 5000, "sha256": "a" * 64}
+rel = P.parse_release({"version": "9.0.0", "protocol": P.VERSION, "images": {"esp32": img}})
+own = {"version": "8.0.0"}
+assert P.best_offer(own, rel, "esp32")[0]["remote"] and P.best_offer(None, rel, "esp32")[0]["version"] == "9.0.0"
+assert P.best_offer(own, rel, "esp32d28") == (own, "") and P.best_offer(own, None, "esp32") == (own, "")
+assert P.best_offer({"version": "9.0.0"}, rel, "esp32") == ({"version": "9.0.0"}, "")
+assert P.best_offer(own, {**rel, "protocol": P.VERSION + 1}, "esp32") == (own, "9.0.0")
+for bad in ([], {"version": "x"}, {"version": "9.0.0", "protocol": 8, "images": {"esp32": {**img, "file": "../x.bin"}}},
+            {"version": "9.0.0", "protocol": 8, "images": {"esp32": {**img, "size": P.FW_MAX + 1}}}):
+    try:
+        P.parse_release(bad)
+    except ValueError:
+        continue
+    raise AssertionError(bad)
 print("Modell-Tests bestanden")
