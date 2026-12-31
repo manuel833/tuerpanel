@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import catalog_en as EN  # noqa: E402
+import hardware as HW  # noqa: E402
 MAX_TEXT = 48
 CHARSET = "".join(chr(c) for c in range(32, 127)) + "äöüÄÖÜßéèêàáçñóíúÉÈÀÇôûîâëï…€°’–"
 assert len(CHARSET) == 127, len(CHARSET)
@@ -174,7 +175,7 @@ i(g, "boot_s", "Startanimation höchstens anzeigen", 30, 0, 120, "s", "Die Anima
 BASE_SETTINGS = len(SETTINGS)  # Stand bis 0.8.2. Alles danach kennt erst die Firmware ab 0.9.0.
 
 g = "Startseite"
-s(g, "layout", "Ansicht der Startseite", 0, ["Klassisch", "Große runde Klingel"])
+s(g, "layout", "Ansicht der Startseite", 0, ["Klassisch", "Große runde Klingel", "Eigenes Raster"])
 b(g, "show_clock", "Uhrzeit anzeigen", False)
 g = "Sicherheit"
 b(g, "scramble", "Tastenfeld mischen", False, "Die Ziffern werden bei jeder Eingabe neu angeordnet.")
@@ -194,6 +195,30 @@ mask("blocked", 5)  # Gesperrte Schlüssel: werden ohne PIN-Abfrage abgelehnt
 SETTINGS.append(dict(key="track_once", group="Ton", label="Ton beim Drücken", type="track", default=4, min=0, max=999))
 # Ab 0.10.1
 s("Startseite", "nfc_anim", "NFC-Pfeile", 0, ["Animiert", "Ohne Animation", "Ausgeblendet"])
+# Ab 0.14.0
+CODES, PREFIXES = 20, 10
+mask("prefix", 1)  # Eingerichtete Vorwahlen, Bit n steht für die Ziffer n
+b("Sicherheit", "prefix_hint", "Vorwahlen bei der PIN-Eingabe anzeigen", False,
+  "Vor der ersten Ziffer stehen die Vorwahlen mit Namen über dem Tastenfeld. Das sieht jeder, der die PIN-Eingabe öffnet.")
+# Ab 0.15.0 in einem vierten Speicherbereich.
+NEW_SETTINGS, NEW_SETTING_SLOTS, NEW_TEXT_SLOTS, CHANNELS = len(SETTINGS), 32, 32, 9
+b("Sicherheit", "strong_pin", "Einfache PINs ablehnen", True,
+  "Neue PINs wie 1111, 1234, 1212 oder 123123 werden nicht angenommen. Bereits hinterlegte PINs bleiben gültig.")
+mask("twofa_menu", 2)  # Benutzer, die auch für das Steuerungsmenü Schlüssel und PIN brauchen
+mask("keep", 1)        # Kanäle, die „Alles aus“ nicht berührt, etwa eine Alarmanlage
+for k in range(4, CHANNELS + 1):
+    s("intern", f"icon{k}", f"Symbol {k}", 0, ICONS)
+    b("intern", f"trigger{k}", f"Auslöser {k}", False)
+    b("intern", f"show{k}", f"Sichtbar {k}", False)
+assert len(SETTINGS) - NEW_SETTINGS <= NEW_SETTING_SLOTS
+# Ab 0.16.0 in einem fünften Speicherbereich: Raster der Startseite.
+GRID_SETTINGS, GRID_SETTING_SLOTS, GRID_TEXT_SLOTS = len(SETTINGS), 16, 12
+TILES, SENSORS = 10, 8
+mask("guard", 1)  # Kanäle, die auf der Startseite eine Anmeldung verlangen
+b("intern", "grid5", "Fünf Zeilen im Raster", False)
+for k in range(TILES):
+    i("intern", f"tile{k}", f"Kachel {k + 1}", 0, 0, 4095)
+assert len(SETTINGS) - GRID_SETTINGS <= GRID_SETTING_SLOTS
 
 # Interne Texte: Namen und persönliche Begrüßungen
 INTERNAL = [f"user{k}" for k in range(1, 7)] + [f"greet{k}" for k in range(1, 7)] + [f"chan{k}" for k in range(1, 4)]
@@ -272,9 +297,46 @@ EXT.append(("msg", "System", "Standardtitel für Nachrichten", "Nachricht"))
 EXT.append(("nfc_hint", "Startseite", "NFC-Hinweis", "Schlüssel vorhalten"))  # ab 0.10.1
 # Einträge, die erst eine neuere Firmware kennt.
 SINCE = {"nfc_hint": "0.10.1", "nfc_anim": "0.10.1"}
-assert len(EXT) <= 14 and len(SETTINGS) - BASE_SETTINGS < EXT_SETTINGS
+assert len(EXT) == 10 and NEW_SETTINGS - BASE_SETTINGS < EXT_SETTINGS
+# Ab 0.14.0 in einem dritten Speicherbereich. Die Kennungen 14 und 15 bleiben für Nachrichten frei.
+EXT3_FIRST, EXT3_SLOTS = len(EXT), 16
+EXT += [("noprefix", "Zutrittsbeschränkungen", "Vorwahl nicht erlaubt · Titel", "Nicht erlaubt"),
+        ("noprefix_d", "Zutrittsbeschränkungen", "Vorwahl nicht erlaubt · Beschreibung", "Diese Auswahl ist für dich nicht freigegeben.")]
+EXT_INTERNAL = [f"prefix{k}" for k in range(PREFIXES)]
+assert len(EXT) - EXT3_FIRST + len(EXT_INTERNAL) <= EXT3_SLOTS and len(EXT) + len(EXT_INTERNAL) + 2 <= 32
+for key in ("noprefix", "noprefix_d", "prefix0", "prefix_hint"):
+    SINCE[key] = "0.14.0"
 assert all(st["max"] < 4096 for st in SETTINGS[BASE_SETTINGS:])
-for key, _, _, default in EXT:
+# Texte ab 0.15.0
+NEW = []
+
+
+def new(group, key, label, title, desc=None):
+    if desc is None:
+        NEW.append((key, group, label, title))
+    else:
+        NEW.extend([(key, group, f"{label} · Titel", title), (key + "_d", group, f"{label} · Beschreibung", desc)])
+
+
+g = "Begrüßung und Zutritt"
+new(g, "failed", "Aktion fehlgeschlagen", "Fehlgeschlagen", "Die Aktion konnte nicht ausgeführt werden.")
+new(g, "approve", "Warten auf Freigabe", "Freigabe angefragt", "Bitte warte, bis jemand die Anfrage bestätigt.")
+new(g, "refused", "Freigabe abgelehnt", "Abgelehnt", "Deine Anfrage wurde abgelehnt.")
+new(g, "noanswer", "Freigabe nicht beantwortet", "Keine Antwort", "Niemand hat deine Anfrage rechtzeitig bestätigt.")
+new(g, "choose", "Titel der Auswahl nach der Anmeldung", "Bitte auswählen")
+new(g, "choose_main", "Gewöhnlicher Zutritt in der Auswahl", "Zutritt")
+new(g, "choose_own", "Eigene Aktionen in der Auswahl", "Meine Aktionen")
+new("Zutrittsbeschränkungen", "early", "Zugang gilt noch nicht", "Noch nicht gültig", "Dein Zugang gilt erst ab einem späteren Tag.")
+new("PIN und Schlüssel", "weakpin", "PIN zu einfach", "PIN zu einfach", "Bitte wähle eine schwerer zu erratende PIN.")
+NEW_INTERNAL = [f"chan{k}" for k in range(4, CHANNELS + 1)]
+assert len(NEW) + len(NEW_INTERNAL) <= NEW_TEXT_SLOTS
+for key in [x[0] for x in NEW] + [st["key"] for st in SETTINGS[NEW_SETTINGS:GRID_SETTINGS]]:
+    SINCE[key] = "0.15.0"
+GRID_INTERNAL = [f"sensor{k}" for k in range(1, SENSORS + 1)]
+assert len(GRID_INTERNAL) <= GRID_TEXT_SLOTS
+for st in SETTINGS[GRID_SETTINGS:]:
+    SINCE[st["key"]] = "0.16.0"
+for key, _, _, default in EXT + NEW:
     assert len(default) <= MAX_TEXT and all(ch in CHARSET for ch in default), default
 
 
@@ -296,11 +358,20 @@ def main():
     first3 = first2 + len(LATER2)
     texts += [dict(id=first3 + k, key=key, group=grp, label=lab, default=d) for k, (key, grp, lab, d) in enumerate(LATER3)]
     texts += [dict(id=first3 + len(LATER3) + k, key=key, group=grp, label=lab, default=d) for k, (key, grp, lab, d) in enumerate(EXT)]
-    total = BASE_TEXTS + len(EXT)
+    internal.update({key: BASE_TEXTS + len(EXT) + k for k, key in enumerate(EXT_INTERNAL)})
+    new_first = BASE_TEXTS + len(EXT) + len(EXT_INTERNAL)
+    texts += [dict(id=new_first + k, key=key, group=grp, label=lab, default=d) for k, (key, grp, lab, d) in enumerate(NEW)]
+    internal.update({key: new_first + len(NEW) + k for k, key in enumerate(NEW_INTERNAL)})
+    grid_first = new_first + len(NEW) + len(NEW_INTERNAL)
+    internal.update({key: grid_first + k for k, key in enumerate(GRID_INTERNAL)})
+    total = grid_first + len(GRID_INTERNAL)
+    assert total <= 200  # Ab 200 liegen die flüchtigen Nachrichten.
     for tx in texts:
         lab, d = EN.text(tx["key"])
         assert len(d) <= MAX_TEXT and all(ch in CHARSET for ch in d), d
         tx["en"] = {"label": lab, "default": d, "group": EN.GROUPS[tx["group"]]}
+        if tx["key"] in HW.NO_READER:
+            tx["noreader"], tx["en"]["noreader"] = HW.NO_READER[tx["key"]]
         if tx["key"] in WIFI_TEXTS:
             tx["wifi"], tx["en"]["wifi"] = WIFI_TEXTS[tx["key"]]
     settings = [dict(id=k, **st, en={**EN.setting(st), "group": EN.GROUPS[st["group"]]}) for k, st in enumerate(SETTINGS)]
@@ -308,15 +379,20 @@ def main():
         if e["key"] in SINCE:
             e["since"] = SINCE[e["key"]]
     (ROOT / "custom_components/tuerpanel/catalog.json").write_text(json.dumps(
-        dict(users=USERS, tags=TAGS, charset=CHARSET, max_text=MAX_TEXT, text_slots=128, setting_slots=64, icons=ICONS, sounds=SOUNDS, sound_groups=SOUND_GROUPS,
+        dict(users=USERS, tags=TAGS, codes=CODES, prefixes=PREFIXES, internal_since={**{key: "0.14.0" for key in EXT_INTERNAL}, **{key: "0.15.0" for key in NEW_INTERNAL}, **{key: "0.16.0" for key in GRID_INTERNAL}},
+             grid_first=grid_first, grid_settings=GRID_SETTINGS, tiles=TILES, sensors=SENSORS,
+             new_first=new_first, new_settings=NEW_SETTINGS, channels=CHANNELS, charset=CHARSET, max_text=MAX_TEXT, text_slots=128, setting_slots=64, icons=ICONS, sounds=SOUNDS, sound_groups=SOUND_GROUPS,
              base_texts=BASE_TEXTS, base_settings=BASE_SETTINGS,
              en={"icons": EN.ICONS, "sounds": SOUNDS_EN},
-             texts=texts, internal=internal, settings=settings), ensure_ascii=False, indent=1) + "\n")
+             texts=texts, internal=internal, settings=settings, hardware=HW.catalog()), ensure_ascii=False, indent=1) + "\n")
     major, minor, patch = map(int, re.search(r'version: "([\d.]+)"', (ROOT / "firmware/esphome/tuerpanel.yaml").read_text())[1].split("."))
     assert minor < 100 and patch < 100 and major < 200
     out = ["// Erzeugt von tools/catalog.py", "#pragma once", "#include <stdint.h>", "namespace panel {",
            f"constexpr int MAX_TEXT={MAX_TEXT}, TEXT_SLOTS=128, SETTING_SLOTS=64, USERS={USERS}, TAGS={TAGS};",
            f"constexpr int BASE_TEXTS={BASE_TEXTS}, BASE_SETTINGS={BASE_SETTINGS}, EXT_TEXTS={EXT_TEXTS}, EXT_SETTINGS={EXT_SETTINGS};",
+           f"constexpr int CODES={CODES}, PREFIXES={PREFIXES}, PIN_SLOTS={USERS + CODES}, EXT3_FIRST={EXT3_FIRST}, EXT3_SLOTS={EXT3_SLOTS};",
+           f"constexpr int NEW_FIRST={new_first}, NEW_SETTINGS={NEW_SETTINGS}, NEW_TEXT_SLOTS={NEW_TEXT_SLOTS}, NEW_SETTING_SLOTS={NEW_SETTING_SLOTS}, CHANNELS={CHANNELS};",
+           f"constexpr int GRID_FIRST={grid_first}, GRID_SETTINGS={GRID_SETTINGS}, GRID_TEXT_SLOTS={GRID_TEXT_SLOTS}, GRID_SETTING_SLOTS={GRID_SETTING_SLOTS}, TILES={TILES}, SENSORS={SENSORS};",
            f"constexpr int FW_VERSION={major * 10000 + minor * 100 + patch};",
            "enum TextId : uint8_t {"]
     out += [f"  T_{key.upper()}={k}," for k, (key, *_) in enumerate(TEXTS)]
@@ -324,20 +400,28 @@ def main():
     out += [f"  T_{key.upper()}={first_later + k}," for k, (key, *_) in enumerate(LATER)]
     out += [f"  T_{key.upper()}={first3 + k}," for k, (key, *_) in enumerate(LATER3)]
     out += [f"  T_{key.upper()}={BASE_TEXTS + k}," for k, (key, *_) in enumerate(EXT)]
+    out += [f"  T_{key.upper()}={new_first + k}," for k, (key, *_) in enumerate(NEW)]
     out += ["};", "enum SettingId : uint8_t {"]
     out += [f"  S_{st['key'].upper()}={k}," for k, st in enumerate(SETTINGS)]
     out += ["};", f"constexpr int TEXT_COUNT={total}, SETTING_COUNT={len(SETTINGS)};",
             "inline constexpr const char *TEXT_DEFAULTS[TEXT_COUNT]={"]
-    out += [f"  {cstr(d)}," for *_, d in TEXTS] + ['  "",'] * len(INTERNAL) + [f"  {cstr(d)}," for *_, d in LATER] + ['  "",'] * len(LATER2) + [f"  {cstr(d)}," for *_, d in LATER3 + EXT]
+    out += [f"  {cstr(d)}," for *_, d in TEXTS] + ['  "",'] * len(INTERNAL) + [f"  {cstr(d)}," for *_, d in LATER] + ['  "",'] * len(LATER2) + [f"  {cstr(d)}," for *_, d in LATER3 + EXT] + ['  "",'] * len(EXT_INTERNAL) + [f"  {cstr(d)}," for *_, d in NEW] + ['  "",'] * len(NEW_INTERNAL + GRID_INTERNAL)
     out += ["};", "inline constexpr const char *TEXT_DEFAULTS_EN[TEXT_COUNT]={"]
     english = {tx["id"]: tx["en"]["default"] for tx in texts}
     out += [f"  {cstr(english.get(k, ''))}," for k in range(total)] + ["};"]
     out += ["inline constexpr const char *WIFI_BOOT[2]={" + ",".join(map(cstr, WIFI_TEXTS["boot_d"])) + "};"]
     for name in ("user", "greet"):
         out += [f"inline constexpr uint8_t {name.upper()}_TEXT[USERS]={{" + ",".join(str(internal[f"{name}{k}"]) for k in range(1, USERS + 1)) + "};"]
+    out += ["inline constexpr uint8_t CHAN_TEXT[CHANNELS]={" + ",".join(str(internal[f"chan{k}"]) for k in range(1, CHANNELS + 1)) + "};"]
+    ids = {st["key"]: k for k, st in enumerate(SETTINGS)}
+    # Symbol, Auslöser und Sichtbarkeit liegen je Kanal hintereinander.
+    out += ["inline constexpr uint8_t CHAN_SET[CHANNELS]={" + ",".join(str(ids[f"icon{k}"]) for k in range(1, CHANNELS + 1)) + "};"]
     out += ["struct SettingDef { uint16_t def, lo, hi; };",
             "inline constexpr SettingDef SETTING_DEFS[SETTING_COUNT]={"]
     out += [f"  {{{st['default']},{st['min']},{st['max']}}}," for st in SETTINGS]
+    out += ["};", *HW.header(), f"constexpr int NOREADER_COUNT={len(HW.NO_READER)};",
+            "struct AltText { int id; const char *text[2]; };", "inline constexpr AltText NOREADER_TEXTS[NOREADER_COUNT]={"]
+    out += [f"  {{T_{k.upper()},{{{cstr(de)},{cstr(en)}}}}}," for k, (de, en) in HW.NO_READER.items()]
     out += ["};", "// Unicode-Codepunkte der Zeichen 96..127", "inline constexpr uint16_t EXTRA_CHARS[32]={"]
     out += ["  " + ",".join(str(ord(ch)) for ch in CHARSET[95:]), "};", "}", ""]
     (ROOT / "firmware/esphome/panel_config.h").write_text("\n".join(out))

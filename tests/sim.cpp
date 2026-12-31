@@ -32,6 +32,26 @@ u8 lamps = 0;
 bool rang = false, stall = false, pir = false;
 u8 screen[PH][PW][3];
 long sent = 0;
+int board = 0;
+bool pins[64];
+void boot();
+bool io_read(int p) { return pins[p]; }
+void io_write(int i, const hw::Part &, int v, int rgb) { printf("out %d %d %d\n", i, v, rgb); }
+void io_start() {
+  for (int i = 0; i < hw::PARTS; ++i) {
+    int k = ui.layout.part[i].kind;
+    if (k == hw::ANALOG) ui.hw_value(i, 0, 1650);
+    else if (k == hw::BH1750) ui.hw_value(i, 0, hw::enc_lux(320));
+    else if (hw::is_sensor(k)) { ui.hw_value(i, 0, hw::enc_temp(21.5f)); ui.hw_value(i, 1, hw::enc_hum(48)); ui.hw_value(i, 2, hw::enc_press(1013)); }
+  }
+}
+void fresh() {
+  ui.~Panel(); new (&ui) Panel();
+  ui.board = board; ui.io.read = io_read; ui.io.write = io_write; ui.io.start = io_start;
+  ui.hw_load();
+  for (int i = 0; i < hw::PARTS; ++i) if (ui.layout.part[i].kind == hw::BUTTON) pins[ui.layout.part[i].pin] = !ui.layout.part[i].inv;
+  if (ui.hw_active()) io_start();
+}
 
 // Überträgt die gezeichneten Bereiche wie auf dem echten Display.
 void flush() {
@@ -49,9 +69,12 @@ void step(u32 ms) {
   t += ms;
   if (!stall) ui.work(500);
   ui.sense(pir, t);
+  u8 want = ui.hw_channels(lamps);
+  if (want != lamps) { lamps = want; printf("lamps %d\n", lamps); }
   ui.tick(t, lamps);
   int up = ui.next_uplink(t);
   if (up >= 0) printf("up %d\n", up);
+  if (ui.hw_due(t)) { printf("reboot\n"); lamps = 0; boot(); return; }
   if (rang != ui.ringing()) { rang = ui.ringing(); printf("bell %d\n", rang); }
   u8 f[10];
   if (ui.audio.next(t, f)) {
@@ -76,7 +99,7 @@ void code(const std::string &c) {
   tap(195, Panel::KEY_Y + Panel::KEY_H * 7 / 2); advance(200);
 }
 void boot() {
-  ui.~Panel(); new (&ui) Panel();
+  fresh();
   ui.setup(t); ui.health(true, true);
 }
 
@@ -98,8 +121,8 @@ int main() {
     else if (cmd == "card") { in >> arg; advance(300); ui.wake(t); ui.tag(arg, t); advance(100); }
     else if (cmd == "lamps") { in >> a; lamps = a; advance(50); }
     else if (cmd == "boot") boot();
-    else if (cmd == "start") { in >> a; ui.~Panel(); new (&ui) Panel(); ui.setup(t); ui.start_boot(); ui.health(true, a); }
-    else if (cmd == "fresh") { nvs.clear(); ui.~Panel(); new (&ui) Panel(); ui.setup(t); ui.start_boot(); ui.health(true, false); }
+    else if (cmd == "start") { in >> a; fresh(); ui.setup(t); ui.start_boot(); ui.health(true, a); }
+    else if (cmd == "fresh") { nvs.clear(); fresh(); ui.setup(t); ui.start_boot(); ui.health(true, false); }
     else if (cmd == "raw") { in >> a >> b; ui.raw(a, b, t); advance(100); }
     else if (cmd == "alive") { in >> a; ui.alive_ms = a; }
     else if (cmd == "frames") {
@@ -127,6 +150,25 @@ int main() {
     else if (cmd == "keys") { printf("keys "); for (u8 k : ui.keys) printf("%d", k); printf("\n"); }
     else if (cmd == "moved") { in >> a; sent = 0; advance(a); printf("moved %ld\n", sent); }
     else if (cmd == "ops") { ui.render(); printf("ops %d\n", ui.paint.used); flush(); }
+    else if (cmd == "board") { in >> board; boot(); }
+    else if (cmd == "pin") { in >> a >> b; pins[a & 63] = b; advance(200); }
+    else if (cmd == "val") { int c = 0; in >> a >> b >> c; ui.hw_value(a, b, c); advance(100); }
+    else if (cmd == "decode") {
+      // Beispielwerte aus den Datenblättern.
+      float tc = 0, hc = 0, pc = 0;
+      u8 ds[9] = {0x50, 0x05, 0x4B, 0x46, 0x7F, 0xFF, 0x0C, 0x10, 0x1C};
+      bool start = !hw::dallas(ds, false, tc) && hw::crc8(ds, 8, 0x8C, 0, true) == 0x1C;
+      ds[0] = 0x91; ds[1] = 0x01; ds[8] = hw::crc8(ds, 8, 0x8C, 0, true);
+      u8 sh[6] = {0xBE, 0xEF, 0x92, 0xBE, 0xEF, 0x92};
+      bool ok = start && hw::dallas(ds, false, tc) && tc == 25.0625f && hw::sht(sh, tc, hc);
+      ds[0] ^= 1; ok &= !hw::dallas(ds, false, tc);
+      hw::Bme m; m.t1 = 27504; m.t2 = 26435; m.t3 = -1000; m.p1 = 36477;
+      int16_t c[8] = {-10685, 3024, 2855, 140, -7, 15500, -14600, 6000}; memcpy(m.p, c, sizeof c);
+      m.h1 = 75; m.h2 = 362; m.h4 = 313; m.h5 = 50; m.h6 = 30;
+      u8 raw[8] = {415148 >> 12, (415148 >> 4) & 255, (415148 & 15) << 4, 519888 >> 12, (519888 >> 4) & 255, (519888 & 15) << 4, 30000 >> 8, 30000 & 255};
+      ok &= m.read(raw, tc, pc, hc) && fabsf(tc - 25.08f) < 0.02f && fabsf(pc - 1006.53f) < 0.05f && hc > 20 && hc < 80;
+      printf("decode %d\n", ok);
+    }
     else if (cmd == "pir") { in >> a; pir = a; advance(100); }
     else if (cmd == "dim") printf("dim %d\n", ui.dim ? 1 : 0);
     else if (cmd == "oldcfg") {

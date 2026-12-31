@@ -58,7 +58,24 @@ def register(hass):
             raise ServiceValidationError("Bitte wähle einen Schalter „Freigabe Platz …“ aus.")
         await entity.async_grant_limited(call.data.get("uses", 0), call.data.get("duration"))
 
+    def user_switch(entity):
+        if not hasattr(entity, "async_grant_limited"):
+            raise ServiceValidationError("Bitte wähle einen Schalter „Freigabe Platz …“ aus.")
+        return entity
+
+    async def two_factor(entity, call):
+        await user_switch(entity).async_two_factor(call.data["required"])
+
+    async def personal_message(entity, call):
+        await user_switch(entity).async_personal_message(call.data.get("message", ""), call.data["once"])
+
     add = hass.services.async_register
+    async_register_platform_entity_service(
+        hass, DOMAIN, "set_two_factor", entity_domain="switch", func=two_factor,
+        schema={vol.Required("required"): cv.boolean})
+    async_register_platform_entity_service(
+        hass, DOMAIN, "set_personal_message", entity_domain="switch", func=personal_message,
+        schema={vol.Optional("message", default=""): cv.string, vol.Optional("once", default=True): cv.boolean})
     add(DOMAIN, "play_sound", play_sound, schema=vol.Schema({
         vol.Required("track"): vol.All(vol.Coerce(int), vol.Range(min=0, max=999)), **WHERE}))
     add(DOMAIN, "answer_bell", answer_bell, schema=vol.Schema({vol.Required("answer"): vol.In(ANSWERS), **WHERE}))

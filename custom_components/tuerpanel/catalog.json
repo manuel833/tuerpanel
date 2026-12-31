@@ -1,6 +1,41 @@
 {
  "users": 20,
  "tags": 50,
+ "codes": 20,
+ "prefixes": 10,
+ "internal_since": {
+  "prefix0": "0.14.0",
+  "prefix1": "0.14.0",
+  "prefix2": "0.14.0",
+  "prefix3": "0.14.0",
+  "prefix4": "0.14.0",
+  "prefix5": "0.14.0",
+  "prefix6": "0.14.0",
+  "prefix7": "0.14.0",
+  "prefix8": "0.14.0",
+  "prefix9": "0.14.0",
+  "chan4": "0.15.0",
+  "chan5": "0.15.0",
+  "chan6": "0.15.0",
+  "chan7": "0.15.0",
+  "chan8": "0.15.0",
+  "chan9": "0.15.0",
+  "sensor1": "0.16.0",
+  "sensor2": "0.16.0",
+  "sensor3": "0.16.0",
+  "sensor4": "0.16.0",
+  "sensor5": "0.16.0",
+  "sensor6": "0.16.0",
+  "sensor7": "0.16.0",
+  "sensor8": "0.16.0"
+ },
+ "grid_first": 171,
+ "grid_settings": 95,
+ "tiles": 10,
+ "sensors": 8,
+ "new_first": 150,
+ "new_settings": 73,
+ "channels": 9,
  "charset": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~äöüÄÖÜßéèêàáçñóíúÉÈÀÇôûîâëï…€°’–",
  "max_text": 48,
  "text_slots": 128,
@@ -688,8 +723,10 @@
    "en": {
     "label": "PIN entry locked · Description",
     "default": "Please wait a moment or use your key.",
-    "group": "Greeting and access"
-   }
+    "group": "Greeting and access",
+    "noreader": "Please wait a moment."
+   },
+   "noreader": "Bitte warte einen Moment."
   },
   {
    "id": 21,
@@ -868,8 +905,10 @@
    "en": {
     "label": "Title of the menu login",
     "default": "PIN or NFC",
-    "group": "Controls"
-   }
+    "group": "Controls",
+    "noreader": "Log in"
+   },
+   "noreader": "Anmelden"
   },
   {
    "id": 36,
@@ -1396,8 +1435,10 @@
    "en": {
     "label": "Hint for the menu login",
     "default": "Enter PIN or hold up NFC",
-    "group": "Controls"
-   }
+    "group": "Controls",
+    "noreader": "Please enter your PIN"
+   },
+   "noreader": "Bitte PIN eingeben"
   },
   {
    "id": 123,
@@ -1581,6 +1622,227 @@
     "group": "Home screen"
    },
    "since": "0.10.1"
+  },
+  {
+   "id": 138,
+   "key": "noprefix",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Vorwahl nicht erlaubt · Titel",
+   "default": "Nicht erlaubt",
+   "en": {
+    "label": "Prefix not allowed · Title",
+    "default": "Not allowed",
+    "group": "Access restrictions"
+   },
+   "since": "0.14.0"
+  },
+  {
+   "id": 139,
+   "key": "noprefix_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Vorwahl nicht erlaubt · Beschreibung",
+   "default": "Diese Auswahl ist für dich nicht freigegeben.",
+   "en": {
+    "label": "Prefix not allowed · Description",
+    "default": "This option is not enabled for you.",
+    "group": "Access restrictions"
+   },
+   "since": "0.14.0"
+  },
+  {
+   "id": 150,
+   "key": "failed",
+   "group": "Begrüßung und Zutritt",
+   "label": "Aktion fehlgeschlagen · Titel",
+   "default": "Fehlgeschlagen",
+   "en": {
+    "label": "Action failed · Title",
+    "default": "Failed",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 151,
+   "key": "failed_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Aktion fehlgeschlagen · Beschreibung",
+   "default": "Die Aktion konnte nicht ausgeführt werden.",
+   "en": {
+    "label": "Action failed · Description",
+    "default": "The action could not be carried out.",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 152,
+   "key": "approve",
+   "group": "Begrüßung und Zutritt",
+   "label": "Warten auf Freigabe · Titel",
+   "default": "Freigabe angefragt",
+   "en": {
+    "label": "Waiting for approval · Title",
+    "default": "Approval requested",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 153,
+   "key": "approve_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Warten auf Freigabe · Beschreibung",
+   "default": "Bitte warte, bis jemand die Anfrage bestätigt.",
+   "en": {
+    "label": "Waiting for approval · Description",
+    "default": "Please wait until someone confirms your access.",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 154,
+   "key": "refused",
+   "group": "Begrüßung und Zutritt",
+   "label": "Freigabe abgelehnt · Titel",
+   "default": "Abgelehnt",
+   "en": {
+    "label": "Approval declined · Title",
+    "default": "Declined",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 155,
+   "key": "refused_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Freigabe abgelehnt · Beschreibung",
+   "default": "Deine Anfrage wurde abgelehnt.",
+   "en": {
+    "label": "Approval declined · Description",
+    "default": "Your request was declined.",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 156,
+   "key": "noanswer",
+   "group": "Begrüßung und Zutritt",
+   "label": "Freigabe nicht beantwortet · Titel",
+   "default": "Keine Antwort",
+   "en": {
+    "label": "Approval not answered · Title",
+    "default": "No answer",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 157,
+   "key": "noanswer_d",
+   "group": "Begrüßung und Zutritt",
+   "label": "Freigabe nicht beantwortet · Beschreibung",
+   "default": "Niemand hat deine Anfrage rechtzeitig bestätigt.",
+   "en": {
+    "label": "Approval not answered · Description",
+    "default": "Nobody confirmed your request in time.",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 158,
+   "key": "choose",
+   "group": "Begrüßung und Zutritt",
+   "label": "Titel der Auswahl nach der Anmeldung",
+   "default": "Bitte auswählen",
+   "en": {
+    "label": "Title of the selection after login",
+    "default": "Please choose",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 159,
+   "key": "choose_main",
+   "group": "Begrüßung und Zutritt",
+   "label": "Gewöhnlicher Zutritt in der Auswahl",
+   "default": "Zutritt",
+   "en": {
+    "label": "Regular access in the selection",
+    "default": "Access",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 160,
+   "key": "choose_own",
+   "group": "Begrüßung und Zutritt",
+   "label": "Eigene Aktionen in der Auswahl",
+   "default": "Meine Aktionen",
+   "en": {
+    "label": "Own actions in the selection",
+    "default": "My actions",
+    "group": "Greeting and access"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 161,
+   "key": "early",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Zugang gilt noch nicht · Titel",
+   "default": "Noch nicht gültig",
+   "en": {
+    "label": "Access not valid yet · Title",
+    "default": "Not valid yet",
+    "group": "Access restrictions"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 162,
+   "key": "early_d",
+   "group": "Zutrittsbeschränkungen",
+   "label": "Zugang gilt noch nicht · Beschreibung",
+   "default": "Dein Zugang gilt erst ab einem späteren Tag.",
+   "en": {
+    "label": "Access not valid yet · Description",
+    "default": "Your access starts on a later day.",
+    "group": "Access restrictions"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 163,
+   "key": "weakpin",
+   "group": "PIN und Schlüssel",
+   "label": "PIN zu einfach · Titel",
+   "default": "PIN zu einfach",
+   "en": {
+    "label": "PIN too simple · Title",
+    "default": "PIN too simple",
+    "group": "PIN and keys"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 164,
+   "key": "weakpin_d",
+   "group": "PIN und Schlüssel",
+   "label": "PIN zu einfach · Beschreibung",
+   "default": "Bitte wähle eine schwerer zu erratende PIN.",
+   "en": {
+    "label": "PIN too simple · Description",
+    "default": "Please choose a PIN that is harder to guess.",
+    "group": "PIN and keys"
+   },
+   "since": "0.15.0"
   }
  ],
  "internal": {
@@ -1626,7 +1888,31 @@
   "greet17": 112,
   "greet18": 113,
   "greet19": 114,
-  "greet20": 115
+  "greet20": 115,
+  "prefix0": 140,
+  "prefix1": 141,
+  "prefix2": 142,
+  "prefix3": 143,
+  "prefix4": 144,
+  "prefix5": 145,
+  "prefix6": 146,
+  "prefix7": 147,
+  "prefix8": 148,
+  "prefix9": 149,
+  "chan4": 165,
+  "chan5": 166,
+  "chan6": 167,
+  "chan7": 168,
+  "chan8": 169,
+  "chan9": 170,
+  "sensor1": 171,
+  "sensor2": 172,
+  "sensor3": 173,
+  "sensor4": 174,
+  "sensor5": 175,
+  "sensor6": 176,
+  "sensor7": 177,
+  "sensor8": 178
  },
  "settings": [
   {
@@ -2521,16 +2807,18 @@
    "type": "select",
    "default": 0,
    "min": 0,
-   "max": 1,
+   "max": 2,
    "options": [
     "Klassisch",
-    "Große runde Klingel"
+    "Große runde Klingel",
+    "Eigenes Raster"
    ],
    "en": {
     "label": "Home screen layout",
     "options": [
      "Classic",
-     "Large round bell"
+     "Large round bell",
+     "Custom grid"
     ],
     "group": "Home screen"
    }
@@ -2799,6 +3087,1219 @@
     "group": "Home screen"
    },
    "since": "0.10.1"
+  },
+  {
+   "id": 71,
+   "key": "prefix0",
+   "group": "intern",
+   "label": "prefix 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "prefix 0",
+    "group": "intern"
+   },
+   "since": "0.14.0"
+  },
+  {
+   "id": 72,
+   "key": "prefix_hint",
+   "group": "Sicherheit",
+   "label": "Vorwahlen bei der PIN-Eingabe anzeigen",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "Vor der ersten Ziffer stehen die Vorwahlen mit Namen über dem Tastenfeld. Das sieht jeder, der die PIN-Eingabe öffnet.",
+   "en": {
+    "label": "Show prefixes during PIN entry",
+    "hint": "Before the first digit, the prefixes and their names appear above the keypad. Anyone who opens PIN entry can see them.",
+    "group": "Security"
+   },
+   "since": "0.14.0"
+  },
+  {
+   "id": 73,
+   "key": "strong_pin",
+   "group": "Sicherheit",
+   "label": "Einfache PINs ablehnen",
+   "type": "bool",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "hint": "Neue PINs wie 1111, 1234, 1212 oder 123123 werden nicht angenommen. Bereits hinterlegte PINs bleiben gültig.",
+   "en": {
+    "label": "Reject simple PINs",
+    "hint": "New PINs such as 1111, 1234, 1212 or 123123 are not accepted. Existing PINs remain valid.",
+    "group": "Security"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 74,
+   "key": "twofa_menu0",
+   "group": "intern",
+   "label": "twofa_menu 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "twofa_menu 0",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 75,
+   "key": "twofa_menu1",
+   "group": "intern",
+   "label": "twofa_menu 1",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "twofa_menu 1",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 76,
+   "key": "keep0",
+   "group": "intern",
+   "label": "keep 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "keep 0",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 77,
+   "key": "icon4",
+   "group": "intern",
+   "label": "Symbol 4",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 4",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 78,
+   "key": "trigger4",
+   "group": "intern",
+   "label": "Auslöser 4",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 4",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 79,
+   "key": "show4",
+   "group": "intern",
+   "label": "Sichtbar 4",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 4",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 80,
+   "key": "icon5",
+   "group": "intern",
+   "label": "Symbol 5",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 5",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 81,
+   "key": "trigger5",
+   "group": "intern",
+   "label": "Auslöser 5",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 5",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 82,
+   "key": "show5",
+   "group": "intern",
+   "label": "Sichtbar 5",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 5",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 83,
+   "key": "icon6",
+   "group": "intern",
+   "label": "Symbol 6",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 6",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 84,
+   "key": "trigger6",
+   "group": "intern",
+   "label": "Auslöser 6",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 6",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 85,
+   "key": "show6",
+   "group": "intern",
+   "label": "Sichtbar 6",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 6",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 86,
+   "key": "icon7",
+   "group": "intern",
+   "label": "Symbol 7",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 7",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 87,
+   "key": "trigger7",
+   "group": "intern",
+   "label": "Auslöser 7",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 7",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 88,
+   "key": "show7",
+   "group": "intern",
+   "label": "Sichtbar 7",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 7",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 89,
+   "key": "icon8",
+   "group": "intern",
+   "label": "Symbol 8",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 8",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 90,
+   "key": "trigger8",
+   "group": "intern",
+   "label": "Auslöser 8",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 8",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 91,
+   "key": "show8",
+   "group": "intern",
+   "label": "Sichtbar 8",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 8",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 92,
+   "key": "icon9",
+   "group": "intern",
+   "label": "Symbol 9",
+   "type": "select",
+   "default": 0,
+   "min": 0,
+   "max": 9,
+   "options": [
+    "Lampe",
+    "Steckdose",
+    "Tür",
+    "Garage",
+    "Szene",
+    "Musik",
+    "Ventilator",
+    "Schloss",
+    "Haus",
+    "Play"
+   ],
+   "en": {
+    "label": "Symbol 9",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 93,
+   "key": "trigger9",
+   "group": "intern",
+   "label": "Auslöser 9",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Auslöser 9",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 94,
+   "key": "show9",
+   "group": "intern",
+   "label": "Sichtbar 9",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Sichtbar 9",
+    "group": "intern"
+   },
+   "since": "0.15.0"
+  },
+  {
+   "id": 95,
+   "key": "guard0",
+   "group": "intern",
+   "label": "guard 0",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "guard 0",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 96,
+   "key": "grid5",
+   "group": "intern",
+   "label": "Fünf Zeilen im Raster",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "",
+   "en": {
+    "label": "Fünf Zeilen im Raster",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 97,
+   "key": "tile0",
+   "group": "intern",
+   "label": "Kachel 1",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 1",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 98,
+   "key": "tile1",
+   "group": "intern",
+   "label": "Kachel 2",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 2",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 99,
+   "key": "tile2",
+   "group": "intern",
+   "label": "Kachel 3",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 3",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 100,
+   "key": "tile3",
+   "group": "intern",
+   "label": "Kachel 4",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 4",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 101,
+   "key": "tile4",
+   "group": "intern",
+   "label": "Kachel 5",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 5",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 102,
+   "key": "tile5",
+   "group": "intern",
+   "label": "Kachel 6",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 6",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 103,
+   "key": "tile6",
+   "group": "intern",
+   "label": "Kachel 7",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 7",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 104,
+   "key": "tile7",
+   "group": "intern",
+   "label": "Kachel 8",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 8",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 105,
+   "key": "tile8",
+   "group": "intern",
+   "label": "Kachel 9",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 9",
+    "group": "intern"
+   },
+   "since": "0.16.0"
+  },
+  {
+   "id": 106,
+   "key": "tile9",
+   "group": "intern",
+   "label": "Kachel 10",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 4095,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Kachel 10",
+    "group": "intern"
+   },
+   "since": "0.16.0"
   }
- ]
+ ],
+ "hardware": {
+  "parts": 6,
+  "caps": {
+   "in": 1,
+   "out": 2,
+   "pull": 4,
+   "adc": 8
+  },
+  "kinds": {
+   "button": {
+    "id": 1,
+    "need": 5
+   },
+   "contact": {
+    "id": 2,
+    "need": 5
+   },
+   "relay": {
+    "id": 3,
+    "need": 2
+   },
+   "dimmer": {
+    "id": 4,
+    "need": 2
+   },
+   "analog": {
+    "id": 5,
+    "need": 8
+   },
+   "ds18b20": {
+    "id": 6,
+    "need": 7
+   },
+   "bme280": {
+    "id": 7,
+    "need": 0
+   },
+   "sht3x": {
+    "id": 8,
+    "need": 0
+   },
+   "bh1750": {
+    "id": 9,
+    "need": 0
+   },
+   "ws2812": {
+    "id": 10,
+    "need": 2
+   }
+  },
+  "builtin": {
+   "rfid_cs": 2,
+   "rfid_rst": 2,
+   "pir": 1,
+   "audio": 2
+  },
+  "i2c": {
+   "bme280": [
+    "0x76",
+    "0x77"
+   ],
+   "sht3x": [
+    "0x44",
+    "0x45"
+   ],
+   "bh1750": [
+    "0x23",
+    "0x5C"
+   ]
+  },
+  "strips": 2,
+  "leds": 255,
+  "boards": [
+   {
+    "key": "esp32h2",
+    "name": "ESP32-H2 SuperMini",
+    "usb": "top",
+    "left": [
+     24,
+     23,
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     8
+    ],
+    "right": [
+     "5V",
+     "GND",
+     "3V3",
+     14,
+     13,
+     12,
+     11,
+     10,
+     9
+    ],
+    "fixed": {
+     "sck": 4,
+     "mosi": 5,
+     "miso": 0,
+     "display_cs": 1,
+     "display_dc": 2,
+     "display_rst": 3,
+     "touch_cs": 10,
+     "boot": 9
+    },
+    "builtin": {
+     "rfid_cs": 11,
+     "rfid_rst": 12,
+     "pir": 13,
+     "audio": 14
+    },
+    "pins": [
+     [
+      23,
+      7
+     ],
+     [
+      13,
+      7
+     ],
+     [
+      14,
+      7
+     ],
+     [
+      11,
+      7
+     ],
+     [
+      12,
+      7
+     ],
+     [
+      24,
+      7
+     ]
+    ],
+    "locked": {
+     "8": "strap"
+    },
+    "labels": {
+     "24": "TX",
+     "23": "RX"
+    },
+    "notes": {
+     "24": "tx"
+    }
+   },
+   {
+    "key": "esp32",
+    "name": "ESP32 DevKit (30 Pins)",
+    "usb": "bottom",
+    "left": [
+     "EN",
+     36,
+     39,
+     34,
+     35,
+     32,
+     33,
+     25,
+     26,
+     27,
+     14,
+     12,
+     13,
+     "GND",
+     "5V"
+    ],
+    "right": [
+     23,
+     22,
+     1,
+     3,
+     21,
+     19,
+     18,
+     5,
+     17,
+     16,
+     4,
+     2,
+     15,
+     "GND",
+     "3V3"
+    ],
+    "fixed": {
+     "sck": 18,
+     "mosi": 23,
+     "miso": 19,
+     "display_cs": 4,
+     "display_dc": 21,
+     "display_rst": 22,
+     "touch_cs": 27,
+     "boot": 0
+    },
+    "builtin": {
+     "rfid_cs": 26,
+     "rfid_rst": 25,
+     "pir": 33,
+     "audio": 32
+    },
+    "pins": [
+     [
+      13,
+      7
+     ],
+     [
+      14,
+      7
+     ],
+     [
+      32,
+      15
+     ],
+     [
+      33,
+      15
+     ],
+     [
+      25,
+      7
+     ],
+     [
+      26,
+      7
+     ],
+     [
+      16,
+      7
+     ],
+     [
+      17,
+      7
+     ],
+     [
+      34,
+      9
+     ],
+     [
+      35,
+      9
+     ],
+     [
+      36,
+      9
+     ],
+     [
+      39,
+      9
+     ]
+    ],
+    "locked": {
+     "1": "serial",
+     "3": "serial",
+     "2": "strap",
+     "5": "strap",
+     "12": "strap",
+     "15": "strap"
+    },
+    "labels": {
+     "36": "VP",
+     "39": "VN",
+     "1": "TX",
+     "3": "RX",
+     "17": "TX2",
+     "16": "RX2"
+    },
+    "notes": {
+     "16": "psram",
+     "17": "psram",
+     "14": "glitch"
+    }
+   },
+   {
+    "key": "esp32s3",
+    "name": "ESP32-S3 DevKitC-1",
+    "usb": "bottom",
+    "left": [
+     "3V3",
+     "3V3",
+     "RST",
+     4,
+     5,
+     6,
+     7,
+     15,
+     16,
+     17,
+     18,
+     8,
+     3,
+     46,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     "5V",
+     "GND"
+    ],
+    "right": [
+     "GND",
+     43,
+     44,
+     1,
+     2,
+     42,
+     41,
+     40,
+     39,
+     38,
+     37,
+     36,
+     35,
+     0,
+     45,
+     48,
+     47,
+     21,
+     20,
+     19,
+     "GND",
+     "GND"
+    ],
+    "fixed": {
+     "sck": 12,
+     "mosi": 11,
+     "miso": 13,
+     "display_cs": 10,
+     "display_dc": 9,
+     "display_rst": 8,
+     "touch_cs": 14,
+     "boot": 0
+    },
+    "builtin": {
+     "rfid_cs": 15,
+     "rfid_rst": 16,
+     "pir": 17,
+     "audio": 18
+    },
+    "pins": [
+     [
+      21,
+      7
+     ],
+     [
+      47,
+      7
+     ],
+     [
+      42,
+      7
+     ],
+     [
+      41,
+      7
+     ],
+     [
+      40,
+      7
+     ],
+     [
+      39,
+      7
+     ],
+     [
+      15,
+      7
+     ],
+     [
+      16,
+      7
+     ],
+     [
+      17,
+      7
+     ],
+     [
+      18,
+      7
+     ],
+     [
+      1,
+      15
+     ],
+     [
+      2,
+      15
+     ],
+     [
+      4,
+      15
+     ],
+     [
+      5,
+      15
+     ],
+     [
+      6,
+      15
+     ],
+     [
+      7,
+      15
+     ],
+     [
+      38,
+      7
+     ],
+     [
+      48,
+      7
+     ]
+    ],
+    "locked": {
+     "3": "strap",
+     "45": "strap",
+     "46": "strap",
+     "19": "usb",
+     "20": "usb",
+     "43": "serial",
+     "44": "serial",
+     "35": "psram",
+     "36": "psram",
+     "37": "psram"
+    },
+    "labels": {
+     "43": "TX",
+     "44": "RX"
+    },
+    "notes": {
+     "38": "led",
+     "48": "led"
+    }
+   },
+   {
+    "key": "esp32c6",
+    "name": "ESP32-C6 DevKitC-1",
+    "usb": "bottom",
+    "left": [
+     "3V3",
+     "RST",
+     4,
+     5,
+     6,
+     7,
+     0,
+     1,
+     8,
+     10,
+     11,
+     2,
+     3,
+     "5V",
+     "GND",
+     "NC"
+    ],
+    "right": [
+     "GND",
+     16,
+     17,
+     15,
+     23,
+     22,
+     21,
+     20,
+     19,
+     18,
+     9,
+     12,
+     13,
+     "GND",
+     "NC",
+     "NC"
+    ],
+    "fixed": {
+     "sck": 6,
+     "mosi": 7,
+     "miso": 2,
+     "display_cs": 18,
+     "display_dc": 19,
+     "display_rst": 20,
+     "touch_cs": 21,
+     "boot": 9
+    },
+    "builtin": {
+     "rfid_cs": 22,
+     "rfid_rst": 23,
+     "pir": 10,
+     "audio": 11
+    },
+    "pins": [
+     [
+      10,
+      7
+     ],
+     [
+      11,
+      7
+     ],
+     [
+      22,
+      7
+     ],
+     [
+      23,
+      7
+     ],
+     [
+      0,
+      15
+     ],
+     [
+      1,
+      15
+     ],
+     [
+      3,
+      15
+     ],
+     [
+      4,
+      15
+     ],
+     [
+      5,
+      15
+     ]
+    ],
+    "locked": {
+     "8": "strap",
+     "15": "strap",
+     "12": "usb",
+     "13": "usb",
+     "16": "serial",
+     "17": "serial"
+    },
+    "labels": {
+     "16": "TX",
+     "17": "RX"
+    },
+    "notes": {
+     "4": "sdio",
+     "5": "sdio"
+    }
+   }
+  ]
+ }
 }

@@ -79,7 +79,7 @@ inline const char *link_handle(u8 type,u8 *d,size_t n){
       for(size_t i=0;i<n;i+=4){
         int v=int(wire::get32(d+i));
         // PIN-Rahmen werden nicht protokolliert.
-        ESP_LOGI("panel.link","<- %d",(v>=proto::PIN&&v<proto::PIN+(USERS<<11))?proto::PIN:v);
+        ESP_LOGI("panel.link","<- %d",(v>=proto::PIN&&v<proto::PIN+(PIN_SLOTS<<11))?proto::PIN:v);
         ui.answer(v,now);
         if(ui.up_n>24)link_send(now);
       }
@@ -134,7 +134,7 @@ inline void link_setup(esphome::panel_ota::PanelOTA *ota,wire::PanelLink *net){
 #ifdef USE_WIFI
   auto name=esphome::App.get_name();
   ui.use_wifi(std::string(name.c_str(),name.size()).c_str());
-  if(auto *portal=esphome::captive_portal::global_captive_portal)portal->language=[](){return ui.english()?1:ui.guarded?0:-1;};
+  if(auto *portal=esphome::captive_portal::global_captive_portal)portal->language=[](){return ui.english()?1:ui.ap_guard?0:-1;};
 #else
   ui.use_wifi("tuerpanel-test");
 #endif
@@ -155,7 +155,7 @@ inline void link_setup(esphome::panel_ota::PanelOTA *ota,wire::PanelLink *net){
   net->state=link_state;
   net->handle=link_handle;
   ui.unpaired=!net->load();
-  ui.guarded=!ui.unpaired;
+  ui.ap_guard=!ui.unpaired;
   link_ap_apply(true);
 }
 inline bool link_up(){

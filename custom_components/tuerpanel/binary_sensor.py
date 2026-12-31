@@ -3,7 +3,7 @@
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import EntityCategory
 
-from .entity import LiveEntity
+from .entity import LiveEntity, PartEntity, track_parts
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -14,6 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                      StateSensor(t, "grant", None, "mdi:lock-open-variant"),
                      StateSensor(t, "bell", None, "mdi:bell-ring")]
     async_add_entities(entities)
+    track_parts(hass, entry, "binary_sensor", PartInput, async_add_entities)
 
 
 class LinkSensor(LiveEntity, BinarySensorEntity):
@@ -41,3 +42,16 @@ class StateSensor(LiveEntity, BinarySensorEntity):
     @property
     def is_on(self):
         return self.terminal.wifi.state.get(self.key)
+
+
+class PartInput(PartEntity, BinarySensorEntity):
+    def __init__(self, terminal, i, k):
+        super().__init__(terminal, i, k)
+        if self.what == "contact":
+            self._attr_device_class = BinarySensorDeviceClass.OPENING
+        else:
+            self._attr_icon = "mdi:gesture-tap-button"
+
+    @property
+    def is_on(self):
+        return self.value

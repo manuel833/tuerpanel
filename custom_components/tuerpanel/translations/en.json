@@ -146,13 +146,26 @@
             "state": {
               "granted": "Granted",
               "denied": "Denied",
-              "login": "Menu login"
+              "login": "Menu login",
+              "requested": "Approval requested",
+              "failed": "Action failed"
             }
           }
         }
       },
       "doorbell": {
         "name": "Doorbell"
+      },
+      "bell_outcome": {
+        "name": "Doorbell outcome",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "answered": "Answered",
+              "missed": "Missed"
+            }
+          }
+        }
       }
     },
     "sensor": {
@@ -183,6 +196,15 @@
       },
       "channel": {
         "name": "Channel {number}"
+      },
+      "code_enabled": {
+        "name": "Access code {number}"
+      },
+      "prefix_enabled": {
+        "name": "Access prefix {number}"
+      },
+      "twofa_all": {
+        "name": "Key and PIN for everyone"
       }
     },
     "number": {
@@ -209,7 +231,8 @@
         "name": "Home screen layout",
         "state": {
           "classic": "Classic",
-          "round": "Large round bell"
+          "round": "Large round bell",
+          "grid": "Custom grid"
         }
       }
     }
@@ -332,6 +355,30 @@
         "entry_id": {
           "name": "Terminal",
           "description": "Leave empty for all terminals."
+        }
+      }
+    },
+    "set_two_factor": {
+      "name": "Require key and PIN",
+      "description": "Sets whether a user needs both key and PIN for access.",
+      "fields": {
+        "required": {
+          "name": "Require both",
+          "description": "When on, both key and PIN are needed."
+        }
+      }
+    },
+    "set_personal_message": {
+      "name": "Leave a personal message",
+      "description": "Shows a user a message on the display after their next access.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Up to 48 characters. Leave empty to delete the message."
+        },
+        "once": {
+          "name": "Show only once",
+          "description": "Deletes the message after it was shown."
         }
       }
     }

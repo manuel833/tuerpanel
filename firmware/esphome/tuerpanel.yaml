@@ -2,7 +2,7 @@
 # Zigbee-Modell. Für den Tischtest. Nicht direkt an einen Türöffner binden.
 substitutions:
   build_name: tuerpanel
-  version: "0.14.0"
+  version: "0.16.0"
   pin_sck: GPIO4
   pin_miso: GPIO0
   pin_mosi: GPIO5
@@ -39,7 +39,6 @@ esp32:
 logger:
   hardware_uart: USB_SERIAL_JTAG
 
-# Optionale Rückmeldung des Audio-Moduls: uart rx_pin: GPIO23.
 zigbee:
   id: zb_panel
   router: false
@@ -79,4 +78,4 @@ interval:
             }
             if (retry) esphome::zigbee::ZigbeeComponent::esp_zigbee_alarm_bdb_commissioning(EZB_BDB_MODE_NETWORK_STEERING);
           }
-          ESP_LOGI("panel.test", "RFID-SPI=%s | Zigbee=%s", id(reader).bus_ok() ? "OK" : "FEHLER", id(zb_panel).is_joined() ? "Netz gespeichert/verbunden" : "kein Beitritt");
+          ESP_LOGI("panel.test", "RFID-SPI=%s | Zigbee=%s", !panel::ui.has_reader() ? "AUS" : id(reader).bus_ok() ? "OK" : "FEHLER", id(zb_panel).is_joined() ? "Netz gespeichert/verbunden" : "kein Beitritt");

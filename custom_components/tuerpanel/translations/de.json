@@ -146,13 +146,26 @@
             "state": {
               "granted": "Gewährt",
               "denied": "Verweigert",
-              "login": "Anmeldung am Menü"
+              "login": "Anmeldung am Menü",
+              "requested": "Freigabe angefragt",
+              "failed": "Aktion fehlgeschlagen"
             }
           }
         }
       },
       "doorbell": {
         "name": "Klingel"
+      },
+      "bell_outcome": {
+        "name": "Ergebnis des Klingelns",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "answered": "Beantwortet",
+              "missed": "Verpasst"
+            }
+          }
+        }
       }
     },
     "sensor": {
@@ -183,6 +196,15 @@
       },
       "channel": {
         "name": "Kanal {number}"
+      },
+      "code_enabled": {
+        "name": "Freigabe Code {number}"
+      },
+      "prefix_enabled": {
+        "name": "Freigabe Vorwahl {number}"
+      },
+      "twofa_all": {
+        "name": "Schlüssel und PIN für alle"
       }
     },
     "number": {
@@ -209,7 +231,8 @@
         "name": "Ansicht der Startseite",
         "state": {
           "classic": "Klassisch",
-          "round": "Große runde Klingel"
+          "round": "Große runde Klingel",
+          "grid": "Eigenes Raster"
         }
       }
     }
@@ -332,6 +355,30 @@
         "entry_id": {
           "name": "Terminal",
           "description": "Leer lassen für alle Terminals."
+        }
+      }
+    },
+    "set_two_factor": {
+      "name": "Schlüssel und PIN verlangen",
+      "description": "Legt fest, ob ein Benutzer für den Zutritt Schlüssel und PIN zusammen braucht.",
+      "fields": {
+        "required": {
+          "name": "Beide verlangen",
+          "description": "Eingeschaltet sind Schlüssel und PIN nötig."
+        }
+      }
+    },
+    "set_personal_message": {
+      "name": "Persönliche Nachricht hinterlegen",
+      "description": "Zeigt einem Benutzer nach seinem nächsten Zutritt eine Nachricht auf dem Display.",
+      "fields": {
+        "message": {
+          "name": "Nachricht",
+          "description": "Bis zu 48 Zeichen. Leer lassen, um die Nachricht zu löschen."
+        },
+        "once": {
+          "name": "Nur einmal anzeigen",
+          "description": "Löscht die Nachricht, nachdem sie angezeigt wurde."
         }
       }
     }

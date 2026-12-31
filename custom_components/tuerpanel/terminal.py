@@ -12,17 +12,19 @@ from datetime import timedelta
 
 from homeassistant.auth import EVENT_USER_REMOVED, EVENT_USER_UPDATED
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import Context, callback
+from homeassistant.core import Context, HassJob, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_point_in_utc_time, async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 
 from .i18n import HomeAssistantError
 from . import i18n, link, model, releases
+from .hardware_link import Hardware
 from . import protocol as P
 from .registry import DOMAIN, is_wifi, own_ports, resolve_ports
 
@@ -47,7 +49,28 @@ UPDATE_ERRORS = {
     "model": "Diese Firmware passt nicht zu diesem Gerät.",
     "checksum": "Die Firmware ist beschädigt angekommen. Bitte versuche es erneut.",
 }
+CHECK_WAIT = 6  # Sekunden, die vor der Freigabe höchstens auf die Aktionen gewartet wird
 UPDATE_FAILED = "Das Update ist fehlgeschlagen. Das Gerät behält die bisherige Firmware."
+# Zustände, in denen das Gerät keinen Befehl für die Startseite annimmt.
+BUSY_TEXTS = {
+    "learn": "Am Gerät wird gerade ein Schlüssel angelernt.",
+    "pinset": "Am Gerät wird gerade eine PIN eingerichtet.",
+    "enter": "Am Gerät ist gerade die PIN-Eingabe geöffnet.",
+    "menu": "Am Gerät ist gerade das Steuerungsmenü geöffnet.",
+    "ring": "Am Gerät klingelt es gerade.",
+    "check": "Das Gerät prüft gerade einen Zugang.",
+    "notice": "Das Gerät zeigt gerade eine Meldung an.",
+    "ident": "Am Gerät läuft gerade die Prüfung von Schlüsseln.",
+    "calibrate": "Bitte kalibriere zuerst den Touchscreen am Gerät.",
+    "other": "Das Gerät ist gerade beschäftigt.",
+}
+RETRY_TEXT = "Bitte versuche es erneut, wenn das Gerät wieder die Startseite anzeigt."
+NO_ANSWER = "Das Gerät hat den Befehl nicht bestätigt. Bitte versuche es erneut."
+BRIEF = ("check", "notice")  # enden von selbst nach wenigen Sekunden
+READY_WAIT = 25  # Sekunden, die ein Befehl auf das Ende eines kurzen Zustands wartet
+SENSOR_GAP, SENSOR_GAP_WIFI = 60, 2  # Mindestabstand in Sekunden zwischen zwei Werten desselben Sensors
+TILE_WINDOW = 20  # Sekunden, in denen das Gerät nach der Anmeldung die Kachel auslösen darf
+STATE_POLL = 10  # Abstand der Nachfragen, solange das Gerät beschäftigt ist
 
 REASONS = {
     "unassigned": "Dem Platz ist kein Benutzer zugeordnet", "disabled": "Der Benutzer ist gesperrt", "tag_blocked": "Dieser Schlüssel ist gesperrt", "method": "Diese Anmeldeart ist nicht erlaubt",
@@ -55,6 +78,12 @@ REASONS = {
     "time": "Außerhalb des erlaubten Zeitfensters", "day": "An diesem Wochentag nicht erlaubt", "missing": "Benutzer nicht gefunden",
     "inactive": "Das Home-Assistant-Konto ist deaktiviert", "condition": "Die Bedingung ist nicht erfüllt",
     "twofa": "Schlüssel und PIN sind beide nötig",
+    "code_blocked": "Dieser Code ist gesperrt", "code_unknown": "Dieser Code ist keinem Benutzer zugeordnet",
+    "no_prefix": "Diese Auswahl ist nicht freigegeben", "unknown_prefix": "Diese Vorwahl ist nicht eingerichtet",
+    "early": "Der Zugang gilt noch nicht", "prefix_blocked": "Diese Vorwahl ist gesperrt",
+    "failed": "Eine Aktion ist fehlgeschlagen", "refused": "Die Freigabe wurde abgelehnt",
+    "noanswer": "Niemand hat die Freigabe bestätigt", "no_approval": "Die Firmware unterstützt keine Freigabe per Bestätigung",
+    "no_tile": "Dieser Kanal ist für dich nicht freigegeben",
     "unknown_card": "Unbekannter Schlüssel", "wrong_pin": "Falsche PIN", "lockout": "PIN-Eingabe gesperrt",
 }
 
@@ -100,11 +129,16 @@ class Terminal:
         self.echo_misses = 0
         self.tags = {}  # Nummer -> {"owner", "fp", "name", "added", "last"}
         self.pins = 0
+        self.codes = {}  # Weitere Codes auf dem Gerät: Nummer -> {"owner", "fp", "last"}
         self.stock = None
         self.stock_task = None
         self.pending_name = {}  # Platz -> Name für den nächsten angelernten Schlüssel
         self.ident = {"active": False, "tag": None, "owner": 0, "at": ""}
         self.ident_timer = None
+        self.activity = None  # vom Gerät gemeldeter Zustand, None = unbekannt
+        self.activity_changed = asyncio.Event()
+        self.activity_timer = None
+        self.start_lock = asyncio.Lock()
         self.firmware = ""
         self.display = 0
         self.motion = {"on": None, "at": ""}
@@ -129,6 +163,23 @@ class Terminal:
         self.search_task = None
         self.update = {"state": "idle", "progress": 0, "error": "", "target": ""}
         self.update_task = None
+        self.extra = [False] * model.CHANNELS  # Zustand der Kanäle ab dem vierten
+        self.offer_pick = None  # (ursprüngliche Anfrage, Zeitpunkt) während der Auswahl am Gerät
+        self.approval = None  # offene Anfrage, die auf eine Bestätigung wartet
+        self.bell_answer = 0
+        self.bell_since = 0.0
+        self.restore_extra = True
+        self.left_pulses = []
+        self.pulses = {}  # Entität -> Aufgabe, die einen Impuls beendet
+        self.stale_extra = False
+        self.hw = Hardware(self, Interrupted)
+        self.sensor_sent = {}  # Platz -> (Wert, Zeitpunkt)
+        self.sensor_fresh = 0.0
+        self.sensor_task = self.sensor_timer = None
+        self.sensor_again = False
+        self.tile_ask = None  # (Kanal, Kennung der Anfrage, Zeitpunkt)
+        self.tile_grant = None  # (Maske, Benutzer, Zeitpunkt, einmalig) der letzten Anmeldung
+        self.echoes = {}  # Kanal -> Zustand, den die Integration selbst an das Gerät gemeldet hat
 
     def tr(self, text):
         return i18n.translate(text, self.hass.config.language)
@@ -136,6 +187,25 @@ class Terminal:
     @property
     def ext(self):
         return P.has_ext(self.firmware)
+
+    @property
+    def has_plus(self):
+        return P.has_plus(self.firmware)
+
+    @property
+    def has_grid(self):
+        return P.has_grid(self.firmware)
+
+    @property
+    def screen(self):
+        return P.display_of(self.firmware, self.display, self.model)
+
+    def guarded(self):
+        return model.guarded(self.cfg, self.screen) if self.has_grid else set()
+
+    @property
+    def has_codes(self):
+        return P.has_codes(self.firmware)
 
     # ---- Lebenszyklus ----
     async def start(self):
@@ -147,14 +217,19 @@ class Terminal:
                 self.synced = None
         self.tags = {int(k): v for k, v in data.get("tags", {}).items()}
         self.pins = data.get("pins", 0)
+        self.codes = {int(k): v for k, v in data.get("codes", {}).items()}
         self.version = data.get("version", 0)
         self.firmware = data.get("firmware", "")
         self.display = data.get("display", 0)
+        self.hw.load(data.get("hardware"))
         self.muted.update({k: bool(v) for k, v in data.get("muted", {}).items() if k in MUTES})
         self.custom_colors = data.get("custom_colors")
         self.limits = {int(k): v for k, v in data.get("limits", {}).items()}
+        for i, on in enumerate(data.get("extra", [])[:model.CHANNELS]):
+            self.extra[i] = bool(on)
         for slot in list(self.limits):
             self.arm_limit(slot)
+        self.left_pulses = [e for e in data.get("pulses", []) if model.domain(e) in model.TOGGLE]
         if self.version != P.VERSION:
             self.version = 0
         await self.load_accounts()
@@ -165,6 +240,7 @@ class Terminal:
             bus.async_listen(EVENT_USER_UPDATED, self.accounts_changed),
             bus.async_listen(EVENT_USER_REMOVED, self.accounts_changed),
             async_at_started(self.hass, self._started),
+            self.hass.async_add_shutdown_job(HassJob(self.stop_pulses)),
             async_track_time_interval(self.hass, self.watchdog, timedelta(seconds=30)),
         ]
         if self.wifi:
@@ -176,11 +252,16 @@ class Terminal:
     def _started(self, _hass):
         self.refresh()
         self.watch()
+        for entity in self.left_pulses:
+            if entity not in self.pulses:
+                self.pulses[entity] = self.spawn(self.end_pulse(entity, 0, None, {}, tries=30), "Impuls")
+        self.left_pulses = []
 
     def _data(self):
-        return {"log": list(self.log), "version": self.version, "firmware": self.firmware, "display": self.display,
+        return {"log": list(self.log), "version": self.version, "firmware": self.firmware, "display": self.display, "hardware": self.hw.dump(),
                 "tags": {str(k): v for k, v in self.tags.items()}, "pins": self.pins,
-                "muted": self.muted, "custom_colors": self.custom_colors,
+                "codes": {str(k): v for k, v in self.codes.items()},
+                "muted": self.muted, "custom_colors": self.custom_colors, "extra": self.extra, "pulses": [*self.pulses, *self.left_pulses],
                 "limits": {str(k): v for k, v in self.limits.items()},
                 "synced": {str(k): v for k, v in self.synced.items()} if self.synced else None}
 
@@ -188,12 +269,13 @@ class Terminal:
         self.store.async_delay_save(self._data, 2)
 
     async def close(self):
-        for unsub in (*self.unsubs, self.unsub_ports, self.unsub_watch, self.retry, self.ident_timer, *self.limit_timers.values()):
+        for unsub in (*self.unsubs, self.unsub_ports, self.unsub_watch, self.retry, self.ident_timer, self.activity_timer, self.sensor_timer, *self.limit_timers.values()):
             if unsub:
                 unsub()
-        for task in (self.scan_task, self.sync_task, self.stock_task, self.update_task, self.link_task, self.search_task):
+        for task in (self.scan_task, self.sync_task, self.stock_task, self.update_task, self.link_task, self.sensor_task, self.hw.task, self.search_task):
             if task:
                 task.cancel()
+        await self.stop_pulses()
         await self.store.async_save(self._data())
 
     def spawn(self, coro, name):
@@ -255,11 +337,16 @@ class Terminal:
         ids |= {u["ref"] for u in self.cfg["users"] if u["kind"] == "person"}
         if self.cfg["weather"]:
             ids.add(self.cfg["weather"])
+        ids |= {t["entity"] for t in model.grid_sensors(self.cfg)}
         self.unsub_watch = async_track_state_change_event(self.hass, list(ids), self.watched) if ids else None
 
     @callback
     def watched(self, event):
         entity, old, new = event.data["entity_id"], event.data["old_state"], event.data["new_state"]
+        if any(t["entity"] == entity for t in model.grid_sensors(self.cfg)):
+            self.push_sensors()
+            if not any(c["target"] == entity for c in self.cfg["channels"]) and not entity.startswith(("weather.", "person.")):
+                return
         if entity.startswith("weather."):
             if self.connected and not (self.sync_task and not self.sync_task.done()):
                 self.spawn(self.send_info(), "Wetter")
@@ -280,15 +367,50 @@ class Terminal:
             if not target or ch["mode"] != "toggle" or not ch["feedback"] or (only and only != target):
                 continue
             state = self.hass.states.get(target)
-            if not state or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN) or not self.available(key):
+            if not state or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            if i > 3:
+                on = model.is_on(target, state.state)
+                if self.extra[i - 1] != on and self.has_plus:
+                    if self.busy():
+                        self.stale_extra = True
+                    else:
+                        await self.send_extra(i - 1, on)
+                continue
+            if not self.available(key):
                 continue
             want = STATE_ON if model.is_on(target, state.state) else STATE_OFF
             if self.port_state(key) == want:
                 continue
-            if self.wifi:
-                await self.wifi_set(key, want == STATE_ON)
-            else:
-                await self.call("switch", f"turn_{want}", {"entity_id": self.ports[key]})
+            await self.show_state(i - 1, want == STATE_ON)
+
+    async def show_state(self, i, on):
+        """Zeigt einen Zustand auf dem Gerät an, ohne das Gerät dahinter zu schalten."""
+        if i >= 3:
+            await self.send_extra(i, on)
+            return
+        key, want = f"light{i + 1}", STATE_ON if on else STATE_OFF
+        if self.port_state(key) == want:
+            return
+        if i in self.guarded():
+            self.echoes[i] = (on, time.monotonic())
+        if self.wifi:
+            await self.wifi_set(key, on)
+        else:
+            await self.call("switch", f"turn_{want}", {"entity_id": self.ports[key]})
+
+    async def send_extra(self, i, on):
+        try:
+            async with self.write_lock:
+                await self.set_number("reply", P.CHAN_SET + 2 * i + on)
+        except HomeAssistantError:
+            return
+        self.extra[i] = on
+        self.persist()
+        self.notify_listeners()
+
+    def channel_states(self):
+        return [self.port_state(f"light{i + 1}") == STATE_ON if i < 3 else self.extra[i] for i in range(model.CHANNELS)]
 
     def save(self, cfg):
         if model.scheme_of(self.cfg) == model.CUSTOM:
@@ -342,6 +464,37 @@ class Terminal:
             raise HomeAssistantError("Diesem Platz ist kein Benutzer zugeordnet.")
         cfg["users"][slot - 1]["enabled"] = on
         self.save(cfg)
+
+    def edit(self, change):
+        cfg = copy.deepcopy(self.cfg)
+        change(cfg)
+        if cfg != self.cfg:
+            self.save(cfg)
+
+    def set_code_enabled(self, code, on):
+        if not self.cfg["codes"][code - 1]["owner"]:
+            raise HomeAssistantError("Dieser Code ist nicht mehr vorhanden.")
+        self.edit(lambda cfg: cfg["codes"][code - 1].update(enabled=on))
+
+    def set_prefix_enabled(self, digit, on):
+        if not self.cfg["prefixes"][digit]["on"]:
+            raise HomeAssistantError("Diese Vorwahl ist nicht eingerichtet.")
+        self.edit(lambda cfg: cfg["prefixes"][digit].update(enabled=on))
+
+    def set_twofa_all(self, on):
+        self.edit(lambda cfg: cfg["access"].update(twofa_all=on))
+
+    def set_twofa(self, slot, on):
+        if not self.cfg["users"][slot - 1]["kind"]:
+            raise HomeAssistantError("Diesem Platz ist kein Benutzer zugeordnet.")
+        values = {"twofa": True, "rfid": True, "pin": True} if on else {"twofa": False, "twofa_menu": False}
+        self.edit(lambda cfg: cfg["users"][slot - 1].update(values))
+
+    def set_message(self, slot, message, once=True):
+        if not self.cfg["users"][slot - 1]["kind"]:
+            raise HomeAssistantError("Diesem Platz ist kein Benutzer zugeordnet.")
+        message = " ".join(message.split())[:P.MAX_TEXT]
+        self.edit(lambda cfg: cfg["users"][slot - 1].update(message=message, message_once=once))
 
     # ---- Befristete Freigabe ----
     def grant_limited(self, slot, uses=0, duration=None):
@@ -434,12 +587,16 @@ class Terminal:
         state = self.hass.states.get(ch["target"]) if ch["target"] else None
         if state:
             return state.name
+        for k, p in enumerate(self.hw.active["parts"] if self.hw.active else []):
+            if p and p["kind"] in ("relay", "dimmer", "ws2812") and p["role"] == i + 1 and self.hw.names[k]:
+                return self.hw.names[k]
         return f"Channel {i + 1}" if self.cfg["settings"].get("lang") else model.DEFAULT_LABELS[i]
 
     def items(self):
         blocked = [k for k, t in self.tags.items() if t.get("blocked")]
         items = model.device_items(self.cfg, [self.display_name(u) for u in self.cfg["users"]],
-                                   [self.channel_name(i) for i in range(model.CHANNELS)], self.ext, blocked, P.missing(self.firmware))
+                                   [self.channel_name(i) for i in range(model.CHANNELS)], self.ext, blocked, P.missing(self.firmware),
+                                   self.screen, [self.sensor_name(t["entity"]) for t in model.grid_sensors(self.cfg, self.screen)])
         for key, sounds in MUTES.items():
             if self.muted[key]:
                 model.silence(items, sounds)
@@ -480,6 +637,8 @@ class Terminal:
         if state == "offline":
             self.motion = {**self.motion, "on": None}
             self.ident = {**self.ident, "active": False}
+            self.set_activity(None)
+            self.hw.lost()
         self.notify_listeners()
 
     def require_link(self):
@@ -510,6 +669,7 @@ class Terminal:
             return
         if self.connected and self.ext and self.sync["state"] == "done" and not self.busy():
             self.spawn(self.send_info(), "Uhrzeit und Wetter")
+            self.push_sensors()
         if not self.connected or self.checking or not self.beats():
             return
         if time.monotonic() - self.seen_at > SILENCE and not self.busy() and not (self.sync_task and not self.sync_task.done()):
@@ -642,9 +802,11 @@ class Terminal:
             if not self.ringing:
                 raise HomeAssistantError("Es klingelt gerade niemand.")
         base, slot = command - command % 100, command % 100
+        starts = False
         if base in (P.CMD_ENROLL, P.CMD_PIN, P.CMD_DEL_RFID, P.CMD_DEL_PIN) and 1 <= slot <= model.SLOTS:
             self.require_version()
             if base == P.CMD_ENROLL:
+                self.hw.require("reader")
                 self.pending_name.pop(slot, None)
             if base == P.CMD_ENROLL and len(self.tags) >= P.TAGS:
                 raise HomeAssistantError(f"Es sind bereits {P.TAGS} Schlüssel gespeichert. Bitte lösche zuerst einen.")
@@ -652,10 +814,25 @@ class Terminal:
                 if not admin and self.cfg["users"][slot - 1]["enabled"]:
                     raise HomeAssistantError("Bitte sperre diesen Benutzer zuerst.")
                 self.require_calibrated()
+                starts = True
         elif command >= P.CMD_STATUS:
             self.require_version()
+            if P.PLAY_BASE < command < P.PLAY_BASE + 1000 or command >= P.PREVIEW_BASE:
+                self.hw.require("audio")
+        if starts and self.reports:
+            await self.start_on_device(command)
+            return
         async with self.write_lock:
-            await self.set_number("reply", command)
+            # Vorher merken, weil das Klingeln schon während des Sendens enden kann.
+            first = command in ANSWERS and self.bell_token and not self.bell_answer
+            if first:
+                self.bell_answer = command
+            try:
+                await self.set_number("reply", command)
+            except HomeAssistantError:
+                if first:
+                    self.bell_answer = 0
+                raise
 
     # ---- Schlüssel und Bestand ----
     def tag_name(self, tag):
@@ -672,7 +849,67 @@ class Terminal:
         return [{"id": k, **v} for k, v in sorted(self.tags.items())]
 
     def local_stock(self):
-        return P.stock({k: (v["owner"], v["fp"]) for k, v in self.tags.items()}, self.pins)
+        return P.stock({k: (v["owner"], v["fp"]) for k, v in self.tags.items()}, self.pins,
+                       {k: (v["owner"], v["fp"]) for k, v in self.codes.items()})
+
+    # ---- Weitere Codes ----
+    def require_codes(self):
+        self.require_version()
+        if not self.has_codes:
+            raise HomeAssistantError(f"Diese Funktion benötigt die Firmware {P.CODES_SINCE} auf dem Gerät.")
+
+    def require_plus(self):
+        self.require_version()
+        if not self.has_plus:
+            raise HomeAssistantError(f"Diese Funktion benötigt die Firmware {P.PLUS_SINCE} auf dem Gerät.")
+
+    def code_list(self):
+        return [{"id": k, **v} for k, v in sorted(self.codes.items())]
+
+    def code_name(self, code):
+        return self.cfg["codes"][code - 1]["name"] or self.tr(f"Code {code}")
+
+    def store_code(self, code, owner, fp):
+        old = self.codes.get(code)
+        if not owner:
+            if not self.codes.pop(code, None):
+                return
+        elif old and old["owner"] == owner and old["fp"] == fp:
+            return
+        else:
+            self.codes[code] = {"owner": owner, "fp": fp, "last": old["last"] if old and old["owner"] == owner else ""}
+        self.persist()
+        self.notify_listeners()
+
+    def code_owner(self, code):
+        self.require_codes()
+        owner = self.cfg["codes"][code - 1]["owner"]
+        if not owner:
+            raise HomeAssistantError("Dieser Code ist nicht mehr vorhanden.")
+        if code in self.codes and self.codes[code]["owner"] != owner:
+            raise HomeAssistantError("Auf dem Gerät liegt an dieser Stelle ein Code eines anderen Benutzers. Bitte lösche ihn zuerst.")
+        return owner
+
+    async def set_code(self, code, pin):
+        owner = self.code_owner(code)
+        await self.set_pin(P.USERS + code, pin, P.code_command(P.CODE_OWNER, code, owner))
+
+    async def enter_code(self, code):
+        owner = self.code_owner(code)
+        self.require_calibrated()
+        command = P.code_command(P.CODE_LOCAL, code, owner)
+        if self.reports:
+            self.require_version()
+            await self.start_on_device(command)
+            return
+        await self.send_command(command, admin=True)
+
+    async def delete_code(self, code):
+        self.require_codes()
+        try:
+            await self.ask_tag(P.CMD_DEL_CODE, code, "code")
+        except (TimeoutError, Interrupted):
+            raise HomeAssistantError("Das Gerät hat das Löschen nicht bestätigt. Bitte versuche es erneut.") from None
 
     def store_tag(self, tag, owner, fp):
         old = self.tags.get(tag)
@@ -681,10 +918,14 @@ class Terminal:
         elif old and old["owner"] == owner and old["fp"] == fp:
             return
         else:
-            name = old["name"] if old and old["fp"] == fp else self.pending_name.pop(owner, "")
-            self.tags[tag] = {"owner": owner, "fp": fp, "name": name, "added": dt_util.utcnow().isoformat(), "last": ""}
-            if old and old["fp"] == fp and old.get("blocked"):
-                self.tags[tag]["blocked"] = True
+            if old and old["fp"] == fp:
+                self.tags[tag] = {**old, "owner": owner}  # einem anderen Benutzer zugeordnet
+            else:
+                self.tags[tag] = {"owner": owner, "fp": fp, "name": self.pending_name.pop(owner, ""),
+                                  "added": dt_util.utcnow().isoformat(), "last": ""}
+        if old and (not owner or old["fp"] != fp) and self.cfg["keys"][tag - 1]["own"]:
+            # Ein neuer Schlüssel an derselben Stelle erbt keine fremden Rechte.
+            self.edit(lambda cfg: cfg["keys"].__setitem__(tag - 1, model.empty_key()))
         if old and old.get("blocked") and not self.tags.get(tag, {}).get("blocked"):
             self.later(2)
         self.persist()
@@ -711,10 +952,21 @@ class Terminal:
             self.apply()
         self.notify_listeners()
 
-    async def ask_tag(self, command, tag):
+    async def move_tag(self, tag, owner):
+        self.require_plus()
+        if tag not in self.tags:
+            raise HomeAssistantError("Dieser Schlüssel ist nicht mehr vorhanden.")
+        if not self.cfg["users"][owner - 1]["kind"]:
+            raise HomeAssistantError("Diesem Platz ist kein Benutzer zugeordnet.")
+        try:
+            await self.ask_tag(P.code_command(P.MOVE_TAG, tag, owner) - tag, tag)
+        except (TimeoutError, Interrupted):
+            raise HomeAssistantError("Das Gerät hat die Änderung nicht bestätigt. Es muss dafür die Startseite anzeigen.") from None
+
+    async def ask_tag(self, command, tag, kind="tag"):
         for attempt in range(3):
             try:
-                return await self.exchange([command + tag], lambda k, v: k == "tag" and v[0] == tag, 5)
+                return await self.exchange([command + tag], lambda k, v: k == kind and v[0] == tag, 5)
             except TimeoutError:
                 if attempt == 2:
                     raise
@@ -726,9 +978,133 @@ class Terminal:
         except (TimeoutError, Interrupted):
             raise HomeAssistantError("Das Gerät hat das Löschen nicht bestätigt. Bitte versuche es erneut.") from None
 
+    # ---- Bereitschaft des Geräts ----
+    @property
+    def reports(self):
+        return P.has_state(self.firmware)
+
+    def set_activity(self, state):
+        if self.activity_timer:
+            self.activity_timer()
+            self.activity_timer = None
+        if state not in (None, "ready"):
+            # Falls die Meldung über das Ende verloren ging, wird nachgefragt.
+            self.activity_timer = async_call_later(self.hass, STATE_POLL, self.poll_activity)
+        if state == "ident" and not self.ident["active"]:
+            self.set_ident(None, 0, "")
+        elif state not in (None, "ident") and self.ident["active"]:
+            self.ident = {**self.ident, "active": False}
+            self.notify_listeners()
+        if state == "ready" and self.activity == "menu" and self.tile_grant and not self.tile_grant[3]:
+            self.tile_grant = None
+        if state != self.activity:
+            self.activity = state
+            self.activity_changed.set()
+            self.activity_changed = asyncio.Event()
+            self.notify_listeners()
+
+    @callback
+    def poll_activity(self, _now=None):
+        self.activity_timer = None
+        if self.connected and self.reports and not self.updating:
+            self.spawn(self.ask_activity(), "Bereitschaft abfragen")
+        if self.activity not in (None, "ready"):
+            self.activity_timer = async_call_later(self.hass, STATE_POLL, self.poll_activity)
+
+    def refresh_activity(self):
+        if self.connected and self.reports and not self.updating:
+            self.spawn(self.ask_activity(), "Bereitschaft abfragen")
+
+    async def ask_activity(self):
+        if self.busy() or self.write_lock.locked():
+            return
+        try:
+            async with self.write_lock:
+                await self.set_number("reply", P.CMD_STATE)
+        except HomeAssistantError:
+            pass
+
+    def activity_view(self):
+        if not self.connected or not self.reports or self.activity is None:
+            return None
+        return {"state": self.activity, "text": BUSY_TEXTS.get(self.activity, ""), "brief": self.activity in BRIEF and not self.approval}
+
+    def refusal(self, state):
+        text = BUSY_TEXTS.get(state, BUSY_TEXTS["other"])
+        return HomeAssistantError(text if state == "calibrate" else f"{text} {RETRY_TEXT}")
+
+    async def await_ready(self, end):
+        """Wartet, bis ein kurzer Zustand vorbei ist."""
+        while self.activity in BRIEF:
+            left = end - time.monotonic()
+            if left <= 0:
+                raise self.refusal(self.activity)
+            try:
+                async with asyncio.timeout(min(left, 3)):
+                    await self.activity_changed.wait()
+            except TimeoutError:
+                await self.ask_activity()
+        self.require_link()
+
+    async def ensure_reporting(self, force=False):
+        # Nach einem Neustart des Geräts muss die Rückmeldung wieder eingeschaltet sein.
+        if force or self.activity is None:
+            try:
+                await self.exchange([P.CMD_STATE], lambda k, v: k == "state", 5)
+            except TimeoutError:
+                raise HomeAssistantError(NO_ANSWER) from None
+            except Interrupted:
+                raise self.refusal("check") from None
+
+    async def start_on_device(self, command):
+        """Startet einen Vorgang, der die Startseite voraussetzt. Das Gerät entscheidet und antwortet sofort."""
+        if self.start_lock.locked():
+            raise HomeAssistantError("Das Gerät bearbeitet bereits einen Befehl. Bitte warte einen Moment.")
+        async with self.start_lock:
+            end = time.monotonic() + READY_WAIT
+            if self.busy():
+                await self.await_scan()
+            await self.ensure_reporting()
+            while True:
+                await self.await_ready(end)
+                if self.busy():
+                    await self.await_scan()
+                seen = []
+
+                def expect(k, v):
+                    if k in ("taken", "refused") or (k == "event" and v == "ident_on"):
+                        seen.append(k)
+                        return True
+                    return False
+                try:
+                    result = await self.exchange([command], expect, 6)
+                except TimeoutError:
+                    raise HomeAssistantError(NO_ANSWER) from None
+                except Interrupted:
+                    await self.await_scan()
+                    if time.monotonic() > end:
+                        raise self.refusal("check") from None
+                    continue
+                if seen[0] != "refused":
+                    return
+                if result not in BRIEF or time.monotonic() > end:
+                    raise self.refusal(result)
+
+    async def await_scan(self):
+        for _ in range(50):
+            if not self.busy():
+                return
+            await asyncio.sleep(0.1)
+        raise self.refusal("check")
+
     async def identify(self):
         self.require_version()
+        self.hw.require("reader")
         self.require_calibrated()
+        if self.reports:
+            await self.start_on_device(P.CMD_IDENT)
+            self.set_ident(None, 0, "")
+            return
         try:
             await self.exchange([P.CMD_IDENT], lambda k, v: k == "event" and v == "ident_on", 6)
         except (TimeoutError, Interrupted):
@@ -761,6 +1137,14 @@ class Terminal:
                 except TimeoutError:
                     if attempt == 2:
                         raise
+            if self.has_codes:
+                for code in range(1, P.CODES + 1):
+                    if self.stock == self.local_stock():
+                        return
+                    self.set_sync("syncing", code - 1, P.CODES)
+                    await self.ask_tag(P.CMD_GET_CODE, code, "code")
+            else:
+                self.codes = {}
             for tag in range(1, P.TAGS + 1):
                 if self.stock == self.local_stock():
                     return
@@ -794,9 +1178,11 @@ class Terminal:
         if force:
             self.info_sent = {}
         now = time.monotonic()
+        clock = any(t["kind"] == "clock" for t in model.grid_tiles(self.cfg, self.screen)) if self.has_grid and model.grid_on(self.cfg) \
+            else self.cfg["settings"].get("show_clock")
         try:
             for kind, value in (("clock", None), ("weather", self.weather())):
-                if kind == "clock" and not self.cfg["settings"].get("show_clock"):
+                if kind == "clock" and not clock:
                     self.info_sent.pop(kind, None)
                     continue
                 last, at = self.info_sent.get(kind, (-1, 0))
@@ -809,6 +1195,70 @@ class Terminal:
                     await self.set_number("reply", P.clock_frame(dt_util.now()) if kind == "clock" else value)
         except HomeAssistantError:
             self.info_sent = {}
+
+    # ---- Werte für das Raster ----
+    def sensor_name(self, entity):
+        state = self.hass.states.get(entity)
+        return state.name if state else entity.split(".", 1)[-1].replace("_", " ")
+
+    def sensor_value(self, entity):
+        state = self.hass.states.get(entity)
+        if not state:
+            return ""
+        attrs = state.attributes
+        if entity.startswith("climate."):
+            attrs = {**attrs, "temperature_unit": self.hass.config.units.temperature_unit}
+        return model.sensor_value(entity, state.state, attrs, bool(self.cfg["settings"].get("lang")), dt_util.now(), dt_util.as_local)
+
+    def forget_sensors(self):
+        self.sensor_sent, self.sensor_fresh = {}, 0.0
+
+    @callback
+    def push_sensors(self, _now=None):
+        if _now is not None:
+            self.sensor_timer = None
+        if not (self.has_grid and self.connected and not self.updating and model.grid_sensors(self.cfg, self.screen)):
+            return
+        if self.sensor_task and not self.sensor_task.done():
+            self.sensor_again = True
+            return
+        self.sensor_task = self.spawn(self.send_sensors(), "Sensorwerte")
+
+    async def send_sensors(self):
+        if self.sensor_timer:
+            self.sensor_timer()
+            self.sensor_timer = None
+        wait = None
+        try:
+            while True:
+                self.sensor_again, wait = False, None
+                for k, t in enumerate(model.grid_sensors(self.cfg, self.screen)):
+                    value = self.sensor_value(t["entity"])
+                    last, at = self.sensor_sent.get(k, (None, 0.0))
+                    if last == value:
+                        continue
+                    # Über Zigbee kostet jeder Wert mehrere Rahmen. Schalter und Kontakte dürfen schneller kommen.
+                    gap = SENSOR_GAP_WIFI if self.wifi else SENSOR_GAP if model.domain(t["entity"]) in ("sensor", "input_number", "climate", "weather") else 5
+                    left = at + gap - time.monotonic()
+                    if last is not None and left > 0:
+                        wait = left if wait is None else min(wait, left)
+                        continue
+                    self.sensor_sent.pop(k, None)
+                    await self.put(P.GRID_VALUE + k, value)
+                    self.sensor_sent[k] = (value, time.monotonic())
+                    self.sensor_fresh = time.monotonic()
+                if not self.sensor_again:
+                    break
+            if time.monotonic() - self.sensor_fresh > INFO_EVERY and not self.busy():
+                async with self.write_lock:
+                    await self.set_number("reply", P.CMD_FRESH)
+                self.sensor_fresh = time.monotonic()
+        except Interrupted:
+            wait = 3
+        except (TimeoutError, HomeAssistantError):
+            wait = 60
+        if wait is not None and not self.sensor_timer:
+            self.sensor_timer = async_call_later(self.hass, max(wait, 0.5), self.push_sensors)
 
     async def show_message(self, message, title="", seconds=30, style="info", sound=False):
         self.require_ext()
@@ -840,22 +1290,39 @@ class Terminal:
         if self.status and not self.status["calibrated"]:
             raise HomeAssistantError("Bitte kalibriere zuerst den Touchscreen am Gerät.")
 
-    async def set_pin(self, slot, pin):
+    async def set_pin(self, slot, pin, owner=0):
         """Überträgt eine PIN an das Terminal. Die Integration speichert sie nicht."""
         self.require_version()
         self.require_calibrated()
         if len(pin) == 4 and (P.parse_version(self.firmware) or (0,)) < P.parse_version(P.SHORT_PIN_SINCE):
             raise HomeAssistantError(f"Vierstellige PINs benötigen die Firmware {P.SHORT_PIN_SINCE} auf dem Gerät.")
+        if model.setting(self.cfg, "strong_pin") and P.weak_pin(pin):
+            raise HomeAssistantError("Diese PIN ist zu einfach. Bitte wähle eine ohne Folgen und Wiederholungen.")
         item = P.PIN_ITEM + slot
         if self.pin_lock.locked():
             raise HomeAssistantError("Es wird bereits eine PIN übertragen.")
         async with self.pin_lock:
             try:
                 first, second = P.pin_frames(slot, pin)
-                await self.query(first, "echo")
-                result = await self.exchange(
-                    [second],
-                    lambda k, v: (k == "ack" and v[0] == item) or (k == "nack" and v == item), PIN_TIMEOUT)
+                end = time.monotonic() + READY_WAIT
+                while True:
+                    if self.reports:
+                        await self.await_scan()
+                        # Vor dem Ablehnen den Stand beim Gerät bestätigen lassen.
+                        await self.ensure_reporting(self.activity != "ready")
+                        await self.await_ready(end)
+                        if self.activity not in (None, "ready"):
+                            raise self.refusal(self.activity)
+                    if owner:
+                        await self.query(owner, "echo")
+                    await self.query(first, "echo")
+                    result = await self.exchange(
+                        [second],
+                        lambda k, v: (k == "ack" and v[0] == item) or (k == "nack" and v == item) or k == "refused", PIN_TIMEOUT)
+                    if not isinstance(result, str):
+                        break
+                    if result not in BRIEF or time.monotonic() > end:
+                        raise self.refusal(result)
             except (TimeoutError, Interrupted):
                 raise HomeAssistantError("Das Gerät hat die PIN nicht bestätigt. Bitte versuche es erneut.") from None
             finally:
@@ -865,6 +1332,8 @@ class Terminal:
                         await self.set_number("reply", P.CMD_NOP)
                 except HomeAssistantError:
                     pass
+        if result == item and self.reports:
+            raise HomeAssistantError("Die PIN wurde abgelehnt. Entweder ist sie bereits vergeben, oder das Gerät konnte sie nicht speichern.")
         if result == item:
             raise HomeAssistantError(
                 "Die PIN wurde abgelehnt. Entweder ist sie bereits vergeben, oder das Gerät zeigt gerade nicht die Startseite.")
@@ -911,15 +1380,27 @@ class Terminal:
             await self.query(P.CMD_FIRMWARE, "firmware")
             if (P.parse_version(self.firmware) or (0,)) >= P.parse_version(P.DISPLAY_SINCE):
                 await self.query(P.CMD_DISPLAY, "display")
+            if self.reports:
+                await self.query(P.CMD_STATE, "state")
+            else:
+                self.set_activity(None)
             for key in ("ring", "dim"):
                 if self.available(key) and key in self.entry.options:
                     if float(self.port_state(key)) != self.cfg[key]:
                         await self.set_number(key, self.cfg[key])
+            await self.hw.sync()
             await self.sync_config()
             await self.send_info()
             await self.feedback()
+            if self.restore_extra and self.has_plus:
+                # Das Gerät merkt sich die zusätzlichen Kanäle nur bis zum Neustart.
+                for i in range(3, model.CHANNELS):
+                    if self.extra[i]:
+                        await self.send_extra(i, True)
+                self.restore_extra = False
             self.failures = 0
             self.set_sync("done")
+            self.push_sensors()
             if self.stock is not None and self.stock != self.local_stock():
                 self.later(3)
         except Interrupted:
@@ -949,6 +1430,8 @@ class Terminal:
             self.probe = False
             if not self.connected:
                 self.info_sent, self.msg_sent = {}, {}
+                self.forget_sensors()
+                self.restore_extra = True
             self.set_link("online")
             self.persist()
             return True
@@ -973,7 +1456,7 @@ class Terminal:
         self.seq += 1
         problem = "keine Antwort"
         expected = None
-        volatile = item in (P.MSG_TITLE, P.MSG_BODY)
+        volatile = P.volatile(item)
         if self.synced and item != P.RESET_ITEM and not volatile:
             expected = P.config_hash({**self.synced, item: value})
         for attempt in range(4):
@@ -1018,7 +1501,8 @@ class Terminal:
             self.synced = base
         wanted = self.items()
         # Einstellungen zuerst: Sie brauchen nur einen Rahmen.
-        todo = sorted((i for i in wanted if wanted[i] != self.synced[i]), key=lambda i: (not P.is_setting(i), i))
+        # Der Schutz der Kacheln geht voran, damit keine geschützte Kachel auch nur kurz offen ist.
+        todo = sorted((i for i in wanted if wanted[i] != self.synced[i]), key=lambda i: (i != P.GRID_SETTING, not P.is_setting(i), i))
         for n, item in enumerate(todo):
             self.set_sync("syncing", n, len(todo))
             await self.put(item, wanted[item])
@@ -1161,7 +1645,7 @@ class Terminal:
         self.heard()
         if old["bell"] != new["bell"]:
             self.bell_changed(new["bell"], True)
-        for i, ch in enumerate(self.cfg["channels"]):
+        for i, ch in enumerate(self.cfg["channels"][:3]):
             key = f"light{i + 1}"
             if old[key] != new[key]:
                 self.channel_changed(i, ch, new[key])
@@ -1177,14 +1661,21 @@ class Terminal:
                 elif P.parse_uplink(value)[0] != "hello":
                     self.reconnect()
         if request := P.request_number(value):
+            self.tile_grant = None
             if self.busy():
                 self.scan_task.cancel()
             for _, fut in self.waiters:
                 if not fut.done():
                     fut.set_exception(Interrupted())
             self.scan_task = self.spawn(self.reply_to_scan(request), "Zutritt prüfen")
-        elif (up := P.parse_uplink(value)) and (fresh or up[0] != "event"):
+            self.scan_task.add_done_callback(self.scan_done)
+        elif (up := P.parse_uplink(value)) and (fresh or up[0] not in ("event", "channel", "tile", "tile_ask")):
             self.uplink(*up)
+
+    def scan_done(self, _task):
+        if self.stale_extra and not self.busy():
+            self.stale_extra = False
+            self.spawn(self.feedback(), "Rückmeldung")
 
     @callback
     def changed(self, event):
@@ -1211,22 +1702,49 @@ class Terminal:
                     self.later(3)
             self.bell_changed(new.state == STATE_ON, fresh)
         elif fresh and new.state in (STATE_ON, STATE_OFF) and old.state in (STATE_ON, STATE_OFF):
-            for i, ch in enumerate(self.cfg["channels"]):
+            for i, ch in enumerate(self.cfg["channels"][:3]):
                 if entity == self.ports.get(f"light{i + 1}"):
                     self.channel_changed(i, ch, new.state == STATE_ON)
 
     def bell_changed(self, on, fresh):
         self.notify_listeners()
         if not on:
+            if fresh and self.bell_token:
+                self.bell_outcome()
             self.end_bell()
         elif fresh:
             self.bell_token = secrets.token_hex(6)
+            self.bell_answer, self.bell_since = 0, time.monotonic()
             bell = self.cfg["bell"]
             self.record("bell", granted=None)
             self.spawn(self.run_actions(bell["actions"]), "Klingel")
             if bell["players"] and bell["media"]:
                 self.spawn(self.play_media(bell["players"], bell["media"]), "Klingelton")
-            self.spawn(self.push(bell["notify"], self.tr(bell["title"]), self.tr(bell["message"])), "Benachrichtigung")
+            if bell["notify"] and (bell["buttons"] or bell["camera"]):
+                self.spawn(self.ring_phones(bell), "Benachrichtigung")
+            else:
+                self.spawn(self.push(bell["notify"], self.tr(bell["title"]), self.tr(bell["message"])), "Benachrichtigung")
+
+    async def ring_phones(self, bell):
+        try:
+            await self.notify_bell(bell["notify"], camera=bell["camera"], buttons=bell["buttons"])
+        except HomeAssistantError:
+            pass  # Das Klingeln war schon vorbei.
+
+    def bell_outcome(self):
+        waited = round(time.monotonic() - self.bell_since)
+        command, self.bell_answer = self.bell_answer, 0
+        if not command:
+            self.record("bell_missed", waited=waited)
+            return
+        k = command - P.CMD_REPLY
+        if command == P.CMD_COMING:
+            answer, label, negative = "coming", self.tr("Zusage"), False
+        elif command == P.CMD_DECLINE:
+            answer, label, negative = "decline", self.tr("Absage"), True
+        else:
+            answer, label, negative = f"reply{k + 1}", model.text(self.cfg, f"reply{k + 1}"), self.cfg["bell"]["replies"][k]["negative"]
+        self.record("bell_answered", answer=answer, answer_text=label, negative=negative, waited=waited)
 
     def channel_changed(self, i, ch, on):
         self.notify_listeners()
@@ -1235,16 +1753,68 @@ class Terminal:
             return
         d = model.domain(target)
         context = self.context(self.menu_user) if self.cfg["settings"].get("light_login") else None
-        if ch["mode"] == "trigger":
-            service = model.TRIGGER.get(d)
-        else:
+        echo = self.echoes.pop(i, None)
+        if echo and echo[0] == on and time.monotonic() - echo[1] < 15:
+            return
+        if ch["mode"] != "trigger":
             state = self.hass.states.get(target)
             if ch["feedback"] and state and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) \
                     and model.is_on(target, state.state) == on:
                 return
-            service = model.TOGGLE[d][0 if on else 1] if d in model.TOGGLE else None
+        if i in self.guarded():
+            g = self.tile_grant
+            if not g or g[3] or not g[0] >> i & 1 or time.monotonic() - g[2] > model.setting(self.cfg, "menu_s") + 15:
+                _LOGGER.warning("Türpanel: Kanal %s ohne Anmeldung ignoriert", i + 1)
+                if ch["mode"] != "trigger":
+                    self.spawn(self.restore_state(i, not on), "Rückmeldung")
+                return
+            self.tile_grant = (*g[:2], time.monotonic(), False)
+        service, data = model.channel_call(ch, on)
         if service:
-            self.spawn(self.call(d, service, {"entity_id": target}, context), "Kanal schalten")
+            self.spawn(self.switch_channel(d, service, data, context), "Kanal schalten")
+
+    async def restore_state(self, i, on):
+        ch = self.cfg["channels"][i]
+        state = self.hass.states.get(ch["target"])
+        if ch["feedback"] and state and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            on = model.is_on(ch["target"], state.state)
+        try:
+            await self.show_state(i, on)
+        except HomeAssistantError:
+            pass
+
+    def use_tile(self, i, on):
+        """Führt eine geschützte Kachel aus, wenn die Anmeldung dafür gerade erst gelungen ist."""
+        g, self.tile_grant = self.tile_grant, None
+        ch = self.cfg["channels"][i]
+        if not g or not g[0] >> i & 1 or time.monotonic() - g[2] > TILE_WINDOW or not self.has_grid:
+            _LOGGER.warning("Türpanel: Kachel für Kanal %s ohne gültige Anmeldung ignoriert", i + 1)
+            if self.has_grid:
+                self.spawn(self.show_failure(), "Fehler anzeigen")
+            return
+        if not ch["target"] and i < 3 and ch["mode"] != "trigger":
+            # Ein am Board gekoppelter Ausgang folgt dem Zustand des Kanals.
+            self.spawn(self.restore_state(i, on), "Kachel schalten")
+            return
+        if not ch["target"] or ch["target"] in self.own_entities():
+            return
+        state = self.hass.states.get(ch["target"])
+        if ch["mode"] != "trigger" and ch["feedback"] and state and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            on = not model.is_on(ch["target"], state.state)
+        service, data = model.channel_call(ch, on)
+        if service:
+            self.spawn(self.run_tile(i, ch, on, service, data, self.context(g[1])), "Kachel schalten")
+
+    async def run_tile(self, i, ch, on, service, data, context):
+        if error := await self.act(model.domain(ch["target"]), service, data, context):
+            await self.failed(data["entity_id"], error, {}, show=True)
+        elif ch["mode"] != "trigger" and not ch["feedback"]:
+            await self.restore_state(i, on)
+
+    async def switch_channel(self, domain, service, data, context):
+        if error := await self.act(domain, service, data, context):
+            await self.failed(data["entity_id"], error, {}, show=True)
+            await self.feedback(data["entity_id"])
 
     def uplink(self, kind, value):
         handled = False
@@ -1267,6 +1837,10 @@ class Terminal:
                 self.display = value
                 self.persist()
                 self.notify_listeners()
+        elif kind.startswith("hw_"):
+            self.hw.uplink(kind, value)
+        elif kind in ("state", "taken", "refused"):
+            self.set_activity(value)
         elif kind == "event" and value in ("motion_on", "motion_off"):
             self.set_motion(value == "motion_on")
             self.notify_listeners()
@@ -1281,6 +1855,8 @@ class Terminal:
             self.notify_listeners()
         elif kind == "tag":
             self.store_tag(*value)
+        elif kind == "code":
+            self.store_code(*value)
         elif kind == "seen":
             self.set_ident(*value, dt_util.utcnow().isoformat())
         elif kind == "event" and value in ("ident_on", "ident_off"):
@@ -1289,9 +1865,27 @@ class Terminal:
                 self.notify_listeners()
         elif kind == "hello" and not handled:
             self.version = value
+            self.set_activity(None)
+            self.hw.lost()
             self.info_sent, self.msg_sent = {}, {}
+            self.forget_sensors()
+            self.tile_grant = None
+            self.restore_extra = True
             self.persist()
             self.reconnect()
+        elif kind == "channel":
+            i, on = value
+            if i >= 3:
+                self.extra[i] = on
+                self.persist()
+                self.channel_changed(i, self.cfg["channels"][i], on)
+        elif kind == "tile_ask":
+            self.tile_ask = (*value, time.monotonic())
+        elif kind == "tile":
+            self.use_tile(*value)
+        elif kind == "event" and value == "cancelled":
+            if self.approval and not self.approval["future"].done():
+                self.approval["future"].set_result("cancelled")
         elif kind == "event":
             self.record("denied", reason=value, granted=False)
             self.denied(self.tr(REASONS.get(value, value)))
@@ -1413,7 +2007,8 @@ class Terminal:
             device = dr.async_get(self.hass).async_get(self.device.id) or self.device
             known = device.sw_version or ""
             installed = known if P.parse_version(known) else ""
-        view = {"installed": installed, "integration": P.APP_VERSION, "protocol": P.VERSION, "ext": self.ext, "ext_since": P.EXT_SINCE, "missing": P.missing_keys(installed),
+        view = {"installed": installed, "integration": P.APP_VERSION, "protocol": P.VERSION, "ext": self.ext, "ext_since": P.EXT_SINCE,
+                "codes": self.has_codes, "codes_since": P.CODES_SINCE, "plus": self.has_plus, "plus_since": P.PLUS_SINCE, "grid": self.has_grid, "grid_since": P.GRID_SINCE, "missing": P.missing_keys(installed),
                 "wifi": bool(self.wifi), "board": self.board(), "display": P.display_of(installed, self.display, self.model)}
         if self.wifi:
             best, blocked = P.best_offer(self.bundled, self.release, self.model)
@@ -1445,30 +2040,101 @@ class Terminal:
             listener(entry)
         self.notify_listeners()
 
-    async def reply_to_scan(self, request):
-        slot, tag, method, purpose = P.decode_request(request)
-        both = P.two_factor(request)
-        await self.load_accounts()
+    async def reply(self, *values):
+        async with self.write_lock:
+            for n, value in enumerate(values):
+                if n and not self.wifi:
+                    await asyncio.sleep(FRAME_GAP)
+                await self.set_number("reply", value)
+
+    # ---- Bedingungen ----
+    async def met(self, rule):
+        entity = rule["entity"]
+        state = self.hass.states.get(entity)
+        if not state or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return False  # Ohne bekannten Zustand bleibt der Zugang zu, auch bei umgekehrter Bedingung.
+        d = model.domain(entity)
+        on = model.is_on(entity, state.state) if d in ("lock", "person", model.ALARM) else state.state == STATE_ON
+        if on and d == "calendar" and rule["title"]:
+            on = await self.calendar_has(entity, rule["title"], state)
+            if on is None:
+                return False
+        return on != rule["invert"]
+
+    async def calendar_has(self, entity, title, state):
+        """Ob gerade ein Termin mit diesem Titel läuft. None, wenn der Kalender nicht antwortet."""
+        if model.title_matches(title, state.attributes.get("message")):
+            return True
+        # Die Entität zeigt nur einen Termin. Gleichzeitig laufende stehen nur in der Abfrage.
+        now = dt_util.now()
+        try:
+            async with asyncio.timeout(3):
+                found = await self.hass.services.async_call(
+                    "calendar", "get_events", {"entity_id": entity, "start_date_time": now.isoformat(),
+                                               "end_date_time": (now + timedelta(seconds=1)).isoformat()},
+                    blocking=True, return_response=True)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Türpanel: Termine von %s nicht lesbar: %s", entity, err)
+            return None
+        return any(model.title_matches(title, e.get("summary")) for e in (found or {}).get(entity, {}).get("events", []))
+
+    async def allowed_now(self, src):
+        rules = model.conditions(src)
+        if not rules:
+            return True
+        either = src.get("any", False)
+        for rule in rules:
+            if await self.met(rule) == either:
+                return either
+        return not either
+
+    # ---- Zutritt ----
+    async def evaluate(self, origin, pick=None):
+        """Prüft eine Anfrage gegen den aktuellen Stand."""
+        slot, tag, method, purpose = P.decode_request(origin)
+        number, prefix = P.request_extra(origin)
+        both = P.two_factor(origin)
+        code = None
+        if number:
+            code = self.cfg["codes"][number - 1]
+            stored = self.codes.get(number)
+            slot = code["owner"]
+            if not slot or (stored and stored["owner"] != slot):
+                return {"unknown": (number, stored["owner"] if stored else 0, purpose)}
+        elif tag and purpose == "access":
+            code = model.key_code(self.cfg["keys"][tag - 1])
         name, uid, problem = self.identity(self.cfg["users"][slot - 1])
+        now = dt_util.now()
         if self.limit_over(slot):
             self.end_limit(slot)
             user = self.cfg["users"][slot - 1]
             reason = "expired"
         else:
             user = self.cfg["users"][slot - 1]
-            reason = model.check_rules(user, method, purpose, dt_util.now()) or problem
+            reason = model.check_rules(user, method, purpose, now) or problem
         if not reason and both:
-            reason = model.check_rules(user, "rfid", purpose, dt_util.now()) or (None if tag else "twofa")
+            reason = model.check_rules(user, "rfid", purpose, now) or (None if tag else "twofa")
         if not reason and tag and self.tags.get(tag, {}).get("blocked"):
             reason = "tag_blocked"
-        if not reason and user["twofa"] and purpose == "access" and not both:
+        if not reason and model.needs_both(self.cfg, user, purpose) and not both:
             reason = "twofa"
             if self.ext:
                 self.later(2)  # Das Gerät kennt die Vorgabe offenbar noch nicht.
-        if not reason and user["condition"]:
-            state = self.hass.states.get(user["condition"])
-            if not state or state.state != STATE_ON:
-                reason = "condition"
+        duress = bool(code and code["duress"])
+        target, offer = model.DIRECT, []
+        if not reason and purpose == "access" and prefix < 0 and pick is None:
+            offer = model.choices(self.cfg, user, code)
+            if len(offer) == 1:
+                pick, offer = offer[0], []
+            elif offer and not self.has_plus:
+                offer = []  # Ältere Geräte können keine Auswahl zeigen.
+        if not reason:
+            target, reason = model.resolve(self.cfg, user, code, prefix, purpose, now, offer[0] if offer else pick)
+        if not reason and not self.has_plus and target >= 0 and not P.extended(origin):
+            reason = "no_prefix"  # Ältere Geräte würden hier das Freigabesignal geben.
+        chosen = self.cfg["prefixes"][target] if model.DIRECT < target < model.OWN and not offer else None
+        if not reason and not (await self.allowed_now(user) and (not chosen or await self.allowed_now(chosen))):
+            reason = "condition"
         info = {"slot": slot, "name": name or self.tr(f"Platz {slot}"), "method": method, "purpose": purpose}
         if both:
             info["two_factor"] = True
@@ -1476,37 +2142,219 @@ class Terminal:
             info["user_id"] = uid
         if tag:
             info["tag_id"], info["tag"] = tag, self.tag_name(tag)
-            if tag in self.tags and self.tags[tag]["owner"] == slot:
-                self.tags[tag]["last"] = dt_util.utcnow().isoformat()
+        if number:
+            info["code_id"], info["code"] = number, self.code_name(number)
+        if duress:
+            info["duress"] = True
+        shown = prefix if prefix >= 0 else target
+        if model.DIRECT < shown < model.OWN and not offer:
+            info["prefix"] = shown
+            info["access"] = self.cfg["prefixes"][shown]["name"] or self.tr(f"Vorwahl {shown}")
+        return {"slot": slot, "tag": tag, "number": number, "purpose": purpose, "name": name, "uid": uid, "user": user,
+                "code": code, "duress": duress, "target": target, "chosen": chosen, "offer": offer, "pick": pick, "reason": reason, "info": info}
+
+    async def reply_to_scan(self, request):
+        origin, pick = request, None
+        pending, self.offer_pick = self.offer_pick, None
+        asked, self.tile_ask = self.tile_ask, None
+        chan = asked[0] if asked and asked[1] == request % P.ASK_TOKEN and time.monotonic() - asked[2] < 10 else None
+        if P.picked(request):
+            pick, token = P.decode_pick(request)
+            limit = model.setting(self.cfg, "menu_s") + 15
+            if not pending or pending[0] % P.PICK_TOKEN != token or time.monotonic() - pending[1] > limit:
+                try:
+                    await self.reply(P.deny(request))
+                except HomeAssistantError:
+                    pass
+                return
+            origin = pending[0]
+        await self.load_accounts()
+        r = await self.evaluate(origin, pick)
+        if "unknown" in r:
+            await self.deny_code(request, *r["unknown"])
+            return
+        slot, tag, number, info = r["slot"], r["tag"], r["number"], r["info"]
+        if tag in self.tags and self.tags[tag]["owner"] == slot:
+            self.tags[tag]["last"] = dt_util.utcnow().isoformat()
+        if number in self.codes:
+            self.codes[number]["last"] = dt_util.utcnow().isoformat()
+        if r["duress"]:
+            # Der stille Alarm geht auch dann hinaus, wenn der Zutritt verweigert wird.
+            self.spawn(self.push(r["code"]["notify"], self.tr(f"{self.entry.title}: Stiller Alarm"),
+                                 self.tr(f"{info['name']} hat den stillen Alarmcode benutzt.")), "Stiller Alarm")
+            self.spawn(self.run_actions(r["code"]["actions"], None, info), "Stiller Alarm")
+        reason = r["reason"]
+        if chan is not None and r["purpose"] == "menu":
+            info["channel"], info["access"] = chan + 1, self.channel_name(chan)
+            if not reason and chan + 1 not in r["user"]["channels"]:
+                reason = "no_tile"
         try:
-            async with self.write_lock:
-                if reason:
-                    await self.set_number("reply", P.deny(request, reason))
-                elif purpose == "menu":
-                    await self.set_number("reply", P.menu_grant(request, sum(1 << (c - 1) for c in user["channels"])))
-                else:
-                    if user["track"] >= 0:
-                        await self.set_number("reply", P.GRANT_TRACK + user["track"])
-                        if not self.wifi:
-                            await asyncio.sleep(FRAME_GAP)
-                    await self.set_number("reply", request)
+            if not reason and r["offer"]:
+                self.offer_pick = (origin, time.monotonic())
+                await self.reply(P.choose(request, r["offer"]))
+                return
+            if not reason and r["purpose"] == "access" and not r["duress"] and (r["user"]["approve"] or (r["code"] or {}).get("approve")):
+                reason = await self.ask_approval(request, info) if self.has_plus else "no_approval"
+                if reason == "cancelled":
+                    return
+                if not reason:
+                    # In der Zwischenzeit kann sich etwas geändert haben.
+                    r = await self.evaluate(origin, r["pick"])
+                    if "unknown" in r:
+                        await self.deny_code(request, *r["unknown"])
+                        return
+                    reason, info = r["reason"], {**r["info"], "approved": True}
+                    r["info"] = info
+            if not reason and r["purpose"] == "menu":
+                mask = sum(1 << (c - 1) for c in r["user"]["channels"])
+                if chan is not None:
+                    mask &= 1 << chan
+                # Vor der Antwort merken, denn das Gerät kann sofort reagieren.
+                self.tile_grant = (mask, r["uid"], time.monotonic(), chan is not None)
+                await self.reply(P.menu_grant(request, mask if self.has_plus else mask & 7))
+                self.menu_user = r["uid"]
+                self.record("login", granted=True, context=self.context(r["uid"]), **info)
+                return
+            if not reason:
+                reason = await self.grant_access(request, r)
+            if reason:
+                await self.reply(P.deny(request, reason, self.has_plus))
         except HomeAssistantError as error:
             _LOGGER.warning("Türpanel konnte eine Anfrage nicht beantworten: %s", error)
             return
         if reason:
-            self.record("denied", granted=False, reason=reason, **info)
-            self.denied(f"{info['name']}: {self.tr(REASONS[reason])}")
-            return
-        context = self.context(uid)
-        if purpose == "menu":
-            self.menu_user = uid
-            self.record("login", granted=True, context=context, **info)
-            return
+            self.record("denied", granted=False, reason=reason, **r["info"])
+            if reason != "failed":
+                self.denied(f"{info['name']}: {self.tr(REASONS[reason])}")
+
+    async def grant_access(self, request, r):
+        """Führt die Aktionen aus und meldet den Zutritt. Liefert einen Grund, wenn das Öffnen scheitert."""
+        slot, user, code, chosen, target, info, name = (r[k] for k in ("slot", "user", "code", "chosen", "target", "info", "name"))
+        context = self.context(r["uid"])
+        if r["duress"]:
+            code = None  # Nach außen verhält sich der Alarmcode wie die persönliche PIN.
+        # Die Aktionen des Benutzers gehören zum gewöhnlichen Zutritt und könnten sonst die falsche Tür öffnen.
+        if target == model.DIRECT:
+            actions = self.cfg["access"]["actions"] + ([] if code else user["actions"])
+        else:
+            actions = list(chosen["actions"]) if chosen else []
+        notify, message = user["notify"], self.tr(f"{name} hat Zutritt erhalten.")
+        if code:
+            actions = actions + code["actions"]
+            notify = list(dict.fromkeys(notify + code["notify"]))
+        if chosen:
+            message = self.tr(f"{name} hat Zutritt erhalten: {chosen['name']}")
+        elif code:
+            message = self.tr(f"{name} hat Zutritt erhalten: {info.get('code') or info['tag']}")
+
+        run = {"granted": False, "error": None, "ready": asyncio.Event(), "sent": asyncio.Event()}
+        task = None
+        if actions and self.cfg["access"]["check"] and not r["duress"] and not actions[0].get("delay"):
+            if self.has_plus and (info.get("approved") or model.setting(self.cfg, "request_s") < CHECK_WAIT + 3):
+                await self.reply(P.wait_more(request))
+            task = self.spawn(self.run_actions(actions, context, info, run), "Aktionen")
+            task.add_done_callback(lambda _: run["ready"].set())
+            wait = CHECK_WAIT if self.has_plus else max(1, min(CHECK_WAIT, model.setting(self.cfg, "request_s") - 3))
+            try:
+                async with asyncio.timeout(wait):
+                    await run["ready"].wait()
+            except TimeoutError:
+                pass  # Die Aktion dauert länger. Ein späterer Fehler wird nachgemeldet.
+            except asyncio.CancelledError:
+                run["granted"] = True
+                raise
+            if run["error"]:
+                entity, error = run["error"]
+                r["info"] = {**info, "entity": entity, "error": error}
+                await self.failed(entity, error, info, log=False)
+                return "failed"
+        run["granted"] = True
+        if task is None and actions:
+            self.spawn(self.run_actions(actions, context, info, run), "Aktionen")
         # Vor dem Ereignis verbuchen, damit Automationen den neuen Stand sehen.
         self.use_limit(slot)
+        if r["number"] and (uses := self.cfg["codes"][r["number"] - 1]["uses"]):
+            self.edit(lambda cfg: cfg["codes"][r["number"] - 1].update(uses=uses - 1, enabled=uses > 1))
         self.record("granted", granted=True, context=context, **info)
-        self.spawn(self.run_actions(self.cfg["access"]["actions"] + user["actions"], context), "Aktionen")
-        self.spawn(self.push(user["notify"], self.entry.title, self.tr(f"{name} hat Zutritt erhalten.")), "Benachrichtigung")
+        self.spawn(self.push(notify, self.entry.title, message), "Benachrichtigung")
+        track = chosen["track"] if chosen and chosen["track"] >= 0 else user["track"]
+        try:
+            await self.reply(*([P.GRANT_TRACK + track] if track >= 0 else []), P.grant(request, target))
+        finally:
+            run["sent"].set()
+        if user["message"] and self.ext:
+            self.spawn(self.personal(slot, user["message"], self.display_name(user), user["message_once"]), "Persönliche Nachricht")
+        return None
+
+    async def personal(self, slot, message, title, once):
+        while self.busy():
+            await asyncio.sleep(0.2)
+        try:
+            await self.show_message(message, title, 20)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Türpanel: Persönliche Nachricht nicht zugestellt: %s", err)
+            return
+        if once and self.cfg["users"][slot - 1]["message"] == message:
+            self.set_message(slot, "")
+
+    # ---- Freigabe per Bestätigung ----
+    def approval_view(self):
+        a = self.approval
+        return {"name": a["info"]["name"], "access": a["info"].get("access") or a["info"].get("code") or "", "until": a["until"]} if a else None
+
+    def decide(self, yes):
+        if not self.approval or self.approval["future"].done():
+            return False
+        self.approval["future"].set_result(None if yes else "refused")
+        return True
+
+    async def ask_approval(self, request, info):
+        seconds = -(-self.cfg["access"]["approve_s"] // 5) * 5
+        await self.reply(P.hold(request, seconds))
+        token = secrets.token_hex(6)
+        future = self.hass.loop.create_future()
+        self.approval = {"token": token, "future": future, "info": info,
+                         "until": (dt_util.utcnow() + timedelta(seconds=seconds)).isoformat()}
+        self.record("requested", **info)
+        tag = f"{DOMAIN}_ok_{self.entry.entry_id}"
+        what = info.get("access") or info.get("code")
+        text = self.tr(f"{info['name']} bittet um Zutritt: {what}") if what else self.tr(f"{info['name']} bittet um Zutritt.")
+        title = self.tr(f"{self.entry.title}: Freigabe angefragt")
+        data = {"tag": tag, "ttl": 0, "priority": "high", "push": {"interruption-level": "time-sensitive"}, "actions": [
+            {"action": f"TUERPANEL_OK_{token}_yes", "title": self.tr("Freigeben"), "authenticationRequired": True},
+            {"action": f"TUERPANEL_OK_{token}_no", "title": self.tr("Ablehnen")}]}
+        phones, plain = [], []
+        for entity in self.cfg["access"]["approvers"]:
+            if service := self.phone_service(entity):
+                phones.append(service)
+                self.spawn(self.call("notify", service, {"title": title, "message": text, "data": data}), "Benachrichtigung")
+            else:
+                plain.append(entity)
+        self.spawn(self.push(plain, title, text), "Benachrichtigung")
+        try:
+            async with asyncio.timeout(seconds):
+                return await future
+        except TimeoutError:
+            return "noanswer"
+        finally:
+            self.approval = None
+            for service in phones:
+                self.spawn(self.call("notify", service, {"message": "clear_notification", "data": {"tag": tag}}), "Benachrichtigung entfernen")
+            self.notify_listeners()
+
+    async def deny_code(self, request, number, slot, purpose):
+        try:
+            async with self.write_lock:
+                await self.set_number("reply", P.deny(request))
+        except HomeAssistantError as error:
+            _LOGGER.warning("Türpanel konnte eine Anfrage nicht beantworten: %s", error)
+            return
+        info = {"name": self.tr(f"Platz {slot}") if slot else self.tr(f"Code {number}"), "method": "pin",
+                "purpose": purpose, "code_id": number, "code": self.tr(f"Code {number}")}
+        if slot:
+            info["slot"] = slot
+        self.record("denied", granted=False, reason="code_unknown", **info)
+        self.denied(f"{info['name']}: {self.tr(REASONS['code_unknown'])}")
 
     def denied(self, text):
         access = self.cfg["access"]
@@ -1518,15 +2366,112 @@ class Terminal:
             await self.hass.services.async_call(domain, service, data, blocking=True, context=context)
         except Exception as err:  # noqa: BLE001 - eine fehlgeschlagene Aktion stoppt die übrigen nicht
             _LOGGER.warning("Türpanel: %s.%s für %s fehlgeschlagen: %s", domain, service, data.get("entity_id"), err)
+            return await self.error_text(err)
+        return None
+
+    async def error_text(self, err):
+        """Fehlermeldung einer anderen Integration in der eingestellten Sprache."""
+        source, key = getattr(err, "translation_domain", None), getattr(err, "translation_key", None)
+        if source and key:
+            try:
+                found = await async_get_translations(self.hass, self.hass.config.language, "exceptions", {source})
+                if text := found.get(f"component.{source}.exceptions.{key}.message"):
+                    return text.format(**(err.translation_placeholders or {}))
+            except Exception:  # noqa: BLE001
+                pass
+        return str(err) or type(err).__name__
+
+    async def act(self, domain, service, data, context=None):
+        """Wie call, meldet aber auch fehlende und nicht erreichbare Geräte, die Home Assistant stillschweigend übergeht."""
+        state = self.hass.states.get(data["entity_id"])
+        if not state:
+            return self.tr("Das Gerät wurde nicht gefunden.")
+        if state.state == STATE_UNAVAILABLE:
+            return self.tr("Das Gerät ist nicht erreichbar.")
+        return await self.call(domain, service, data, context)
+
+    async def failed(self, entity, error, info, show=False, log=True, after=None):
+        state = self.hass.states.get(entity)
+        label = state.name if state else entity
+        if log:
+            self.record("failed", **{**info, "entity": entity, "error": error, "reason": "failed"})
+        self.spawn(self.push(self.cfg["access"]["denied_notify"], self.tr(f"{self.entry.title}: Aktion fehlgeschlagen"),
+                             f"{label}: {error}"), "Benachrichtigung")
+        if show and self.has_plus and self.connected:
+            self.spawn(self.show_failure(after), "Fehler anzeigen")
+
+    async def show_failure(self, after=None):
+        try:
+            if after:
+                # Das Gerät nimmt den Hinweis erst nach der Freigabe an.
+                async with asyncio.timeout(30):
+                    await after.wait()
+            while self.busy():
+                await asyncio.sleep(0.2)
+            await self.reply(P.CMD_FAILED)
+        except (TimeoutError, HomeAssistantError):
+            pass
 
     async def play_media(self, players, media):
         await self.call("media_player", "play_media",
                         {"entity_id": players, "media_content_id": media, "media_content_type": "music"})
 
-    async def run_actions(self, actions, context=None):
+    async def end_pulse(self, entity, seconds, context, info, tries=3):
+        await asyncio.sleep(seconds)
+        for attempt in range(tries):
+            if attempt:
+                await asyncio.sleep(2)
+            error = await self.act(*model.service_for(entity, "off"), {"entity_id": entity}, context)
+            if not error:
+                break
+        self.pulses.pop(entity, None)
+        self.persist()
+        if error:
+            await self.failed(entity, error, info)
+
+    async def stop_pulses(self):
+        """Beendet laufende Impulse vor dem Herunterfahren. Was nicht gelingt, folgt beim nächsten Start."""
+        running, self.pulses = self.pulses, {}
+        self.left_pulses += list(running)
+        for task in running.values():
+            task.cancel()
+
+        async def stop(entity):
+            try:
+                async with asyncio.timeout(5):
+                    if not await self.act(*model.service_for(entity, "off"), {"entity_id": entity}):
+                        self.left_pulses.remove(entity)
+            except TimeoutError:
+                pass
+        await asyncio.gather(*map(stop, running))
+
+    async def run_actions(self, actions, context=None, info=None, run=None):
+        """run: Ablauf eines Zutritts. Scheitert vor der Freigabe die erste Aktion, bleibt es dabei."""
+        info = info or {}
+        done = False
         for action in actions:
-            if call := model.service_for(action["entity"], action["op"]):
-                await self.call(*call, {"entity_id": action["entity"]}, context)
+            entity = action["entity"]
+            call = model.service_for(entity, action["op"])
+            if not call:
+                continue
+            if action.get("delay"):
+                if run is not None and not run["granted"]:
+                    run["granted"] = True  # Verzögerte Aktionen halten die Freigabe nicht auf.
+                    run["ready"].set()
+                await asyncio.sleep(action["delay"])
+            data = {"entity_id": entity, **({"code": action["code"]} if action.get("code") else {})}
+            if error := await self.act(*call, data, context):
+                if run is not None and not run["granted"] and not done:
+                    run["error"] = (entity, error)
+                    return
+                await self.failed(entity, error, info, show=run is not None, after=run and run["sent"])
+                continue
+            done = True
+            if action["op"] == "pulse":
+                if old := self.pulses.pop(entity, None):
+                    old.cancel()
+                self.pulses[entity] = self.spawn(self.end_pulse(entity, action.get("seconds", 3), context, info), "Impuls")
+                self.persist()
 
     async def push(self, targets, title, message):
         if targets:
@@ -1550,7 +2495,7 @@ class Terminal:
         return {P.CMD_REPLY + k: model.text(self.cfg, f"reply{k + 1}")
                 for k, r in enumerate(self.cfg["bell"]["replies"]) if r["on"]}
 
-    async def notify_bell(self, targets, title="", message="", camera="", accept="", decline="", custom=True):
+    async def notify_bell(self, targets, title="", message="", camera="", accept="", decline="", custom=True, buttons=True):
         if not self.ringing or not self.bell_token:
             raise HomeAssistantError("Es klingelt gerade niemand.")
         bell = self.cfg["bell"]
@@ -1561,6 +2506,8 @@ class Terminal:
             {"action": f"TUERPANEL_{self.bell_token}_{P.CMD_DECLINE}", "title": decline}]}
         if custom:
             data["actions"] += [{"action": f"TUERPANEL_{self.bell_token}_{c}", "title": label} for c, label in self.replies().items()]
+        if not buttons:
+            del data["actions"]
         if camera:
             data["image"] = f"/api/camera_proxy/{camera}"
         plain = []
@@ -1574,6 +2521,9 @@ class Terminal:
 
     async def bell_action(self, event):
         action = str(event.data.get("action", ""))
+        if self.approval and action.startswith(f"TUERPANEL_OK_{self.approval['token']}_"):
+            self.decide(action.endswith("_yes"))
+            return
         if not self.bell_token or not action.startswith(f"TUERPANEL_{self.bell_token}_"):
             return
         command = P.integer(action.rsplit("_", 1)[1])
@@ -1584,7 +2534,7 @@ class Terminal:
                 _LOGGER.warning("Türpanel: Antwort vom Handy nicht zugestellt: %s", err)
 
     def end_bell(self):
-        self.bell_token = ""
+        self.bell_token, self.bell_answer = "", 0
         for service in self.bell_targets:
             self.spawn(self.call("notify", service, {"message": "clear_notification",
                                                      "data": {"tag": f"{DOMAIN}_{self.entry.entry_id}"}}), "Benachrichtigung entfernen")

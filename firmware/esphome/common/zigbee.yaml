@@ -22,6 +22,6 @@ number:
       - lambda: |-
           int v = (int)x;
           // PIN-Rahmen werden nicht protokolliert.
-          ESP_LOGI("panel.link", "<- %d", (v >= panel::proto::PIN && v < panel::proto::PIN + (panel::USERS << 11)) ? panel::proto::PIN : v);
+          ESP_LOGI("panel.link", "<- %d", (v >= panel::proto::PIN && v < panel::proto::PIN + (panel::PIN_SLOTS << 11)) ? panel::proto::PIN : v);
           panel::ui.answer(v, millis());
 

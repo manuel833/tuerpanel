@@ -1,6 +1,7 @@
 #pragma once
 #include "panel_paint.h"
 #include "panel_kdf.h"
+#include "panel_hw.h"
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -27,8 +28,11 @@ struct Record {
   u8 salt[16]{}, verifier[USERS][32]{};
   u32 pins=0; u8 failed=0, used=0;
 };
+// Weitere Codes ab 0.14.0. Sie teilen sich das Salz mit den persönlichen PINs.
+struct Code { u8 verifier[32]{}; u8 owner=0; };
+struct Codes { u8 salt[16]{}; Code c[CODES]; };
 struct Points { int p[4][2]{}; };
-enum class View { HOME, ENTER, PINSET, PINREPEAT, LEARN, LIGHT, NOTICE, WAIT, CAL, GOOD, FATAL, IDENT, BOOT, UPDATE, PAIR };
+enum class View { HOME, ENTER, PINSET, PINREPEAT, LEARN, LIGHT, NOTICE, WAIT, CAL, GOOD, FATAL, IDENT, BOOT, UPDATE, PAIR, CHOOSE };
 enum class Event { NONE, GRANT, BELL, CH1, CH2, CH3, ALL_OFF };
 // Runden für neue PINs. PINs aus 0.4.0 behalten 20000 Runden.
 constexpr u32 KDF_COST=3000, KDF_LEGACY=20000;
@@ -82,7 +86,10 @@ constexpr int ENROLL=100, PIN_LOCAL=200, DEL_TAGS=300, DEL_PIN=400, DEL_TAG=500,
 constexpr int STOCK=8500000, PINS=8800000, TAGINFO=9000000, SEEN=9800000, PIN_OK=9900000, FIRMWARE=10000000, ALIVE=12500000, DISPLAY=12600000, IDENT_S=60;
 // Ablehnung mit Grund: Basis + (Anfrage - 1000000).
 constexpr int DENY_WHY[4]={7200000,7600000,8500000,9400000};
-enum { EV_UNKNOWN=1, EV_BADPIN=2, EV_LOCKOUT=3, EV_IDENT=4, EV_IDENT_END=5, EV_STILL=6, EV_MOTION=7 };
+// Tätigkeit ab 0.14.1, jeweils + Zustand: STATE meldet Wechsel, TAKEN und REFUSED beantworten einen Befehl.
+constexpr int STATE=12610000, REFUSED=12610100, TAKEN=12610200;
+enum { ST_READY, ST_LEARN, ST_PINSET, ST_ENTER, ST_MENU, ST_RING, ST_CHECK, ST_NOTICE, ST_IDENT, ST_CAL, ST_OTHER };
+enum { EV_UNKNOWN=1, EV_BADPIN=2, EV_LOCKOUT=3, EV_IDENT=4, EV_IDENT_END=5, EV_STILL=6, EV_MOTION=7, EV_CANCEL=8 };
 }
 inline u32 fnv(u32 h,u8 b){return (h^b)*16777619u;}
 inline u32 fnv_text(u32 h,int id,const u8 *s,int n){h=fnv(h,id);h=fnv(h,n);for(int i=0;i<n;++i)h=fnv(h,s[i]);return h;}
@@ -94,51 +101,107 @@ namespace ext {
 constexpr int BASE=13300000, END=BASE+(1<<21), UP=14100000, TWOFA=1400000;
 constexpr int MSG_TITLE=14, MSG_BODY=15;
 }
+// Weitere Codes und Vorwahlen ab 0.14.0.
+namespace more {
+constexpr int DEL_CODE=800, GET_CODE=900, CODE_LOCAL=10000, CODE_OWNER=11000, CODEINFO=12700000;
+constexpr int REQ=300000, NONCE=60, BOTH=400000, BOTH_NONCE=15, REPLY=600000, TOKEN=10000;
+constexpr int MENU=6, GRANT=14, OPS=GRANT+PREFIXES+1;
+}
+// Ab 0.15.0: weitere Einträge, Auswahl, Freigabe am Handy und zusätzliche Kanäle.
+namespace plus {
+constexpr int UP=12000000, MOVE_TAG=12000, CHAN_SET=3000, CHAN_UP=12900000;
+constexpr int GRANT=8, HOLD=32, WAIT=64, MENU=128;
+constexpr int CHOOSE=850000, BITS=12, PICK=210000, PICK_TOKEN=5000;
+constexpr u32 WAIT_MS=15000, GRACE_MS=8000;
+constexpr int ALL=(1<<CHANNELS)-1;
+}
+// Ab 0.16.0: eigenes Raster auf der Startseite.
+namespace grid {
+constexpr int DOWN=15400000, UP=12300000, SPAN=48, SETTING=16, VALUE=40, END=160;
+constexpr int ASK=12620000, ASK_TOKEN=64, ACT=12630000, FRESH=91;
+constexpr int CHAN=8, SENSOR=20, LEFT=10, TOP=8, GAP=6, CELL=107;
+constexpr u32 STALE_MS=3600000u;
+enum { PIN=1, MENU, BELL, TITLE, CLOCK, WEATHER };
+constexpr int code(int what,int x,int y,int w,int h,bool accent=false){return what|(y*2+x)<<5|(w-1)<<9|(h-1)<<10|int(accent)<<11;}
+}
+// Gleiche Ziffern, Folgen und wiederholte Muster.
+inline bool weak_pin(const u8 *p){
+  int n=p[4]?6:4,step=p[1]-p[0];bool even=step>=-1&&step<=1;
+  for(int i=2;i<n;++i)if(p[i]-p[i-1]!=step)even=false;
+  if(even)return true;
+  for(int k=2;k<=3;++k)if(n%k==0&&!memcmp(p,p+k,n-k))return true;
+  return false;
+}
 
 // Gespeicherte Form bis 0.8.2.
 struct BaseConfig { u32 magic=0; u16 set[SETTING_SLOTS]{}; u8 text[TEXT_SLOTS][MAX_TEXT+1]{}; };
 // Gespeicherte Form der Ergänzungen ab 0.9.0.
 struct ExtConfig { u32 magic=0; u16 known=0; u16 set[EXT_SETTINGS]{}; u8 text[EXT_TEXTS][MAX_TEXT+1]{}; };
 
+// Texte ab 0.14.0.
+struct Ext3Config { u32 magic=0; u8 text[EXT3_SLOTS][MAX_TEXT+1]{}; };
+// Texte und Einstellungen ab 0.15.0.
+struct NewConfig { u32 magic=0; u16 known=0; u16 set[NEW_SETTING_SLOTS]{}; u8 text[NEW_TEXT_SLOTS][MAX_TEXT+1]{}; };
+
+// Raster ab 0.16.0.
+struct GridConfig { u32 magic=0; u16 known=0; u16 set[GRID_SETTING_SLOTS]{}; u8 text[GRID_TEXT_SLOTS][MAX_TEXT+1]{}; };
+
 // Von Home Assistant übertragene Konfiguration. Leerer Text = Vorgabe.
 struct Config {
   u16 set[SETTING_COUNT]{};
   u8 text[TEXT_COUNT][MAX_TEXT+1]{};
-  static constexpr u32 MAGIC=0x54503402, MAGIC2=0x54503403;
+  static constexpr u32 MAGIC=0x54503402, MAGIC2=0x54503403, MAGIC3=0x54503404, MAGIC4=0x54503405, MAGIC5=0x54503406;
   void defaults(){
     memset(this,0,sizeof(Config));
     for(int i=0;i<SETTING_COUNT;++i)set[i]=SETTING_DEFS[i].def;
   }
-  static int wire(int id){return id<128?id:id-128;}
+  // Die Kennungen 14 und 15 gehören den Nachrichten.
+  static int wire(int id){int k=id-128;return id<128?id:id>=GRID_FIRST?(600+id-GRID_FIRST)&255:id>=NEW_FIRST?id-NEW_FIRST:k<ext::MSG_TITLE?k:k+2;}
+  static int num_wire(int id){return id<BASE_SETTINGS?128+id:id<NEW_SETTINGS?32+id-BASE_SETTINGS:id<GRID_SETTINGS?32+id-NEW_SETTINGS:(616+id-GRID_SETTINGS)&255;}
   u32 hash()const{
     u32 h=FNV0;
     for(int i=0;i<TEXT_COUNT;++i)h=fnv_text(h,wire(i),text[i],code_len(text[i]));
-    for(int i=0;i<SETTING_COUNT;++i)h=fnv_num(h,i<BASE_SETTINGS?128+i:32+i-BASE_SETTINGS,set[i]);
+    for(int i=0;i<SETTING_COUNT;++i)h=fnv_num(h,num_wire(i),set[i]);
     return h&0xFFFFF;
   }
   bool load(){
     defaults();
-    static BaseConfig b;static ExtConfig e;
+    static BaseConfig b;static ExtConfig e;static Ext3Config f;static NewConfig g;static GridConfig r;
     if(!storage("cfg",b,false)||b.magic!=MAGIC)return false;
     // Einstellungen, die eine ältere Firmware noch nicht kannte, erhalten ihre Vorgabe.
     int known=b.set[SETTING_SLOTS-1]?(int)b.set[SETTING_SLOTS-1]:(int)S_VOL_RING;
     for(int i=0;i<known&&i<BASE_SETTINGS;++i)set[i]=b.set[i];
     memcpy(text,b.text,sizeof(b.text));
     if(storage("cfg2",e,false)&&e.magic==MAGIC2){
-      for(int i=0;i<e.known&&BASE_SETTINGS+i<SETTING_COUNT;++i)set[BASE_SETTINGS+i]=e.set[i];
-      memcpy(text+BASE_TEXTS,e.text,(TEXT_COUNT-BASE_TEXTS)*(MAX_TEXT+1));
+      for(int i=0;i<e.known&&BASE_SETTINGS+i<NEW_SETTINGS;++i)set[BASE_SETTINGS+i]=e.set[i];
+      memcpy(text+BASE_TEXTS,e.text,EXT3_FIRST*(MAX_TEXT+1));
+      if(storage("cfg3",f,false)&&f.magic==MAGIC3)memcpy(text+BASE_TEXTS+EXT3_FIRST,f.text,(NEW_FIRST-BASE_TEXTS-EXT3_FIRST)*(MAX_TEXT+1));
+      if(storage("cfg4",g,false)&&g.magic==MAGIC4){
+        for(int i=0;i<g.known&&NEW_SETTINGS+i<GRID_SETTINGS;++i)set[NEW_SETTINGS+i]=g.set[i];
+        memcpy(text+NEW_FIRST,g.text,(GRID_FIRST-NEW_FIRST)*(MAX_TEXT+1));
+        if(storage("cfg5",r,false)&&r.magic==MAGIC5){
+          for(int i=0;i<r.known&&GRID_SETTINGS+i<SETTING_COUNT;++i)set[GRID_SETTINGS+i]=r.set[i];
+          memcpy(text+GRID_FIRST,r.text,(TEXT_COUNT-GRID_FIRST)*(MAX_TEXT+1));
+        }
+      }
     }
     return true;
   }
   void store()const{
-    static BaseConfig b;static ExtConfig e;
-    memset((void*)&b,0,sizeof(b));memset((void*)&e,0,sizeof(e));
+    static BaseConfig b;static ExtConfig e;static Ext3Config f;static NewConfig g;static GridConfig r;
+    memset((void*)&g,0,sizeof(g));memset((void*)&r,0,sizeof(r));
+    memset((void*)&b,0,sizeof(b));memset((void*)&e,0,sizeof(e));memset((void*)&f,0,sizeof(f));
     b.magic=MAGIC;memcpy(b.set,set,BASE_SETTINGS*2);b.set[SETTING_SLOTS-1]=BASE_SETTINGS;
     memcpy(b.text,text,sizeof(b.text));
-    e.magic=MAGIC2;e.known=SETTING_COUNT-BASE_SETTINGS;memcpy(e.set,set+BASE_SETTINGS,(SETTING_COUNT-BASE_SETTINGS)*2);
-    memcpy(e.text,text+BASE_TEXTS,(TEXT_COUNT-BASE_TEXTS)*(MAX_TEXT+1));
+    e.magic=MAGIC2;e.known=NEW_SETTINGS-BASE_SETTINGS;memcpy(e.set,set+BASE_SETTINGS,(NEW_SETTINGS-BASE_SETTINGS)*2);
+    memcpy(e.text,text+BASE_TEXTS,EXT3_FIRST*(MAX_TEXT+1));
+    f.magic=MAGIC3;memcpy(f.text,text+BASE_TEXTS+EXT3_FIRST,(NEW_FIRST-BASE_TEXTS-EXT3_FIRST)*(MAX_TEXT+1));
+    g.magic=MAGIC4;g.known=GRID_SETTINGS-NEW_SETTINGS;memcpy(g.set,set+NEW_SETTINGS,(GRID_SETTINGS-NEW_SETTINGS)*2);
+    memcpy(g.text,text+NEW_FIRST,(GRID_FIRST-NEW_FIRST)*(MAX_TEXT+1));
+    r.magic=MAGIC5;r.known=SETTING_COUNT-GRID_SETTINGS;memcpy(r.set,set+GRID_SETTINGS,(SETTING_COUNT-GRID_SETTINGS)*2);
+    memcpy(r.text,text+GRID_FIRST,(TEXT_COUNT-GRID_FIRST)*(MAX_TEXT+1));
     // Konfiguration ist wiederherstellbar, ein Schreibfehler sperrt das Terminal nicht.
-    storage("cfg",b,true);storage("cfg2",e,true);
+    storage("cfg",b,true);storage("cfg2",e,true);storage("cfg3",f,true);storage("cfg4",g,true);storage("cfg5",r,true);
   }
 };
 // Stufe der steigenden Sperrdauer, gilt über einen Neustart hinaus.
@@ -154,8 +217,8 @@ constexpr u32 RESCUE_MS=600000;
 struct Audio {
   struct Cmd { u8 cmd; u16 arg; u16 wait; };
   Cmd q[8]; int n=0; u32 at=0; u16 gap=1500; bool looping=false;
-  int eq=0; bool repeat=false;
-  void push(u8 c,u16 a,u16 w=100){if(n<8)q[n++]={c,a,w};}
+  int eq=0; bool repeat=false, off=false;
+  void push(u8 c,u16 a,u16 w=100){if(n<8&&!off)q[n++]={c,a,w};}
   void stop(){n=0;looping=false;if(repeat)push(0x19,1);push(0x16,0);}
   void play(int track,int volume,int preset,bool loop,bool bell=false){
     if(!track)return;
@@ -190,7 +253,7 @@ struct Panel {
   Audio audio;
   int pin_slot=0, pin_half=-1, pin_first=0;
   bool remote_pin=false, menu_login=false;
-  int session=0;u8 allowed=7;
+  int session=0,allowed=plus::ALL,page=0,choices=0;u32 origin=0,hold_ms=0;bool alone=false;
   int triggered=-1;u32 triggered_at=0;
   u32 request=0,last_activity=0;
   u32 ring_ms=20000, active_ring_ms=20000, dim_ms=30000;
@@ -198,13 +261,14 @@ struct Panel {
   int enroll_slot=0, greet_slot=0, grant_track=-1, seen_slot=0, seen_tag=0;u32 seen_at=0;
   u8 status=0;
   Painter paint;
-  Record data;Points cal,trial;
+  Record data;Codes codes;Points cal,trial;
+  int code_owner=0,next_owner=0,req_prefix=-1,granted=-1;
   Job job;
   View view=View::HOME,back=View::HOME,target=View::HOME;
   int notice=T_NOTSET;int notice_n=0;
   u32 since=0,anim_at=0,anim_last=0;int anim_frame=-1,shown_left=-1;bool anim_wait=false;u32 duration=0,blocked_at=0,now=0;
   bool ready=false,blocked=false,cal_ok=false,anim_done=true;
-  int point=0,digits=0;u8 lights=0,entered[6]{},pending[6]{};
+  int point=0,digits=0;int lights=0;u8 entered[7]{},pending[6]{};
   Event output=Event::NONE;
 
   int opt(int id)const{return cfg.set[id];}
@@ -222,6 +286,7 @@ struct Panel {
     lang=cfg.set[S_LANG];
     for(int i=0;i<TEXT_COUNT;++i)encode_utf8(lang?TEXT_DEFAULTS_EN[i]:TEXT_DEFAULTS[i],defaults_cache[i]);
     if(wifi)encode_utf8(WIFI_BOOT[lang?1:0],defaults_cache[T_BOOT_D]);
+    if(!has_reader())for(const AltText &a:NOREADER_TEXTS)encode_utf8(a.text[lang?1:0],defaults_cache[a.id]);
   }
 
   const u8 *fixed(const char *s,u8 *buf){encode_utf8(s,buf);return buf;}
@@ -243,7 +308,7 @@ struct Panel {
   // ---- Schutz des Einrichtungs-WLANs ----
   // Vor der Kopplung steht das Passwort auf dem Display. Danach gilt nur das eigene Passwort,
   // das nie angezeigt wird. Fehlt es, bleibt das Einrichtungs-WLAN aus.
-  OwnPass own;bool guarded=false,rescue=false;u32 rescue_at=0;char rescue_pass[12]{};
+  OwnPass own;bool ap_guard=false,rescue=false;u32 rescue_at=0;char rescue_pass[12]{};
   static bool valid_pass(const u8 *p,size_t n){
     if(n<8||n>63||p[0]==' '||p[n-1]==' ')return false;
     for(size_t i=0;i<n;++i)if(p[i]<32||p[i]>126)return false;
@@ -259,13 +324,13 @@ struct Panel {
     return ok;
   }
   // Passwort, mit dem das Einrichtungs-WLAN öffnet. nullptr: Es bleibt aus.
-  const char *ap_pass()const{return !guarded?net_pass:rescue?rescue_pass:has_own()?own.pass:nullptr;}
-  bool pass_hidden()const{return guarded&&!rescue;}
-  const char *shown_pass()const{return rescue?rescue_pass:guarded?"":net_pass;}
+  const char *ap_pass()const{return !ap_guard?net_pass:rescue?rescue_pass:has_own()?own.pass:nullptr;}
+  bool pass_hidden()const{return ap_guard&&!rescue;}
+  const char *shown_pass()const{return rescue?rescue_pass:ap_guard?"":net_pass;}
   void net_redraw(){if(view==View::BOOT&&!linked){anim_done=false;anim_frame=-1;render();}}
   void set_guarded(bool on){
-    if(guarded==on)return;
-    guarded=on;end_rescue();
+    if(ap_guard==on)return;
+    ap_guard=on;end_rescue();
     if(!on){
       // Nach dem Entkoppeln gelten weder das eigene noch das früher angezeigte Passwort.
       own=OwnPass{};storage("ownpass",own,true);
@@ -275,7 +340,7 @@ struct Panel {
   }
   // Die Taste am Gerät gibt für einige Minuten ein einmaliges Passwort frei.
   bool start_rescue(u32 t){
-    if(!wifi||!guarded||net_up||!ready||remote_pin||view==View::WAIT||view==View::FATAL||view==View::UPDATE)return false;
+    if(!wifi||!ap_guard||net_up||!ready||remote_pin||view==View::WAIT||view==View::FATAL||view==View::UPDATE)return false;
     if(view==View::CAL){if(!valid(cal))return false;cal_ok=true;point=0;}
     if(!cal_ok)return false;
     new_pass(rescue_pass);rescue=true;rescue_at=t;
@@ -362,20 +427,55 @@ struct Panel {
     return cfg.text[USER_TEXT[slot-1]][0]?cfg.text[USER_TEXT[slot-1]]:fmt(T_SLOT,slot,out);
   }
   const u8 *chan_name(int i,u8 *out)const{
-    if(cfg.text[T_CHAN1+i][0])return cfg.text[T_CHAN1+i];
+    if(cfg.text[CHAN_TEXT[i]][0])return cfg.text[CHAN_TEXT[i]];
     char b[12];strcpy(b,L("Kanal 1","Channel 1"));b[strlen(b)-1]='1'+i;encode_utf8(b,out);return out;
   }
-  u8 visible()const{return (opt(S_SHOW1)?1:0)|(opt(S_SHOW2)?2:0)|(opt(S_SHOW3)?4:0);}
-  u8 shown()const{return visible()&(session?allowed:7);}
-  bool is_trigger(int i)const{return opt(S_TRIGGER1+3*i);}
-  u8 switchable()const{u8 m=shown();for(int i=0;i<3;++i)if(is_trigger(i))m&=~(1<<i);return m;}
+  const u8 *prefix_name(int d,u8 *out)const{
+    if(cfg.text[T_PREFIX0+d][0])return cfg.text[T_PREFIX0+d];
+    char b[12];strcpy(b,L("Vorwahl 0","Prefix 0"));b[strlen(b)-1]='0'+d;encode_utf8(b,out);return out;
+  }
+  // Vorwahlen gelten nur beim Zutritt.
+  bool prefixing()const{return view==View::ENTER&&!menu_login&&opt(S_PREFIX0);}
+  int visible()const{int m=0;for(int i=0;i<CHANNELS;++i)if(opt(CHAN_SET[i]+2))m|=1<<i;return m;}
+  int shown()const{return visible()&(session?allowed:plus::ALL);}
+  bool is_trigger(int i)const{return opt(CHAN_SET[i]+1);}
+  int switchable()const{int m=shown()&~opt(S_KEEP0)&~(session?0:guarded());for(int i=0;i<CHANNELS;++i)if(is_trigger(i))m&=~(1<<i);return m;}
+  static int count(int m){int n=0;for(;m;m>>=1)n+=m&1;return n;}
+  // Nummer des n-ten gesetzten Bits oder -1.
+  static int nth(int m,int n){for(int i=0;i<16;++i)if((m>>i&1)&&!n--)return i;return -1;}
+  int per_page()const{return view==View::CHOOSE&&count(choices)<=4?4:3;}
+  int pages()const{int n=count(view==View::CHOOSE?choices:shown());return n?(n+per_page()-1)/per_page():1;}
+  void next_page(){page=(page+1)%pages();render();}
+  // Die ersten drei Kanäle laufen über eigene Schalter, die übrigen über das Zahlenprotokoll.
+  void set_extra(int i,bool on){
+    if(bool(lights>>i&1)==on)return;
+    lights^=1<<i;send_up(plus::CHAN_UP+i*2+on);
+    redraw_chan(i);
+  }
+  // ---- Geschützte Kanäle und Sensorwerte ----
+  int asking=-1;u32 asked=0;  // Kanal, für den gerade eine Anmeldung läuft
+  u8 values[SENSORS][MAX_TEXT+1]{};u32 values_at=0;bool valued=false;
+  bool gridded()const{return opt(S_LAYOUT)==2;}
+  int guarded()const{return gridded()?opt(S_GUARD0):0;}
+  void redraw_chan(int i){
+    if(view==View::LIGHT)render();
+    else if(view==View::HOME&&gridded())redraw_tile(grid::CHAN+i);
+  }
+  void set_value(int k,const u8 *v){
+    values_at=now;valued=true;
+    if(!memcmp(values[k],v,MAX_TEXT+1))return;
+    memcpy(values[k],v,MAX_TEXT+1);
+    if(view==View::HOME&&gridded())redraw_tile(grid::SENSOR+k);
+  }
+  bool needs_both(int slot)const{return bit(menu_login?(int)S_TWOFA_MENU0:(int)S_TWOFA0,slot-1);}
 
   void set_ring_seconds(unsigned seconds){ring_ms=seconds*1000u;}
   void set_dim_seconds(unsigned seconds){dim_ms=seconds*1000u;}
   bool ringing()const{return view==View::NOTICE&&notice==T_RING;}
-  bool checking()const{return view==View::NOTICE&&notice==T_CHECKING;}
+  bool checking()const{return view==View::NOTICE&&(notice==T_CHECKING||notice==T_APPROVE);}
+  bool approving()const{return view==View::NOTICE&&notice==T_APPROVE;}
   u32 menu_ms()const{return opt(S_MENU_S)*1000u;}
-  u32 request_ms()const{return opt(S_REQUEST_S)*1000u;}
+  u32 request_ms()const{return hold_ms?hold_ms:opt(S_REQUEST_S)*1000u;}
   void wake(u32 t){last_activity=t;if(dim){dim=false;render();}}
   // Antworten und Zeitablauf nach dem Klingeln schließen sich von selbst.
   bool after_ring()const{return notice==T_COMING||notice==T_DECLINE||notice==T_MISSED||notice==T_REPLY1||notice==T_REPLY2||notice==T_REPLY3;}
@@ -393,7 +493,7 @@ struct Panel {
   void sense(bool raw,u32 t){
     if(raw!=pir_raw){pir_raw=raw;pir_at=t;}
     bool on=motion;
-    if(!opt(S_MOTION_ON))on=false;
+    if(!opt(S_MOTION_ON)||!has_pir())on=false;
     else if(raw&&(motion||t-pir_at>=opt(S_MOTION_DELAY)*1000u)){on=true;motion_at=t;}
     else if(motion&&t-motion_at>=opt(S_MOTION_HOLD)*1000u)on=false;
     if(on&&raw&&opt(S_MOTION_WAKE))wake(t);
@@ -455,8 +555,12 @@ struct Panel {
     u32 h=FNV0;
     for(int i=0;i<TAGS;++i){u32 v=tag_info(i);if(v){h=fnv(h,i);h=fnv(h,v>>8);h=fnv(h,v&255);}}
     for(int i=0;i<4;++i)h=fnv(h,(data.pins>>(8*i))&255);
+    for(int i=0;i<CODES;++i){u32 v=code_info(i);if(v){h=fnv(h,i);h=fnv(h,v>>8);h=fnv(h,v&255);}}
     return h&0x3FFFF;
   }
+  u32 code_info(int i)const{const Code &c=codes.c[i];return c.owner?c.owner*256u+c.verifier[0]:0;}
+  void report_code(int i){send_up(more::CODEINFO+i*8192u+code_info(i));}
+  bool any_pin()const{if(data.pins)return true;for(const Code &c:codes.c)if(c.owner)return true;return false;}
   void report_tag(int i){send_up(proto::TAGINFO+i*8192u+tag_info(i));}
   // Lebenszeichen für Home Assistant, wenn länger nichts gesendet wurde.
   u32 alive_ms=0;int alive_n=0;
@@ -467,15 +571,25 @@ struct Panel {
   // Nächster Wert für den Sensor "Kartenanfrage" oder -1. Anfragen haben Vorrang.
   int next_uplink(u32 t){
     if(!checking())request=0;
+    // Wechsel erst melden, wenn die Warteschlange leer ist. So geht nur der aktuelle Stand hinaus.
+    if(watch&&(status&2)&&!up_n&&!request&&activity()!=told){told=activity();send_up(proto::STATE+told);}
+    if(hw_watch&&(status&2)&&!up_n&&!request)hw_report(t);
     if(wifi){
       // Über WLAN kommt jeder Wert sofort und einzeln an. Ohne Verbindung wartet er.
       if(!(status&2))return -1;
+      if(request&&asked){u32 v=asked;asked=0;published_at=t;return v;}
       if(request&&request!=published){published=request;published_at=t;return request;}
       if(!up_n)return -1;
       u32 v=pop_up();published_at=t;if(!request)published=v;return v;
     }
-    if(request){if(request==published)return -1;published=request;published_at=t;return request;}
-    if(published>=1000000&&published<2000000){published=0;published_at=t;return 0;}
+    if(request){
+      if(request==published)return -1;
+      // Die Ankündigung einer Kachel braucht Abstand zur folgenden Anfrage.
+      if(asked){if(t-published_at<300)return -1;published=asked;asked=0;published_at=t;return published;}
+      if(published>=(u32)grid::ASK&&published<(u32)grid::ASK+CHANNELS*grid::ASK_TOKEN&&t-published_at<300)return -1;
+      published=request;published_at=t;return request;
+    }
+    if(published>=plus::PICK&&published<2000000){published=0;published_at=t;return 0;}
     if(!up_n||t-published_at<300)return -1;
     // Gleiche Werte hintereinander würden in Home Assistant nicht ankommen.
     u32 v=uplink[0]==published?0:pop_up();
@@ -504,11 +618,22 @@ struct Panel {
       case 2:if((p>>14)<BASE_SETTINGS)set_number(p>>14,p&0x3FFF);return;
       case 3:{
         if((p>>12)<BASE_TEXTS)end_text(p>>12,p&0xFFF);
+        else if((p>>12)>=grid::END){int id=grid_text((p>>12)-grid::END);if(id>=0)end_text(id,p&0xFFF);}
+        else if((p>>12)-BASE_TEXTS<GRID_FIRST-NEW_FIRST)end_text(NEW_FIRST+(p>>12)-BASE_TEXTS,p&0xFFF);
         return;}
     }
   }
   // Texte ab MSG sind flüchtig und gehören zur nächsten Nachricht.
-  static int wire_of(int id){return id<BASE_TEXTS?id:id>=MSG?ext::MSG_TITLE+id-MSG:id-BASE_TEXTS;}
+  static constexpr int VALUE=210;  // flüchtige Sensorwerte
+  static bool grid_item(int id){return (id>=GRID_FIRST&&id<MSG)||id>=VALUE;}
+  static int grid_k(int id){return id>=VALUE?grid::VALUE+id-VALUE:id-GRID_FIRST;}
+  static int grid_text(int k){return k<TEXT_COUNT-GRID_FIRST?GRID_FIRST+k:k>=grid::VALUE&&k<grid::VALUE+SENSORS?VALUE+k-grid::VALUE:-1;}
+  void grid_frame(int p){
+    int k=p>>12;
+    if(k>=grid::SETTING&&k<grid::VALUE){if(k-grid::SETTING<SETTING_COUNT-GRID_SETTINGS)set_number(GRID_SETTINGS+k-grid::SETTING,p&0xFFF);return;}
+    int id=grid_text(k);if(id>=0)begin_text(id,p);else stage_id=-1;
+  }
+  static int wire_of(int id){return id>=VALUE?(600+grid::VALUE+id-VALUE)&255:id<BASE_TEXTS?id:id>=MSG?ext::MSG_TITLE+id-MSG:Config::wire(id);}
   void begin_text(int id,int p){
     int len=(p>>6)&63,seq=(p>>1)&31;
     // Dieselbe Übertragung noch einmal: bereits empfangene Teile bleiben erhalten.
@@ -518,36 +643,45 @@ struct Panel {
     if((p&1)&&stage_id>=0)send_up(proto::ECHO+100+seq);
   }
   void end_text(int id,int crc){
-    int w=wire_of(id);bool x=id>=BASE_TEXTS;
+    int w=wire_of(id);bool x=id>=BASE_TEXTS;int up=id>=NEW_FIRST&&id<MSG?plus::UP:ext::UP,k=w,span=64;
+    if(grid_item(id)){up=grid::UP;k=grid_k(id);span=grid::SPAN;}
     int pairs=(stage_len+1)/2;
     bool full=stage_id==id&&stage_mask==((1u<<pairs)-1),ok=full;
     if(ok){stage[stage_len]=0;ok=code_len(stage)==stage_len&&int(fnv_text(FNV0,w,stage,stage_len)&0xFFF)==crc;}
     if(!ok){
       if(full)stage_id=-1;
-      send_up(x?ext::UP+(64<<12)+w:proto::NACK+id);return;
+      send_up(x?up+(span<<12)+k:proto::NACK+id);return;
     }
     stage_id=-1;
-    if(id>=MSG)memcpy(msg_stage[id-MSG],stage,MAX_TEXT+1);
+    if(id>=VALUE)set_value(id-VALUE,stage);
+    else if(id>=MSG)memcpy(msg_stage[id-MSG],stage,MAX_TEXT+1);
     else if(memcmp(cfg.text[id],stage,MAX_TEXT+1)){memcpy(cfg.text[id],stage,MAX_TEXT+1);touch_cfg();}
-    send_up(x?ext::UP+(w<<12)+crc:proto::ACK+(id<<12)+crc);
+    send_up(x?up+(k<<12)+crc:proto::ACK+(id<<12)+crc);
   }
   void set_number(int id,u16 val){
     if(id>=SETTING_COUNT)return;
-    bool x=id>=BASE_SETTINGS;int w=x?32+id-BASE_SETTINGS:128+id;
-    if(val<SETTING_DEFS[id].lo||val>SETTING_DEFS[id].hi){send_up(x?ext::UP+(64<<12)+w:proto::NACK+w);return;}
+    bool x=id>=BASE_SETTINGS;int w=Config::num_wire(id),up=id>=NEW_SETTINGS?plus::UP:ext::UP,k=w,span=64;
+    if(id>=GRID_SETTINGS){up=grid::UP;k=grid::SETTING+id-GRID_SETTINGS;span=grid::SPAN;}
+    if(val<SETTING_DEFS[id].lo||val>SETTING_DEFS[id].hi){send_up(x?up+(span<<12)+k:proto::NACK+w);return;}
     if(cfg.set[id]!=val){cfg.set[id]=val;touch_cfg();}
-    send_up((x?ext::UP:proto::ACK)+(w<<12)+(fnv_num(FNV0,w,val)&0xFFF));
+    send_up((x?up:proto::ACK)+(k<<12)+(fnv_num(FNV0,w,val)&0xFFF));
   }
-  static int ext_text(int k){return k>=ext::MSG_TITLE&&k<=ext::MSG_BODY?MSG+k-ext::MSG_TITLE:k<TEXT_COUNT-BASE_TEXTS?BASE_TEXTS+k:-1;}
+  static int ext_text(int k){return k>=ext::MSG_TITLE&&k<=ext::MSG_BODY?MSG+k-ext::MSG_TITLE:(k>ext::MSG_BODY?k-2:k)<NEW_FIRST-BASE_TEXTS?BASE_TEXTS+(k>ext::MSG_BODY?k-2:k):-1;}
   void ext_frame(int v){
     int p=v&0x3FFFF,id;
     switch(v>>18){
       case 0:id=ext_text(p>>12);if(id>=0)begin_text(id,p);else stage_id=-1;return;
-      case 2:if((p>>12)<SETTING_COUNT-BASE_SETTINGS)set_number(BASE_SETTINGS+(p>>12),p&0xFFF);return;
+      case 1:
+        id=p>>12;
+        if(id>=32){if(NEW_SETTINGS+id-32<GRID_SETTINGS)set_number(NEW_SETTINGS+id-32,p&0xFFF);}
+        else if(id<GRID_FIRST-NEW_FIRST)begin_text(NEW_FIRST+id,p);else stage_id=-1;
+        return;
+      case 7:if(checking()&&request&&now-since<request_ms()&&(p&255)==int(request%256))new_answer(p>>8);return;
+      case 2:if((p>>12)<NEW_SETTINGS-BASE_SETTINGS)set_number(BASE_SETTINGS+(p>>12),p&0xFFF);return;
       case 3:id=ext_text(p>>12);if(id>=0)end_text(id,p&0xFFF);return;
       case 4:if(p<86400)set_clock(p);return;
-      case 5:if((p>>9)<=9)set_weather(p>>9,(p&511)-100);return;
-      case 6:show_message((p&0xFFF)*1000u,(p>>12)&3,(p>>14)&1);return;
+      case 5:if(p>=hw::HALF){hw_frame(p-hw::HALF);return;}if((p>>9)<=9)set_weather(p>>9,(p&511)-100);return;
+      case 6:if(p>=hw::COLOR){int v=p-hw::COLOR;hw_color(layout.strip(v>>16),v&0xFFFF);return;}show_message((p&0xFFF)*1000u,(p>>12)&3,(p>>14)&1);return;
     }
   }
 
@@ -558,15 +692,16 @@ struct Panel {
   void set_weather(int w,int t){
     weather_at=now;
     if(w==weather&&(t==temp||!w))return;
-    weather=w;temp=t;if(view==View::HOME)render();
+    weather=w;temp=t;if(view==View::HOME){if(gridded())redraw_tile(grid::WEATHER);else render();}
   }
-  bool clock_on()const{return has_clock&&opt(S_SHOW_CLOCK);}
+  bool clock_on()const{return has_clock&&(gridded()?find_tile(grid::CLOCK)>=0:opt(S_SHOW_CLOCK));}
   void info_tick(){
     if(has_clock&&now-clock_at>=3600000u){clock_s=clock_now();clock_at+=((now-clock_at)/1000)*1000;}
     // Ohne Nachschub veraltet das Wetter.
     if(weather&&now-weather_at>=3*3600000u)set_weather(0,0);
+    if(valued&&now-values_at>=grid::STALE_MS){valued=false;memset(values,0,sizeof(values));if(view==View::HOME&&gridded())render();}
     if(view==View::HOME&&clock_on()&&int(clock_now()/60)!=shown_min&&!paint.busy()&&!(dim&&opt(S_DIM_LEVEL)==3)){
-      if(opt(S_SHOW_SKY))render();else if(opt(S_LAYOUT))redraw(0,pick(96,94),0,240);else redraw(pick(120,116),pick(156,152),0,240);
+      if(gridded())redraw_tile(grid::CLOCK);else if(opt(S_SHOW_SKY))render();else if(opt(S_LAYOUT))redraw(0,pick(96,94),0,240);else redraw(pick(120,116),pick(156,152),0,240);
     }
   }
 
@@ -588,18 +723,20 @@ struct Panel {
   void pin_frame(int v){
     int slot=(v>>11)+1,half=(v>>10)&1,val=v&1023;
     // Werte ab 1000 in der ersten Hälfte kennzeichnen eine vierstellige PIN.
-    if(slot>USERS||(half&&val>999)||(!half&&val>=1020))return;
+    if(slot>PIN_SLOTS||(half&&val>999)||(!half&&val>=1020))return;
     if(!half){pin_half=slot;pin_first=val;send_up(proto::ECHO+200+slot);return;}
-    if(view==View::BOOT)end_boot();
-    bool ok=pin_half==slot&&idle();
+    if(view==View::BOOT||(watch&&view==View::NOTICE&&notice==MSG))end_boot();
+    bool ok=pin_half==slot&&idle()&&(slot<=USERS||next_owner>>8==slot);
+    int owner=next_owner&255;next_owner=0;
     pin_half=-1;
-    if(!ok){send_up(proto::NACK+proto::PIN_ITEM+slot);return;}
+    if(!ok){if(!idle())answer_state(false);send_up(proto::NACK+proto::PIN_ITEM+slot);return;}
     bool brief=pin_first>=1000;
     if(brief&&val>=500){pin_first=0;send_up(proto::NACK+proto::PIN_ITEM+slot);return;}
     int full=brief?(pin_first-1000)*500+val:pin_first*1000+val;pin_first=0;
     clear_mem(job.pin,6);
     for(int i=brief?3:5;i>=0;--i){job.pin[i]='0'+full%10;full/=10;}
-    pin_slot=slot;remote_pin=true;target=View::PINREPEAT;
+    if(opt(S_STRONG_PIN)&&weak_pin(job.pin)){clear_mem(job.pin,6);send_up(proto::NACK+proto::PIN_ITEM+slot);return;}
+    pin_slot=slot;code_owner=owner;remote_pin=true;target=View::PINREPEAT;
     begin_job();
   }
   // kind: 0 RFID, 1 PIN, +2 für die Anmeldung am Lichtmenü. tag: Nummer des Schlüssels oder 0.
@@ -607,9 +744,65 @@ struct Panel {
   int req_off()const{return (int)request-((int)request>=ext::TWOFA?ext::TWOFA:1000000);}
   void start_request(int slot,int kind,int tag=0,bool both=false){
     if(menu_login)kind+=2;
-    greet_slot=slot;grant_track=-1;req_kind=kind;
+    greet_slot=slot;grant_track=-1;req_kind=kind;hold_ms=0;alone=!both&&needs_both(slot);
     request=(both?ext::TWOFA:1000000)+(((kind*USERS+slot-1)*(TAGS+1)+tag)*90+random32()%90);
+    announce();note(T_CHECKING,View::HOME,request_ms()+1000);
+  }
+  // cred: 0..USERS-1 persönliche PIN, danach weitere Codes. prefix: -1 ohne Vorwahl.
+  void start_more(int slot,int cred,int prefix,int tag=0){
+    greet_slot=slot;grant_track=-1;granted=-1;req_kind=menu_login?3:1;hold_ms=0;alone=!tag&&needs_both(slot);
+    if(tag)request=more::BOTH+(((slot-1)*TAGS+tag-1)*PREFIXES+prefix)*more::BOTH_NONCE+random32()%more::BOTH_NONCE;
+    else request=more::REQ+((((menu_login?1:0)*PIN_SLOTS+cred)*(PREFIXES+1))+prefix+1)*more::NONCE+random32()%more::NONCE;
+    announce();note(T_CHECKING,View::HOME,request_ms()+1000);
+  }
+  void more_answer(int value){
+    static const TextId why[]={T_NOACCESS,T_OUTTIME,T_EXPIRED,T_DISABLED,T_CONDITION,T_NOPREFIX};
+    if(value>=2000&&value<3000){grant_track=value-2000;return;}
+    int kind=req_kind,op=-1;
+    if(value==(int)request){if(kind<2){request=0;calm();grant();}return;}
+    if(value>=more::REPLY&&value<more::REPLY+more::OPS*more::TOKEN&&(value-more::REPLY)%more::TOKEN==(int)request%more::TOKEN)op=(value-more::REPLY)/more::TOKEN;
+    if(op<0)return;
+    if(op<more::MENU){request=0;note(why[op]);}
+    else if(op<more::GRANT){if(kind>=2)open_menu(op-more::MENU);}
+    else if(kind<2){request=0;calm();grant(op-more::GRANT);}
+  }
+  // Teilt Home Assistant vorab mit, für welche Kachel die Anmeldung gilt.
+  void announce(){asked=menu_login&&asking>=0?grid::ASK+asking*grid::ASK_TOKEN+request%grid::ASK_TOKEN:0;}
+  void open_menu(int mask){
+    request=0;if(req_kind==3)calm();
+    if(asking>=0){
+      int i=asking;asking=-1;
+      if(!(mask>>i&1)){note(T_NOACCESS);return;}
+      cue(S_TRACK_OK);change(View::HOME);
+      // Home Assistant führt den Befehl nur einmal und nur nach dieser Anmeldung aus.
+      send_up(grid::ACT+i*2+!(lights>>i&1));
+      if(is_trigger(i)){if(i<3)hw_trigger(i);triggered=i;triggered_at=now;render();}
+      return;
+    }
+    session=greet_slot;allowed=mask;cue(S_TRACK_OK);change(View::LIGHT);
+  }
+  void new_answer(int op){
+    static const TextId why[]={T_FAILED,T_REFUSED,T_NOANSWER,T_EARLY,T_NOPREFIX};
+    if(op<5){request=0;note(why[op]);}
+    else if(op>=plus::GRANT&&op<=plus::GRANT+PREFIXES){if(req_kind<2){request=0;if(req_kind==1)calm();grant(op-plus::GRANT);}}
+    else if(op>plus::HOLD&&op<plus::WAIT){
+      // Etwas länger warten, damit die Antwort von Home Assistant noch ankommt.
+      hold_ms=(op-plus::HOLD)*5000u+plus::GRACE_MS;note(T_APPROVE,View::HOME,hold_ms+1000);
+    }
+    else if(op==plus::WAIT){hold_ms=plus::WAIT_MS;note(T_CHECKING,View::HOME,hold_ms+1000);}
+    else if(op>=plus::MENU&&op<=plus::MENU+plus::ALL&&req_kind>=2)open_menu(op-plus::MENU);
+  }
+  void offer(int mask){
+    if(req_kind==1)calm();
+    origin=request;request=0;choices=mask;change(View::CHOOSE);
+  }
+  void choose(int bitno){
+    request=plus::PICK+bitno*plus::PICK_TOKEN+origin%plus::PICK_TOKEN;
+    grant_track=-1;hold_ms=0;alone=false;
     note(T_CHECKING,View::HOME,request_ms()+1000);
+  }
+  const u8 *choice_name(int bitno,u8 *out)const{
+    return !bitno?txt(T_CHOOSE_MAIN):bitno>PREFIXES?txt(T_CHOOSE_OWN):prefix_name(bitno-1,out);
   }
   TextId deny_why(int value)const{
     static const TextId why[]={T_OUTTIME,T_EXPIRED,T_DISABLED,T_CONDITION};
@@ -628,14 +821,35 @@ struct Panel {
   void calm(){calm_at=now;if(guard.level){guard.level=0;keep();}}
   bool idle()const{return view==View::HOME&&cal_ok&&!remote_pin;}
 
+  // ---- Bereitschaft für Befehle, die die Startseite voraussetzen ----
+  // Gemeldet wird erst, nachdem Home Assistant danach gefragt hat.
+  bool watch=false;int told=-1;
+  int activity()const{
+    if(!ready||view==View::FATAL||view==View::UPDATE||view==View::PAIR)return proto::ST_OTHER;
+    if(!cal_ok||view==View::CAL)return proto::ST_CAL;
+    if(remote_pin||view==View::WAIT||view==View::CHOOSE||checking())return proto::ST_CHECK;
+    switch(view){
+      case View::HOME:case View::BOOT:return proto::ST_READY;
+      case View::LEARN:return proto::ST_LEARN;
+      case View::PINSET:case View::PINREPEAT:return proto::ST_PINSET;
+      case View::ENTER:return proto::ST_ENTER;
+      case View::LIGHT:return proto::ST_MENU;
+      case View::IDENT:return proto::ST_IDENT;
+      case View::NOTICE:return notice==MSG?proto::ST_READY:ringing()?proto::ST_RING:back==View::PINSET?proto::ST_PINSET:proto::ST_NOTICE;
+      default:return proto::ST_NOTICE;
+    }
+  }
+  void answer_state(bool ok){if(!watch)return;told=activity();send_up((ok?proto::TAKEN:proto::REFUSED)+told);}
+
   void answer(int value,u32 t){
     now=t;
     if(!ready||view==View::FATAL||view==View::UPDATE)return;
     if(value>0){heard=true;if(status&2)mark_paired(2);}
     if(value>=proto::FRAME&&value<proto::FRAME_END){frame(value-proto::FRAME);return;}
     if(value>=ext::BASE&&value<ext::END){ext_frame(value-ext::BASE);return;}
+    if(value>=grid::DOWN&&value<grid::DOWN+(grid::SPAN<<12)){grid_frame(value-grid::DOWN);return;}
     if(value>=proto::COLOR&&value<proto::COLOR+(1<<19)){int v=value-proto::COLOR;set_number(S_COL_BG+(v>>16),v&0xFFFF);return;}
-    if(value>=proto::PIN&&value<proto::PIN+(USERS<<11)){pin_frame(value-proto::PIN);return;}
+    if(value>=proto::PIN&&value<proto::PIN+(PIN_SLOTS<<11)){pin_frame(value-proto::PIN);return;}
     if(ringing()&&t-since<active_ring_ms&&(value==1||value==2)){
       note(value==1?T_COMING:T_DECLINE);cue(value==1?S_TRACK_COMING:S_TRACK_DECLINE);return;
     }
@@ -643,7 +857,50 @@ struct Panel {
       note(T_REPLY1+2*(value-3));cue(opt(S_REPLY1_NEG+value-3)?S_TRACK_DECLINE:S_TRACK_COMING);return;
     }
     // Befehle, die die Startseite voraussetzen, beenden die Startanimation.
-    if((view==View::BOOT||(view==View::NOTICE&&notice==MSG))&&((value>100&&value<300)||value==83))end_boot();
+    if((view==View::BOOT||(view==View::NOTICE&&notice==MSG))&&((value>100&&value<300)||value==83||(value>=more::CODE_LOCAL&&value<more::CODE_OWNER)))end_boot();
+    if(value>=more::CODE_LOCAL&&value<more::CODE_OWNER+1000){
+      bool local=value<more::CODE_OWNER;int v=value-(local?more::CODE_LOCAL:more::CODE_OWNER),k=v/32,owner=v%32;
+      if(k>=CODES||owner<1||owner>USERS)return;
+      if(!local){next_owner=(USERS+k+1)<<8|owner;send_up(proto::ECHO+200+USERS+k+1);}
+      else if(idle()){pin_slot=USERS+k+1;code_owner=owner;wake(t);change(View::PINSET);answer_state(true);}
+      else answer_state(false);
+      return;
+    }
+    if(value>more::DEL_CODE&&value<=more::GET_CODE+CODES){
+      int base=value/100*100,k=value%100;
+      if(k<1||k>CODES)return;
+      if(base==more::DEL_CODE){
+        if(remote_pin||view==View::WAIT)return;
+        Codes next=codes;next.c[k-1]=Code{};
+        if(!save_codes(next))return;
+        if(view==View::HOME)render();
+      }
+      report_code(k-1);
+      if(base==more::DEL_CODE)report_status();
+      return;
+    }
+    if(value>=plus::MOVE_TAG&&value<plus::MOVE_TAG+TAGS*32){
+      int k=(value-plus::MOVE_TAG)/32,owner=(value-plus::MOVE_TAG)%32;
+      if(owner<1||owner>USERS||remote_pin||view==View::WAIT||checking()||view==View::CHOOSE)return;
+      if(data.tags[k].owner&&data.tags[k].owner!=owner){
+        Record next=data;next.tags[k].owner=owner;
+        if(!save(next))return;
+        if(twofa_tag==k+1)change(View::HOME);
+      }
+      report_tag(k);report_status();
+      return;
+    }
+    if(value>=plus::CHAN_SET+6&&value<plus::CHAN_SET+2*CHANNELS){
+      int i=(value-plus::CHAN_SET)/2;
+      lights=(lights&~(1<<i))|((value&1)<<i);
+      redraw_chan(i);
+      return;
+    }
+    if(value>=plus::CHOOSE&&value<plus::CHOOSE+(1<<plus::BITS)*16){
+      int v=value-plus::CHOOSE;
+      if(checking()&&request&&req_kind<2&&(v>>4)&&now-since<request_ms()&&(v&15)==int(request%16))offer(v>>4);
+      return;
+    }
     if(value>100&&value<700){
       int base=value/100*100,k=value%100;
       if(base>=proto::DEL_TAG){
@@ -658,7 +915,8 @@ struct Panel {
         return;
       }
       if(k>USERS)return;
-      if(base==proto::ENROLL&&idle()){enroll_slot=k;wake(t);change(View::LEARN);}
+      bool free_now=idle()&&(base!=proto::ENROLL||has_reader());
+      if(base==proto::ENROLL&&free_now){enroll_slot=k;wake(t);change(View::LEARN);}
       else if(base==proto::PIN_LOCAL&&idle()){pin_slot=k;wake(t);change(View::PINSET);}
       else if((base==proto::DEL_TAGS||base==proto::DEL_PIN)&&!remote_pin&&view!=View::WAIT){
         Record next=data;
@@ -666,6 +924,7 @@ struct Panel {
         else{clear_mem(next.verifier[k-1],32);next.pins&=~(1u<<(k-1));}
         if(save(next))report_status();
       }
+      if(base==proto::ENROLL||base==proto::PIN_LOCAL)answer_state(free_now);
       return;
     }
     // Vorhören mit einer bestimmten Lautstärke.
@@ -683,17 +942,22 @@ struct Panel {
       case 72:flush_cfg();send_up(proto::HASH+cfg.hash());return;
       case 77:wake(t);return;
       case 73:send_up(proto::PINS+(data.pins&1023));send_up(proto::PINS+1024+((data.pins>>10)&1023));return;
-      case 78:if(view==View::LEARN||view==View::IDENT||view==View::PINSET||view==View::PINREPEAT)change(View::HOME);return;
+      case 78:if(view==View::LEARN||view==View::IDENT||view==View::PINSET||view==View::PINREPEAT||(view==View::NOTICE&&back==View::PINSET))change(View::HOME);return;
+      case 90:watch=true;told=activity();send_up(proto::STATE+told);return;
       case 83:
         if(view==View::IDENT){since=now;send_up(proto::EVENT+proto::EV_IDENT);}
-        else if(idle()){wake(t);seen_tag=seen_slot=-1;change(View::IDENT);send_up(proto::EVENT+proto::EV_IDENT);}
+        else if(idle()&&has_reader()){wake(t);seen_tag=seen_slot=-1;change(View::IDENT);send_up(proto::EVENT+proto::EV_IDENT);}
+        else answer_state(false);
         return;
       case 80:wake(t);recalibrate(t);return;
       case 81:if(!ringing())audio.stop();return;
       case 82:if(blocked)unblock();calm();report_status();return;
+      case 86:if(view==View::GOOD||view==View::LIGHT||view==View::HOME){wake(t);note(T_FAILED);}return;
+      case grid::FRESH:values_at=now;return;
       case 84:msg_wait=false;if(view==View::NOTICE&&notice==MSG)change(View::HOME);return;
     }
     if(!checking()||!request||t-since>=request_ms())return;
+    if(request<(u32)1000000){more_answer(value);return;}
     int kind=req_kind;
     if(value>=2000&&value<3000)grant_track=value-2000;
     else if(value==(int)request&&kind<2){request=0;if(kind==1)calm();grant();}
@@ -701,20 +965,22 @@ struct Panel {
     else if(deny_why(value)){TextId why=deny_why(value);request=0;note(why);}
     else if(kind>=2&&value>=proto::MENU_GRANT&&value<proto::MENU_GRANT+8*400000){
       int v=value-proto::MENU_GRANT;
-      if(v%400000==req_off()){request=0;if(kind==3)calm();session=greet_slot;allowed=v/400000;cue(S_TRACK_OK);change(View::LIGHT);}
+      if(v%400000==req_off())open_menu(v/400000);
     }
   }
   void health(bool rfid,bool joined){
+    rfid=rfid&&has_reader();
     u8 state=(rfid?1:0)|(joined?2:0);
     if(status==state)return;
     u8 old=status;status=state;
-    if(joined&&!(old&2)){joined_at=hello_at=now;send_up(proto::HELLO+proto::VERSION);}
+    if(joined&&!(old&2)){joined_at=hello_at=now;told=-1;hw_forget();send_up(proto::HELLO+proto::VERSION);}
     if(in_setup()&&((old^state)&2))render();
     if(joined&&(old&2)&&((old^state)&1))report_status();
     if(view==View::LEARN||view==View::IDENT)render();
   }
   bool configured()const{
-    if(data.pins)return true;
+    if(any_pin())return true;
+    if(!has_reader())return false;
     for(const Tag &g:data.tags)if(g.owner)return true;
     return false;
   }
@@ -725,7 +991,8 @@ struct Panel {
   void header(int id){
     paint.rect(9,8,43,43,14,C(S_COL_CARD));
     paint.icon(i_back,31,29,C(S_COL_TEXT));
-    paint.block({&f_head,&f_label,&f_body,&f_small},1,txt(id),144,29,176,C(S_COL_TEXT));
+    u8 buf[MAX_TEXT+1];
+    paint.block({&f_head,&f_label,&f_body,&f_small},1,id==T_LOGIN_HINT&&asking>=0?chan_name(asking,buf):txt(id),144,29,176,C(S_COL_TEXT));
   }
   // Fortschritt der laufenden Animation in Sekunden.
   float clock()const{return opt(S_ANIMATE)?(now-anim_at)/1000.0f:10.0f;}
@@ -738,7 +1005,7 @@ struct Panel {
       case MSG:return msg_style==1?A_CHECK:msg_style==2?A_CROSS:A_INFO;
       case T_CHECKING:case T_WAIT:return A_SPIN;
       case T_RING:return A_BELL;
-      case T_OUTTIME:case T_IDENT:case T_SCAN:case T_SAME:case T_LOCKED:case T_NOTSET:case T_CALERROR:return A_PULSE;
+      case T_APPROVE:case T_EARLY:case T_OUTTIME:case T_IDENT:case T_SCAN:case T_SAME:case T_LOCKED:case T_NOTSET:case T_CALERROR:return A_PULSE;
       case T_FAULT:return A_NONE;
       default:return A_CROSS;
     }
@@ -756,7 +1023,7 @@ struct Panel {
     }
   }
   // Warten und Prüfen behalten das Hintergrundbild, damit beim Zutritt wenig neu gezeichnet wird.
-  bool over_home()const{return view==View::WAIT||checking();}
+  bool over_home()const{return view==View::WAIT||(checking()&&!approving());}
   int anim_y()const{return (view==View::GOOD||over_home())?pick(228,212):(view==View::LEARN||view==View::IDENT)?pick(124,112):pick(120,100);}
   bool anim_loops(Anim a)const{return a==A_DOWN||a==A_DOTS||a==A_RADIO||a==A_SPIN||a==A_BELL||a==A_PULSE;}
   void check(int x,int y,float p,u16 c,float k=1){
@@ -869,10 +1136,10 @@ struct Panel {
         if(negative(id))m=&i_big_bell;else{m=&i_big_ok;c=C(S_COL_OK);}break;
       case MSG:
         if(msg_style==1){m=&i_big_ok;c=C(S_COL_OK);}else if(msg_style!=2){m=&i_big_bell;c=C(S_COL_ACCENT);}break;
-      case T_LOCKED:case T_WAIT:m=&i_big_lock;c=C(S_COL_ACCENT);break;
+      case T_APPROVE:case T_LOCKED:case T_WAIT:m=&i_big_lock;c=C(S_COL_ACCENT);break;
       case T_RING:m=&i_big_bell;c=C(S_COL_ACCENT);break;
-      case T_OUTTIME:case T_EXPIRED:case T_DISABLED:m=&i_big_lock;break;
-      case T_DECLINE:case T_MISSED:m=&i_big_bell;break;
+      case T_EARLY:case T_WEAKPIN:case T_OUTTIME:case T_EXPIRED:case T_DISABLED:case T_NOPREFIX:m=&i_big_lock;break;
+      case T_NOANSWER:case T_DECLINE:case T_MISSED:m=&i_big_bell;break;
       case T_COMING:case T_IDENTOK:case T_STORED:case T_PINSAVED:m=&i_big_ok;c=C(S_COL_OK);break;
       case T_IDENT:case T_CHECKING:case T_SCAN:case T_SAME:m=&i_big_key;c=C(S_COL_ACCENT);break;
       case T_NOTSET:m=&i_big_grid;c=C(S_COL_ACCENT);break;
@@ -903,10 +1170,11 @@ struct Panel {
   int countdown()const{
     u32 limit=ringing()?active_ring_ms:checking()?request_ms():view==View::LEARN?menu_ms():view==View::IDENT?proto::IDENT_S*1000u:0;
     if(!limit)return -1;
+    if(approving()&&hold_ms>plus::GRACE_MS)limit-=plus::GRACE_MS;
     u32 gone=now-since;
     return gone>=limit?0:int((limit-gone+999)/1000);
   }
-  int countdown_y()const{return (view==View::LEARN||view==View::IDENT)?pick(280,268):over_home()?pick(318,290):pick(282,262);}
+  int countdown_y()const{return approving()?pick(284,252):(view==View::LEARN||view==View::IDENT)?pick(280,268):over_home()?pick(318,290):pick(282,262);}
   void draw_countdown(){
     int s=countdown();shown_left=s;
     if(s<0)return;
@@ -1062,6 +1330,7 @@ struct Panel {
     // Vor der ersten Ziffer erklärt ein Hinweis beide Wege der Anmeldung.
     if(view==View::ENTER&&twofa_slot&&!digits){paint.block({&f_body,&f_small},1,txt(T_TWOFA_SUB),120,73,228,C(S_COL_ACCENT));return;}
     if(view==View::ENTER&&menu_login&&!digits){paint.block({&f_body,&f_small},1,txt(T_LOGIN_SUB),120,73,228,C(S_COL_ACCENT));return;}
+    if(prefixing()&&!digits&&opt(S_PREFIX_HINT)){prefix_hint();return;}
     if(view==View::PINREPEAT&&!digits&&!pending[4]){paint.block({&f_body,&f_small},1,txt(T_PINSHORT),120,73,228,C(S_COL_ERR));return;}
     if(view==View::PINREPEAT){
       // Beim Wiederholen steht die Länge fest.
@@ -1077,15 +1346,33 @@ struct Panel {
     paint.rect(40,58,160,32,16,blend(C(S_COL_CARD),C(S_COL_MUTED),6));
     paint.rect(42,60,156,28,14,C(S_COL_BG));
     if(!digits)paint.rect(119,66,2,16,1,C(S_COL_MUTED));
-    for(int j=0;j<digits;++j)paint.circle(120-(digits-1)*11+j*22,74,6,C(S_COL_ACCENT));
+    // Auch die Vorwahl bleibt verdeckt, sonst wäre die erste Ziffer jeder PIN zu sehen.
+    int gap=digits>6?10:11;
+    for(int j=0;j<digits;++j)paint.circle(120-(digits-1)*gap+j*gap*2,74,6,C(S_COL_ACCENT));
+  }
+  // Listet so viele Vorwahlen auf, wie in zwei Zeilen passen. Jeder Eintrag bleibt zusammen, die 0 steht am Ende.
+  void prefix_hint(){
+    u8 line[2][100]{},buf[MAX_TEXT+1];int n[2]{},l=0;
+    const Font &f=f_small;
+    for(int i=1;i<=PREFIXES;++i){
+      int d=i%PREFIXES;if(!(opt(S_PREFIX0)>>d&1))continue;
+      const u8 *s=prefix_name(d,buf);int len=code_len(s);
+      auto add=[&](int r){int k=n[r];if(k){line[r][k++]=','-31;line[r][k++]=1;}line[r][k++]='0'-31+d;line[r][k++]=1;memcpy(line[r]+k,s,len);return k+len;};
+      int k=add(l);
+      if(n[l]&&(k>50||text_width(f,line[l],k)>228)){if(l)break;k=add(++l);}
+      n[l]=k;
+    }
+    if(!l)paint.text(f,line[0],n[0],120,73,228,C(S_COL_ACCENT),CENTER);
+    else for(int r=0;r<2;++r)paint.text(f,line[r],n[r],120,r?82:65,228,C(S_COL_ACCENT),CENTER);
   }
   // Jede Displaygröße merkt sich ihre eigene Kalibrierung.
   static constexpr const char *TOUCH_KEY=SMALL?"touch":"touch2";
   static constexpr int KEY_Y=pick(102,95),KEY_H=pick(64,56),KEY_GAP=pick(6,5),ROW_Y=pick(70,66),ROW_H=pick(72,64),ROW_GAP=pick(8,6),OFF_Y=pick(294,259),OFF_H=pick(56,52);
-  bool pin_ready()const{return digits==4||digits==6;}
+  bool pin_ready()const{return digits==4||digits==6||(prefixing()&&(digits==5||digits==7));}
   // Aufteilung der Startseite: 0 PIN, 1 Licht, 2 Klingel
   struct Box{int x,y,w,h;};
   Box home_box(int which)const{
+    if(gridded()){int k=find_tile(grid::PIN+which);return k<0?Box{0,0,0,0}:tile_box(tile(k));}
     bool p=opt(S_SHOW_PIN),l=opt(S_SHOW_LIGHT)&&visible(),b=opt(S_SHOW_BELL);
     if(opt(S_LAYOUT)){
       bool tight=crowded();
@@ -1108,7 +1395,7 @@ struct Panel {
   static bool in(Box b,int x,int y){return b.w&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;}
   bool on_bell(int x,int y)const{
     Box b=home_box(2);
-    if(!opt(S_LAYOUT))return in(b,x,y);
+    if(opt(S_LAYOUT)!=1)return in(b,x,y);
     int r=b.w/2+6,dx=x-b.x-b.w/2,dy=y-b.y-b.h/2;
     return b.w&&dx*dx+dy*dy<=r*r;
   }
@@ -1130,8 +1417,9 @@ struct Panel {
     paint.circle(x-5,y+1,5,c);paint.circle(x+1,y-2,7,c);paint.circle(x+7,y+2,4,c);
     paint.rect(x-5,y,12,6,0,c);
   }
-  void weather_icon(int x,int y,u16 bg){
+  void weather_icon(int x,int y,u16 bg,bool plain=false){
     u16 warm=C(S_COL_ACCENT),fg=C(S_COL_TEXT),cool=C(S_COL_MUTED);
+    if(plain)warm=fg=cool=C(S_COL_ON_ACCENT);
     switch(weather){
       case 1:sun(x,y,5,warm);break;
       case 2:paint.circle(x,y,9,warm);paint.circle(x+5,y-4,8,bg);break;
@@ -1181,7 +1469,7 @@ struct Panel {
   }
 
   // ---- Hinweis auf das Lesegerät unter dem Display ----
-  bool pointer()const{return opt(S_RFID_ON)&&configured();}
+  bool pointer()const{return has_reader()&&opt(S_RFID_ON)&&configured();}
   // Ein einzelnes Leerzeichen blendet einen Text aus.
   const u8 *shown_txt(int id)const{const u8 *s=txt(id);return s[0]==1&&!s[1]?s+1:s;}
   const u8 *subtitle()const{return shown_txt(configured()?T_BRAND_SUB:T_FIRST_SUB);}
@@ -1292,13 +1580,188 @@ struct Panel {
     }
     if(pointer())key_hint();
   }
+  // ---- Dritte Ansicht: eigenes Raster ----
+  int rows()const{return !SMALL&&opt(S_GRID5)?5:4;}
+  int row_h()const{int n=rows();return (H-38-grid::TOP-(n-1)*grid::GAP)/n;}
+  static int tile_what(int c){return c&31;}
+  static int tile_x(int c){return c>>5&1;}
+  static int tile_y(int c){return c>>6&7;}
+  static int tile_w(int c){return 1+(c>>9&1);}
+  static int tile_h(int c){return 1+(c>>10&1);}
+  static int tile_chan(int c){int i=tile_what(c)-grid::CHAN;return i>=0&&i<CHANNELS?i:-1;}
+  static int tile_sensor(int c){int i=tile_what(c)-grid::SENSOR;return i>=0&&i<SENSORS?i:-1;}
+  // Inhalt der k-ten Kachel oder 0. Ohne eigene Kacheln gilt eine einfache Aufteilung.
+  int tile(int k)const{
+    bool any=false;
+    for(int i=0;i<TILES&&!any;++i)any=tile_what(opt(S_TILE0+i));
+    if(!any){
+      static const int D[4]={grid::code(grid::TITLE,0,0,2,1),grid::code(grid::PIN,0,1,1,2,true),grid::code(grid::MENU,1,1,1,2),grid::code(grid::BELL,0,3,2,1)};
+      return k==2&&!visible()?0:k<4?D[k]:0;
+    }
+    int c=opt(S_TILE0+k),w=tile_what(c);
+    if(!((w>=grid::PIN&&w<=grid::WEATHER)||tile_chan(c)>=0||tile_sensor(c)>=0))return 0;
+    if(tile_x(c)+tile_w(c)>2||tile_y(c)+tile_h(c)>rows())return 0;
+    if(w==grid::MENU&&!visible())return 0;
+    return c;
+  }
+  int find_tile(int what)const{for(int k=0;k<TILES;++k)if(tile_what(tile(k))==what)return k;return -1;}
+  Box tile_box(int c)const{
+    int h=row_h();
+    return {grid::LEFT+tile_x(c)*(grid::CELL+grid::GAP),grid::TOP+tile_y(c)*(h+grid::GAP),
+            tile_w(c)*(grid::CELL+grid::GAP)-grid::GAP,tile_h(c)*(h+grid::GAP)-grid::GAP};
+  }
+  void redraw_tile(int what){
+    int k=find_tile(what);
+    if(k<0)return;
+    Box b=tile_box(tile(k));
+    if(paint.busy()||(opt(S_SHOW_SKY)&&b.y<units(s_sky.h)+8))render();else redraw(b.y,b.y+b.h,b.x,b.x+b.w);
+  }
+  void padlock(int x,int y,u16 c,u16 bg){
+    paint.rect(x-3,y-7,6,9,3,c);paint.rect(x-1,y-5,2,6,1,bg);paint.rect(x-5,y-1,10,8,2,c);
+  }
+  const u8 *clock_text(u8 *buf){
+    if(!has_clock)return fixed("–",buf);
+    int m=clock_now()/60;shown_min=m;
+    char b[6]={char('0'+m/600),char('0'+m/60%10),':',char('0'+m%60/10),char('0'+m%10),0};
+    return fixed(b,buf);
+  }
+  const u8 *temp_text(u8 *buf){
+    if(!weather)return fixed("–",buf);
+    char b[10];int k=0,v=temp<0?-temp:temp;
+    if(temp<0)b[k++]='-';
+    if(v>=100)b[k++]='0'+v/100%10;
+    if(v>=10)b[k++]='0'+v/10%10;
+    b[k++]='0'+v%10;b[k]=0;strcat(b,"°");
+    return fixed(b,buf);
+  }
+  void draw_tile(int c,bool sky){
+    Box b=tile_box(c);int what=tile_what(c),ch=tile_chan(c),se=tile_sensor(c);
+    bool wide=tile_w(c)>1,tall=tile_h(c)>1,accent=c>>11&1;
+    int cx=b.x+b.w/2,cy=b.y+b.h/2;u8 buf[MAX_TEXT+1],buf2[MAX_TEXT+1];
+    if(what==grid::TITLE){
+      bool over=sky&&cy<units(s_sky.h)-30;
+      u16 tc=over?0xFFBC:C(S_COL_TEXT),sc=over?0xF71A:C(S_COL_MUTED);
+      const u8 *a=txt(T_BRAND),*s=subtitle();int room=b.w-6;
+      if(tall){
+        int n=wide?paint.block({&f_title,&f_title2,&f_head,&f_label},1,a,cx,cy-12,room,tc,3):paint.block({&f_head,&f_label,&f_small},0,a,cx,cy-18,room,tc,3);
+        paint.block({&f_body,&f_small},0,s,cx,cy+(n>1?34:22),room,sc,3);
+      }else if(wide&&over&&!tile_y(c)){
+        // Oben links wie in der klassischen Ansicht, damit der Mond frei bleibt.
+        int y=s[0]?cy-12:cy-8;
+        paint.block({&f_title2,&f_head,&f_label,&f_small},2,a,b.x+3,y,room,tc,s[0]?1:2,LEFT);
+        paint.fit({&f_body,&f_small},s,b.x+5,cy+14,room,sc,LEFT);
+      }else if(wide){
+        int y=s[0]?cy-9:cy;
+        paint.block({&f_title2,&f_head,&f_label,&f_small},2,a,cx,y,room,tc,s[0]?1:2);
+        paint.fit({&f_body,&f_small},s,cx,cy+17,room,sc);
+      }else{
+        int y=s[0]?cy-8:cy;
+        paint.block({&f_head,&f_label,&f_body,&f_small},2,a,cx,y,room,tc,s[0]?1:2);
+        paint.fit({&f_small},s,cx,cy+14,room,sc);
+      }
+      return;
+    }
+    bool trig=ch>=0&&is_trigger(ch),on=ch>=0&&(trig?triggered==ch:bool(lights>>ch&1));
+    bool lock=ch>=0&&(guarded()>>ch&1);
+    u16 bg=accent?C(S_COL_ACCENT):on?blend(C(S_COL_CARD),C(S_COL_ACCENT),4):C(S_COL_CARD);
+    u16 fg=accent?C(S_COL_ON_ACCENT):C(S_COL_TEXT),sub=accent?fg:C(S_COL_MUTED);
+    u16 ic=accent?fg:(ch>=0&&!on&&!trig)?C(S_COL_MUTED):C(S_COL_ACCENT);
+    paint.rect(b.x,b.y,b.w,b.h,14,bg);
+    if(what==grid::CLOCK){
+      const u8 *s=clock_text(buf);
+      if(wide)paint.fit({&f_title,&f_title2},s,cx,cy,b.w-12,fg);else paint.fit({&f_title2,&f_head},s,cx,cy,b.w-10,fg);
+      return;
+    }
+    if(what==grid::WEATHER){
+      const u8 *s=temp_text(buf);
+      const Font &f=tall||wide?f_title2:f_head;
+      if(!weather){paint.fit({&f},s,cx,cy,b.w-10,sub);return;}
+      if(tall){weather_icon(cx,cy-20,bg,accent);paint.fit({&f},s,cx,cy+16,b.w-10,fg);return;}
+      int w=text_width(f,s,code_len(s)),left=cx-(w+32)/2;
+      weather_icon(left+12,cy,bg,accent);paint.fit({&f},s,left+32,cy,w+4,fg,LEFT);
+      return;
+    }
+    if(se>=0){
+      const u8 *v=values[se][0]?values[se]:fixed("–",buf),*name=cfg.text[T_SENSOR1+se];
+      u16 vc=values[se][0]?fg:sub;
+      if(tall){
+        if(wide)paint.block({&f_title,&f_title2,&f_head,&f_label,&f_small},2,v,cx,cy-12,b.w-14,vc,2);
+        else paint.block({&f_title2,&f_head,&f_label,&f_small},1,v,cx,cy-12,b.w-14,vc,2);
+        paint.block({&f_body,&f_small},1,name,cx,cy+28,b.w-14,sub,2);
+      }else if(wide){
+        int w=text_width(f_head,v,code_len(v));if(w>120)w=120;
+        paint.block({&f_body,&f_small},1,name,b.x+14,cy,b.w-40-w,sub,2,LEFT);
+        paint.fit({&f_head,&f_label,&f_small},v,b.x+b.w-14,cy,w+2,vc,RIGHT);
+      }else{
+        paint.fit({&f_head,&f_label,&f_body,&f_small},v,cx,cy-8,b.w-12,vc);
+        paint.fit({&f_small},name,cx,cy+14,b.w-12,sub);
+      }
+      return;
+    }
+    const Mask &m=ch>=0?*CHANNEL_ICONS[opt(CHAN_SET[ch])]:what==grid::PIN?i_grid:what==grid::MENU?i_bulb:i_bell;
+    const u8 *name=ch>=0?chan_name(ch,buf):txt(what==grid::PIN?T_BTN_PIN:what==grid::MENU?T_BTN_LIGHT:T_BTN_BELL);
+    const u8 *state=ch<0||(trig&&!on)?nullptr:trig?txt(T_TRIGGERED):fixed(on?L("An","On"):L("Aus","Off"),buf2);
+    u16 stc=accent?fg:trig?C(S_COL_OK):on?C(S_COL_ACCENT):sub;
+    int top=b.y+(b.h<62?19:22),low=b.y+b.h-(b.h<62?14:17);
+    if(lock){if(tall)padlock(b.x+b.w-14,b.y+15,sub,bg);else if(wide)padlock(b.x+b.w-16,cy,sub,bg);else padlock(b.x+b.w-14,top,sub,bg);}
+    if(tall){
+      const Mask &big=what==grid::PIN?i_grid_xl:what==grid::MENU?i_bulb_xl:what==grid::BELL?i_big_bell:m;
+      int y=cy-(state?22:16);
+      if(&big==&m)paint.circle(cx,y,22,accent?blend(bg,fg,3):blend(bg,ic,3));
+      paint.icon(big,cx,y,ic);
+      int ty=cy+(&big==&m?(state?20:28):30);
+      if(state){
+        paint.fit({&f_label,&f_body,&f_small},name,cx,ty,b.w-12,fg);
+        paint.fit({&f_small},state,cx,ty+19,b.w-12,stc);
+      }else paint.block({&f_head,&f_label,&f_body,&f_small},2,name,cx,ty,b.w-12,fg,2);
+      return;
+    }
+    if(wide){
+      int room=b.w-62-(ch>=0&&!trig?62:lock?24:trig?34:12);
+      if(ch<0){
+        int n=code_len(name);const Font &f=text_width(f_head,name,n)<=150?f_head:f_label;
+        int w=text_width(f,name,n);
+        if(w<=150){int left=cx-(w+40)/2;paint.icon(m,left+14,cy,ic);paint.text(f,name,n,left+40,cy,152,fg);return;}
+      }
+      paint.icon(m,b.x+28,cy,ic);
+      if(state){
+        paint.fit({&f_label,&f_body,&f_small},name,b.x+52,cy-9,room,fg,LEFT);
+        paint.fit({&f_small},state,b.x+52,cy+11,room,stc,LEFT);
+      }else paint.block({&f_label,&f_body,&f_small},1,name,b.x+52,cy,room,fg,2,LEFT);
+      if(ch>=0&&!trig){
+        int x=b.x+b.w-(lock?72:54);
+        paint.rect(x,cy-11,40,22,11,on?(accent?fg:C(S_COL_ACCENT)):blend(bg,sub,5));
+        paint.circle(on?x+29:x+11,cy,8,on?bg:fg);
+      }else if(trig)paint.icon(i_right,b.x+b.w-(lock?38:24),cy,sub);
+      return;
+    }
+    // Halbe Breite: Symbol und Zustand oben, Name darunter.
+    if(ch<0){
+      int n=code_len(name),room=b.w-44;
+      if(text_width(f_small,name,n)<=room){
+        const Font &f=text_width(f_label,name,n)<=room?f_label:f_small;
+        int w=text_width(f,name,n),left=cx-(w+32)/2;
+        paint.icon(m,left+13,cy,ic);
+        paint.text(f,name,n,left+32,cy,room,fg);
+        return;
+      }
+    }
+    paint.icon(m,b.x+22,top,ic);
+    if(state)paint.fit({&f_small},state,b.x+b.w-(lock?25:10),top,b.w-(lock?62:48),stc,RIGHT);
+    paint.fit({&f_label,&f_body,&f_small},name,b.x+10,low,b.w-18,fg,LEFT);
+  }
+  void grid_home(bool sky){
+    for(int k=0;k<TILES;++k)if(int c=tile(k))draw_tile(c,sky);
+    if(pointer())key_hint();
+  }
   void home(){
     bool sky=opt(S_SHOW_SKY);
     if(sky)paint.sprite();
     u16 title=sky?0xFFBC:C(S_COL_TEXT);
     if(view==View::GOOD){
       const u8 *g=cfg.text[GREET_TEXT[greet_slot-1]][0]?cfg.text[GREET_TEXT[greet_slot-1]]:txt(T_WELCOME);
-      heading(g,txt(T_WELCOME_SUB),title,sky?0x7F38:C(S_COL_OK),false);
+      u8 buf[MAX_TEXT+1];
+      heading(g,granted>=0&&granted<PREFIXES?prefix_name(granted,buf):txt(T_WELCOME_SUB),title,sky?0x7F38:C(S_COL_OK),false);
       draw_badge();
       paint.block({&f_big,&f_head,&f_label,&f_body,&f_small},2,cfg.text[USER_TEXT[greet_slot-1]],120,pick(320,292),224,C(S_COL_ACCENT));
       return;
@@ -1309,6 +1772,7 @@ struct Panel {
       draw_badge();draw_countdown();
       return;
     }
+    if(gridded()){grid_home(sky);return;}
     if(opt(S_LAYOUT)){round_home(sky);return;}
     heading(txt(T_BRAND),subtitle(),title,sky?0xF71A:C(S_COL_MUTED),true);
     info_pill(23,pick(138,134),false);
@@ -1360,16 +1824,30 @@ struct Panel {
           else{u8 d='0'-31+keys[i>9?9:i];paint.text(f_big,&d,1,x+35,m,60,C(S_COL_TEXT),CENTER);}
         }
         break;
+      case View::CHOOSE:{
+        header(T_CHOOSE);
+        if(page>=pages())page=0;
+        for(int row=0;row<per_page();++row){
+          int c=nth(choices,page*per_page()+row);if(c<0)break;
+          int y=ROW_Y+ROW_H*row,m=y+(ROW_H-ROW_GAP)/2;
+          paint.rect(10,y,220,ROW_H-ROW_GAP,14,C(S_COL_CARD));
+          paint.block({&f_label,&f_body,&f_small},1,choice_name(c,buf),26,m,160,C(S_COL_TEXT),2,LEFT);
+          paint.icon(i_right,208,m,C(S_COL_ACCENT));
+        }
+        if(pages()>1)pager(10,220);
+        break;
+      }
       case View::LIGHT:{
         header(T_LIGHTS);
         int row=0;
-        for(int i=0;i<3;i++){
-          if(!(shown()&(1<<i)))continue;
-          int y=ROW_Y+ROW_H*row++;
+        if(page>=pages())page=0;
+        for(;row<3;row++){
+          int i=nth(shown(),page*3+row);if(i<0)break;
+          int y=ROW_Y+ROW_H*row;
           bool trig=is_trigger(i),on=trig?triggered==i:((lights>>i)&1);
           paint.rect(10,y,220,ROW_H-ROW_GAP,14,on?blend(C(S_COL_CARD),C(S_COL_ACCENT),3):C(S_COL_CARD));
           y+=(ROW_H-ROW_GAP-58)/2;
-          paint.icon(*CHANNEL_ICONS[opt(S_ICON1+3*i)],33,y+29,(on||trig)?C(S_COL_ACCENT):C(S_COL_MUTED));
+          paint.icon(*CHANNEL_ICONS[opt(CHAN_SET[i])],33,y+29,(on||trig)?C(S_COL_ACCENT):C(S_COL_MUTED));
           const u8 *name=chan_name(i,buf);
           if(trig){
             if(on)paint.fit({&f_label,&f_body,&f_small},name,54,y+20,140,C(S_COL_TEXT),LEFT);
@@ -1383,7 +1861,15 @@ struct Panel {
           }
         }
         if(!row)paint.para(f_body,txt(T_NOLIGHTS),120,pick(160,140),220,C(S_COL_TEXT));
-        if(opt(S_SHOW_ALLOFF)&&switchable()){
+        if(pages()>1){
+          bool off=opt(S_SHOW_ALLOFF)&&switchable();
+          if(off){
+            paint.rect(10,OFF_Y,124,OFF_H,14,C(S_COL_CARD));
+            paint.icon(i_power,32,OFF_Y+OFF_H/2,C(S_COL_ACCENT));
+            paint.block({&f_body,&f_small},0,txt(T_ALLOFF),52,OFF_Y+OFF_H/2,76,C(S_COL_TEXT),2,LEFT);
+          }
+          pager(off?142:10,off?88:220);
+        }else if(opt(S_SHOW_ALLOFF)&&switchable()){
           paint.rect(10,OFF_Y,220,OFF_H,14,C(S_COL_CARD));
           paint.icon(i_power,36,OFF_Y+OFF_H/2,C(S_COL_ACCENT));
           paint.block({&f_label,&f_body,&f_small},1,txt(T_ALLOFF),59,OFF_Y+OFF_H/2,162,C(S_COL_TEXT),2,LEFT);
@@ -1413,7 +1899,8 @@ struct Panel {
       case View::NOTICE:
         if(over_home()){home();break;}
         message(notice_n);
-        if(!ringing()&&!after_ring())paint.block({&f_body,&f_small},0,txt(T_NEXT),120,pick(322,284),220,C(S_COL_ACCENT));
+        if(approving())paint.fit({&f_body,&f_small},fixed(L("Abbrechen","Cancel"),buf),120,pick(322,284),220,C(S_COL_ACCENT));
+        else if(!ringing()&&!after_ring())paint.block({&f_body,&f_small},0,txt(T_NEXT),120,pick(322,284),220,C(S_COL_ACCENT));
         break;
       case View::WAIT:home();break;
       case View::FATAL:message();break;
@@ -1423,6 +1910,13 @@ struct Panel {
         paint.icon(i_touch,(point==1||point==2)?216:24,point>=2?H-24:24,C(S_COL_ACCENT));
         break;
     }
+  }
+  // Taste zum Weiterblättern mit der aktuellen Seite.
+  void pager(int x,int w){
+    char b[6]={char('1'+page),'/',char('0'+pages()),0};u8 buf[MAX_TEXT+1];
+    paint.rect(x,OFF_Y,w,OFF_H,14,C(S_COL_CARD));
+    paint.fit({&f_label},fixed(b,buf),x+w/2-10,OFF_Y+OFF_H/2,w-40,C(S_COL_TEXT));
+    paint.icon(i_right,x+w-20,OFF_Y+OFF_H/2,C(S_COL_ACCENT));
   }
   u8 keys[10]={1,2,3,4,5,6,7,8,9,0};
   void arrange(View v){
@@ -1434,22 +1928,28 @@ struct Panel {
     if(keypad(v))arrange(v);
     if(v!=View::ENTER&&v!=View::WAIT)twofa_slot=twofa_tag=0;
     if(v!=View::PINREPEAT)clear_mem(pending,6);
-    clear_mem(entered,6);digits=0;
+    clear_mem(entered,7);digits=0;
     if(v!=View::LEARN)enroll_slot=0;
     if(view==View::IDENT&&v!=View::IDENT)send_up(proto::EVENT+proto::EV_IDENT_END);
-    if(v==View::HOME){menu_login=false;session=0;allowed=7;}
+    if(v==View::HOME){menu_login=false;session=0;allowed=plus::ALL;}
+    if(!(v==View::ENTER||v==View::WAIT||(v==View::NOTICE&&notice==T_CHECKING))){asking=-1;asked=0;}
     if(v!=View::LIGHT)triggered=-1;
+    if(v!=view)page=0;
+    if(!(v==View::NOTICE&&(notice==T_CHECKING||notice==T_APPROVE)))hold_ms=0;
     if(audio.looping&&!(v==View::NOTICE&&notice==T_RING))audio.stop();
     view=v;since=anim_at=anim_last=now;anim_done=false;anim_wait=true;anim_frame=-1;duration=time;render();
   }
   void note(int s,View next=View::HOME,u32 time=0,int n=0){
     notice=s;notice_n=n;back=next;change(View::NOTICE,time?time:opt(S_NOTICE_S)*1000u);
-    if(s==T_OUTTIME||s==T_EXPIRED||s==T_DISABLED||s==T_CONDITION||s==T_BADPIN||s==T_DENIED||s==T_LOCKED||s==T_NOACCESS||s==T_NOHA)cue(S_TRACK_ERR);
+    if(s==T_FAILED||s==T_REFUSED||s==T_NOANSWER||s==T_EARLY||s==T_NOPREFIX||s==T_OUTTIME||s==T_EXPIRED||s==T_DISABLED||s==T_CONDITION||s==T_BADPIN||s==T_DENIED||s==T_LOCKED||s==T_NOACCESS||s==T_NOHA)cue(S_TRACK_ERR);
     if(s==T_MISSED)cue(S_TRACK_DECLINE);
   }
   void error(){output=Event::NONE;change(View::FATAL);}
   bool save(Record next){
     if(!storage("creds2",next,true)){error();return false;}data=next;return true;
+  }
+  bool save_codes(Codes next){
+    if(!storage("codes",next,true)){error();return false;}codes=next;return true;
   }
   bool geometry(const Points& pts,int x,int y,int& u,int& v)const{
     const auto &p=pts.p;
@@ -1471,7 +1971,7 @@ struct Panel {
     return true;
   }
   void setup(u32 t){
-    now=t;ready=true;
+    now=t;ready=true;hw_load();
     bool had_cfg=cfg.load();
     for(int i=0;i<SETTING_COUNT;++i)if(cfg.set[i]<SETTING_DEFS[i].lo||cfg.set[i]>SETTING_DEFS[i].hi)cfg.set[i]=SETTING_DEFS[i].def;
     for(auto &s:cfg.text){s[MAX_TEXT]=0;for(u8 &ch:s)if(ch>127)ch=0;}
@@ -1493,6 +1993,10 @@ struct Panel {
       if(configured()&&!storage("creds2",data,true)){error();return;}
     }
     for(Tag &g:data.tags)if(g.owner>USERS)g=Tag{};
+    if(!storage("codes",codes,false)){error();return;}
+    // Hat eine ältere Firmware inzwischen ein neues Salz erzeugt, passen die Codes nicht mehr.
+    if(memcmp(codes.salt,data.salt,16))codes=Codes{};
+    for(Code &c:codes.c)if(c.owner>USERS)c=Code{};
     blocked=data.failed>=opt(S_ATTEMPTS);blocked_at=now;cal_ok=valid(cal);
     // Bereits benutzte Geräte aus älteren Versionen gelten als eingerichtet.
     if(!storage("paired",paired,false))paired=0;
@@ -1504,9 +2008,10 @@ struct Panel {
     now=t;point=0;trial=Points{};cal_ok=false;paint.known=false;change(View::CAL);
   }
   void unblock(){Record next=data;next.failed=0;if(save(next)){blocked=false;calm_at=now;}}
-  void grant(){
-    cue(S_TRACK_OK,grant_track);
-    output=Event::GRANT;change(View::GOOD,opt(S_WELCOME_S)*1000u);
+  // Das Freigabesignal gilt nur für den gewöhnlichen Zutritt.
+  void grant(int what=-1){
+    cue(S_TRACK_OK,grant_track);granted=what;
+    if(what<0)output=Event::GRANT;change(View::GOOD,opt(S_WELCOME_S)*1000u);
   }
   u32 stored_cost(){
     KdfInfo info;
@@ -1514,7 +2019,7 @@ struct Panel {
     return KDF_LEGACY;
   }
   void begin_job(){
-    if(target==View::PINREPEAT&&!data.pins){salt_bytes(job.salt);job.cost=KDF_COST;}
+    if(target==View::PINREPEAT&&!any_pin()){salt_bytes(job.salt);job.cost=KDF_COST;}
     else{memcpy(job.salt,data.salt,16);job.cost=stored_cost();}
     job.kdf.begin(job.pin,job.salt,job.cost);clear_mem(job.pin,6);
     job.active=true;job.done=false;job_at=now;
@@ -1532,10 +2037,13 @@ struct Panel {
   void verify(){
     // Bei der Anmeldung wird jede Länge gleich geprüft, damit die Reaktion nichts verrät.
     if(view==View::ENTER?!digits:!pin_ready())return;
+    if(view==View::PINSET&&opt(S_STRONG_PIN)&&weak_pin(entered)){note(T_WEAKPIN,View::PINSET);return;}
     if(view==View::PINSET){memcpy(pending,entered,6);change(View::PINREPEAT);return;}
     if(view==View::PINREPEAT&&!equal_bytes(pending,entered,6)){note(T_MISMATCH,View::PINSET);return;}
     if(view==View::ENTER&&blocked){note(T_LOCKED);return;}
-    target=view;memcpy(job.pin,entered,6);
+    target=view;req_prefix=-1;clear_mem(job.pin,6);
+    if(prefixing()&&(digits==5||digits==7)){req_prefix=entered[0]-'0';memcpy(job.pin,entered+1,digits-1);}
+    else memcpy(job.pin,entered,6);
     change(View::WAIT);begin_job();
   }
   void finish(){
@@ -1544,6 +2052,9 @@ struct Panel {
     int matched=0;
     for(int slot=1;slot<=USERS;++slot)
       if((data.pins&(1u<<(slot-1)))&&equal_bytes(job.result,data.verifier[slot-1],32))matched=slot;
+    int code=0;
+    for(int k=1;k<=CODES;++k)
+      if(codes.c[k-1].owner&&equal_bytes(job.result,codes.c[k-1].verifier,32)){code=k;matched=USERS+k;}
     if(target==View::PINREPEAT){
       bool remote=remote_pin;remote_pin=false;
       if(matched&&matched!=pin_slot){
@@ -1556,6 +2067,19 @@ struct Panel {
         if(!storage("kdf",info,true)){clear_mem(job.result,32);error();return;}
       }
       memcpy(next.salt,job.salt,16);
+      if(pin_slot>USERS){
+        Codes more_codes=codes;memcpy(more_codes.salt,job.salt,16);
+        Code &c=more_codes.c[pin_slot-USERS-1];memcpy(c.verifier,job.result,32);c.owner=code_owner;
+        clear_mem(job.result,32);
+        if(memcmp(data.salt,job.salt,16)&&!save(next))return;
+        if(!save_codes(more_codes))return;
+        report_code(pin_slot-USERS-1);
+        if(remote)send_up(proto::PIN_OK+pin_slot);
+        else{cue(S_TRACK_OK);note(T_PINSAVED);}
+        report_status();
+        if(remote&&view==View::HOME)render();
+        return;
+      }
       memcpy(next.verifier[pin_slot-1],job.result,32);
       clear_mem(job.result,32);
       next.pins|=1u<<(pin_slot-1);
@@ -1567,7 +2091,7 @@ struct Panel {
       return;
     }
     clear_mem(job.result,32);
-    int both=twofa_slot,both_tag=twofa_tag;
+    int both=twofa_slot,both_tag=twofa_tag,prefix=req_prefix;req_prefix=-1;
     if(both&&matched!=both)matched=0;
     if(!matched){
       if(next.failed<250)++next.failed;
@@ -1582,10 +2106,11 @@ struct Panel {
       return;
     }
     if(next.failed){next.failed=0;if(!save(next))return;}
-    if(both){start_request(matched,1,both_tag,true);return;}
+    if(both){if(prefix>=0)start_more(matched,0,prefix,both_tag);else start_request(matched,1,both_tag,true);return;}
+    if(code){start_more(codes.c[code-1].owner,matched-1,prefix);return;}
     // Ohne Schlüssel lehnt Home Assistant ab. Fehlt die Verbindung, lehnt das Gerät selbst ab.
-    if(bit(S_TWOFA0,matched-1)&&!menu_login&&!(status&2)){note(T_NOACCESS);return;}
-    start_request(matched,1);
+    if(needs_both(matched)&&!(status&2)){note(T_NOACCESS);return;}
+    if(prefix>=0)start_more(matched,matched-1,prefix);else start_request(matched,1);
   }
   void tick(u32 t,u8 lamp){
     if(!ready)return;
@@ -1593,6 +2118,7 @@ struct Panel {
     if(view==View::FATAL||view==View::UPDATE)return;
     heartbeat(t);
     rescue_tick(t);
+    hw_tick(t,lamp);
     if(view==View::BOOT){if(cfg_redraw&&now-cfg_at>=400){cfg_redraw=false;render();}boot_tick();animate();return;}
     if(remote_pin&&job.done)finish();
     if(remote_pin&&now-job_at>=JOB_MS){abort_job();send_up(proto::NACK+proto::PIN_ITEM+pin_slot);}
@@ -1601,8 +2127,7 @@ struct Panel {
     if(!dim&&view==View::HOME&&dim_ms&&t-last_activity>=dim_ms){dim=true;render();}
     if(ringing()&&now-since>=active_ring_ms){note(T_MISSED);return;}
     if(checking()&&now-since>=request_ms()){
-      bool alone=request&&req_kind<2&&bit(S_TWOFA0,greet_slot-1)&&(int)request<ext::TWOFA;
-      request=0;note(alone?T_NOACCESS:T_NOHA);return;
+      bool deny=request&&alone;request=0;note(approving()?T_NOANSWER:deny?T_NOACCESS:T_NOHA);return;
     }
     if(blocked && now-blocked_at>=lock_ms())unblock();
     // Nach einem ruhigen Tag beginnt die Steigerung von vorn.
@@ -1611,13 +2136,17 @@ struct Panel {
     if(view==View::WAIT){if(job.done)finish();else if(now-since>=JOB_MS){abort_job();note(T_TIMEOUT);}}
     else if(duration && now-since>=duration)change(view==View::NOTICE?back:View::HOME);
     else if(view==View::IDENT&&now-since>=proto::IDENT_S*1000u)change(View::HOME);
-    else if((keypad(view)||view==View::LEARN||view==View::LIGHT)&&now-since>=menu_ms())change(View::HOME);
-    if(triggered>=0&&now-triggered_at>=1500){triggered=-1;if(view==View::LIGHT)render();}
-    if(lights!=lamp){lights=lamp;if(view==View::LIGHT)render();}
+    else if((keypad(view)||view==View::LEARN||view==View::LIGHT||view==View::CHOOSE)&&now-since>=menu_ms())change(View::HOME);
+    if(triggered>=0&&now-triggered_at>=1500){int i=triggered;triggered=-1;redraw_chan(i);}
+    if((lights&7)!=lamp){
+      int diff=(lights&7)^lamp;lights=(lights&~7)|lamp;
+      if(view==View::LIGHT)render();else for(int i=0;i<3;++i)if(diff>>i&1)redraw_chan(i);
+    }
     deliver();
     animate();
   }
   void tag(const std::string &uid,u32 t){
+    if(!has_reader())return;
     // Der Hinweis auf fehlendes WLAN hält keinen Zutritt auf.
     if(view==View::BOOT&&net_help()&&!linked&&!uid.empty())end_boot();
     if(!ready||!cal_ok||view==View::FATAL||view==View::WAIT||view==View::GOOD||view==View::BOOT||view==View::UPDATE||view==View::PAIR||uid.empty()||remote_pin)return;
@@ -1646,10 +2175,10 @@ struct Panel {
       return;
     }
     if(view==View::PINSET||view==View::PINREPEAT||(view==View::NOTICE&&back==View::PINSET))return;
-    if(checking()||!opt(S_RFID_ON))return;
+    if(checking()||view==View::CHOOSE||!opt(S_RFID_ON))return;
     if(!configured()){note(T_NOTSET);return;}
     if(known&&twofa_slot==known&&view==View::ENTER)return;
-    if(known&&bit(S_TWOFA0,known-1)&&!menu_login&&!bit(S_BLOCKED0,tag-1)){
+    if(known&&needs_both(known)&&!bit(S_BLOCKED0,tag-1)){
       if(!(data.pins&(1u<<(known-1)))){note(T_NOACCESS);return;}
       if(blocked){note(T_LOCKED);return;}
       twofa_slot=known;twofa_tag=tag;change(View::ENTER);return;
@@ -1676,6 +2205,7 @@ struct Panel {
     now=t;
     if(x<0||x>=W||y<0||y>=H||!ready||remote_pin||now-since<170)return;
     if(view==View::BOOT){if(!in_setup())end_boot();return;}
+    if(approving()&&request&&y>=pick(300,266)){request=0;send_up(proto::EVENT+proto::EV_CANCEL);change(View::HOME);return;}
     if(ringing()||checking())return;
     if(view==View::PAIR){if(y>=pick(276,238)){pair_cancel=true;end_pair(t);}return;}
     if(view==View::NOTICE){if(y>=pick(276,238)&&!after_ring())change(back);return;}
@@ -1683,17 +2213,14 @@ struct Panel {
     if(view!=View::HOME&&view!=View::IDENT&&now-since>=menu_ms()){change(View::HOME);return;}
     if(view!=View::HOME&&x<58&&y<57){change(View::HOME);return;}
     if(view==View::HOME){
-      if(in(home_box(0),x,y)){
-        if(!data.pins)note(T_NOTSET);else if(blocked)note(T_LOCKED);else change(View::ENTER);
-      }else if(in(home_box(1),x,y)){
-        if(!opt(S_LIGHT_LOGIN))change(View::LIGHT);
-        else if(!configured())note(T_NOTSET);
-        else if(blocked)note(T_LOCKED);
-        else{menu_login=true;change(View::ENTER);}
-      }else if(on_bell(x,y)){
-        active_ring_ms=ring_ms;output=Event::BELL;note(T_RING,View::HOME,active_ring_ms+1000);
-        cue(S_TRACK_RING);
+      if(gridded()){
+        for(int k=0;k<TILES;++k){int c=tile(k),i=c?tile_chan(c):-1;if(i>=0&&in(tile_box(c),x,y)){use(i);return;}}
       }
+      if(in(home_box(0),x,y)){
+        if(!any_pin())note(T_NOTSET);else if(blocked)note(T_LOCKED);else change(View::ENTER);
+      }else if(in(home_box(1),x,y)){
+        if(!opt(S_LIGHT_LOGIN))change(View::LIGHT);else login(-1);
+      }else if(on_bell(x,y))ring();
     } else if(keypad(view)){
       int ky=y-KEY_Y+2;
       if(x<8||x>=232||ky<0||ky>=4*KEY_H)return;
@@ -1703,24 +2230,209 @@ struct Panel {
       if(v!=12)cue(S_TRACK_KEY);
       if(v==12){verify();return;}
       if(v==10){if(digits)entered[--digits]=0;}
-      else if(digits<6)entered[digits++]='0'+keys[v==11?9:v-1];
+      else if(digits<(prefixing()?7:6))entered[digits++]='0'+keys[v==11?9:v-1];
       if(!paint.busy()){redraw(56,96,0,240);}else render();
-    }else if(view==View::LIGHT){
+    }else if(view==View::LIGHT||view==View::CHOOSE){
       since=now;
-      int row=0;
-      for(int i=0;i<3;i++)if(shown()&(1<<i)){
+      bool list=view==View::CHOOSE;int m=list?choices:shown();
+      for(int row=0;row<per_page();++row){
+        int i=nth(m,page*per_page()+row);if(i<0)break;
         if(y>=ROW_Y+row*ROW_H&&y<ROW_Y+row*ROW_H+ROW_H-ROW_GAP){
-          static const Event events[]={Event::CH1,Event::CH2,Event::CH3};
-          output=events[i];
-          if(is_trigger(i)){triggered=i;triggered_at=now;render();}
+          if(list){choose(i);return;}
+          use(i);
           return;
         }
-        ++row;
       }
-      if(opt(S_SHOW_ALLOFF)&&switchable()&&y>=OFF_Y&&y<OFF_Y+OFF_H)output=Event::ALL_OFF;
+      if(y<OFF_Y||y>=OFF_Y+OFF_H)return;
+      int off=!list&&opt(S_SHOW_ALLOFF)?switchable():0;
+      if(pages()>1&&(!off||x>=138)){next_page();return;}
+      if(off){
+        output=Event::ALL_OFF;
+        for(int i=3;i<CHANNELS;++i)if(off>>i&1)set_extra(i,false);
+      }
     }
   }
-  Event pop(){Event e=output;output=Event::NONE;return e;}
+  void login(int chan){
+    if(!configured())note(T_NOTSET);
+    else if(blocked)note(T_LOCKED);
+    else{menu_login=true;asking=chan;change(View::ENTER);}
+  }
+  // Bedient einen Kanal im Menü oder auf der Startseite.
+  void use(int i){
+    if(!session&&(guarded()>>i&1)){login(i);return;}
+    static const Event events[]={Event::CH1,Event::CH2,Event::CH3};
+    if(i<3)output=events[i];else set_extra(i,!(lights>>i&1));
+    if(is_trigger(i)){triggered=i;triggered_at=now;redraw_chan(i);}
+  }
+  void ring(){
+    active_ring_ms=ring_ms;output=Event::BELL;note(T_RING,View::HOME,active_ring_ms+1000);
+    cue(S_TRACK_RING);
+  }
+  Event pop(){
+    Event e=output;output=Event::NONE;
+    if(e>=Event::CH1&&e<=Event::CH3)hw_trigger(int(e)-int(Event::CH1));
+    return e;
+  }
+
+  // ---- Einstellbare Hardware ----
+  hw::Layout layout,hw_stage;hw::Live part[hw::PARTS];hw::Io io;
+  int board=0;bool hw_held=false,hw_watch=false,hw_staged=false,hw_reboot=false;u32 hw_reboot_at=0;
+  u8 hw_lamps=0,hw_want=0,hw_flip=0;  // Kanäle, die ein Ausgang umschalten möchte
+  bool has_reader()const{return layout.pin[hw::CS]!=hw::OFF;}
+  bool has_pir()const{return layout.pin[hw::PIR]!=hw::OFF;}
+  bool has_audio()const{return layout.pin[hw::AUDIO]!=hw::OFF;}
+  void hw_apply(){
+    audio.off=!has_audio();if(audio.off)audio.n=0;
+    lang=-1;load_lang();
+    for(int i=0;i<hw::PARTS;++i){
+      part[i]=hw::Live{};
+      int k=layout.part[i].kind;
+      if(hw::is_out(k))part[i].v[0]=0;
+      if(k==hw::WS2812)part[i].v[1]=part[i].rgb>>3;
+    }
+  }
+  void hw_load(){
+    layout.defaults(board);hw_held=false;
+    hw::Stored s;
+    if(storage("hw",s,false)&&s.magic==hw::MAGIC&&s.board==board){
+      hw::Layout l;
+      for(int i=0;i<hw::WORDS;++i)l.set(i,s.w[i]);
+      if(l.valid(board)){layout=l;hw_held=s.held&&l.any();}
+    }
+    hw_apply();
+  }
+  bool hw_store(const hw::Layout &l,bool held){
+    hw::Stored s;s.magic=hw::MAGIC;s.board=board;s.held=held;
+    for(int i=0;i<hw::WORDS;++i)s.w[i]=l.word(i);
+    return storage("hw",s,true);
+  }
+  bool hw_active()const{return !hw_held&&!hw_reboot;}
+  void hw_forget(){for(hw::Live &l:part)for(int &v:l.told)v=-1;}
+  void hw_head(){send_up(hw::UP_HEAD+((hw_held?4:0)+board)*16384+layout.crc());}
+  void hw_frame(int p){
+    int v=p;
+    if(p<hw::D_COMMIT){
+      int i=v>>11;if(i>=hw::WORDS)return;
+      if(!hw_staged){hw_stage=layout;hw_staged=true;}
+      hw_stage.set(i,v&0x7FF);return;}
+    if(p<hw::D_SET){
+      v=p-hw::D_COMMIT;
+      if(hw_reboot){send_up(hw::UP_RESULT+hw::RES_OK);return;}
+      hw::Layout next=hw_staged?hw_stage:layout;hw_staged=false;
+      int r=hw::RES_OK;
+      if(next.crc()!=v)r=hw::RES_CRC;
+      else if(!next.valid(board))r=hw::RES_INVALID;
+      else if(next.same(layout))r=hw::RES_SAME;
+      else if(activity()!=proto::ST_READY&&activity()!=proto::ST_CAL)r=hw::RES_BUSY;
+      else if(!hw_store(next,next.any()&&(hw_held||next.rewired(layout))))r=hw::RES_STORE;
+      if(r==hw::RES_OK){
+        // Ausgänge vor dem Neustart abschalten.
+        for(int i=0;i<hw::PARTS;++i)if(hw::is_out(layout.part[i].kind)&&hw_active()&&io.write)io.write(i,layout.part[i],0,part[i].rgb);
+        flush_cfg();hw_reboot=true;hw_reboot_at=now;
+      }
+      send_up(hw::UP_RESULT+r);return;}
+    if(p<hw::D_CMD){
+      v=p-hw::D_SET;int i=v>>7;if(i>=hw::PARTS)return;
+      if(hw_active()&&hw::is_out(layout.part[i].kind))hw_set(i,v&127,true);
+      part[i].told[0]=-1;hw_send(i,0,now);return;}
+    switch(p-hw::D_CMD){
+      case hw::C_HEAD:hw_watch=true;hw_head();return;
+      case hw::C_DUMP:
+        for(int i=0;i<hw::WORDS;++i)if(i<hw::FIRST||layout.part[(i-hw::FIRST)/2].kind)send_up(hw::UP_WORD+i*2048+layout.word(i));
+        hw_head();return;
+      case hw::C_BEGIN:hw_stage=layout;hw_staged=true;send_up(hw::UP_ECHO);return;
+      case hw::C_RELEASE:
+        if(hw_held&&!hw_reboot&&hw_store(layout,false)){hw_held=false;hw_apply();if(io.start)io.start();}
+        hw_watch=true;hw_head();return;
+      case hw::C_STATES:hw_watch=true;hw_forget();return;
+    }
+  }
+  bool hw_due(u32 t)const{return hw_reboot&&((!up_n&&t-hw_reboot_at>=1000)||t-hw_reboot_at>=5000);}
+  void hw_color(int i,int rgb){
+    if(i<0||!hw_active()||layout.part[i].kind!=hw::WS2812)return;
+    part[i].rgb=rgb;part[i].v[1]=rgb>>3;part[i].dirty=true;
+  }
+  // remote: aus Home Assistant. Ein gekoppelter Kanal folgt dann dem Ausgang.
+  void hw_set(int i,int v,bool remote){
+    const hw::Part &c=layout.part[i];hw::Live &l=part[i];
+    v=c.kind==hw::RELAY?(v?1:0):hw::clampi(v,100);
+    if(v&&c.kind!=hw::RELAY)l.level=v;
+    if(v!=l.v[0]||(v&&c.kind==hw::RELAY)){l.on_at=now;l.off_ms=c.kind==hw::RELAY?c.param*1000u:0;}
+    l.v[0]=v;l.dirty=true;
+    if(remote&&c.role&&!is_trigger(c.role-1)){
+      u8 m=1<<(c.role-1);hw_flip|=m;hw_want=v?hw_want|m:hw_want&~m;
+      for(int j=0;j<hw::PARTS;++j)
+        if(j!=i&&hw::is_out(layout.part[j].kind)&&layout.part[j].role==c.role&&bool(part[j].v[0])!=bool(v))hw_set(j,v?hw_full(j):0,false);
+    }
+  }
+  int hw_full(int i)const{return layout.part[i].kind==hw::RELAY?1:part[i].level;}
+  void hw_trigger(int ch){
+    if(!hw_active()||!is_trigger(ch))return;
+    for(int i=0;i<hw::PARTS;++i){
+      const hw::Part &c=layout.part[i];
+      if(c.kind==hw::RELAY&&c.role==ch+1){hw_set(i,1,false);part[i].on_at=now;part[i].off_ms=(c.param?c.param:opt(S_PULSE_S))*1000u;}
+      else if(hw::is_out(c.kind)&&c.role==ch+1)hw_set(i,part[i].v[0]?0:hw_full(i),false);
+    }
+  }
+  // Liefert die Kanäle, wie sie nach Wünschen der Ausgänge stehen sollen.
+  u8 hw_channels(u8 lamp){u8 r=(lamp&~hw_flip)|(hw_want&hw_flip);hw_lamps^=(r^lamp);hw_flip=0;return r;}
+  void hw_value(int i,int k,int v){part[i].v[k]=v;}
+  void hw_input(int i,bool level,u32 t){
+    const hw::Part &c=layout.part[i];hw::Live &l=part[i];
+    // Taster und Kontakt schalten gegen Masse. Beim Kontakt heißt offen: Leitung getrennt.
+    bool on=(c.kind==hw::BUTTON?!level:level)!=bool(c.inv);
+    if(!l.known){l.known=true;l.raw=on;l.v[0]=c.kind==hw::BUTTON?0:on;l.pending=c.kind==hw::BUTTON&&on;l.raw_at=t;return;}
+    if(l.pending){if(!on){l.pending=false;l.raw=false;}return;}  // Beim Start gedrückt: erst loslassen.
+    if(on!=l.raw){l.raw=on;l.raw_at=t;}
+    if(on==bool(l.v[0])||t-l.raw_at<40)return;
+    // Ein kurzer Druck bleibt lange genug stehen, damit er gemeldet wird.
+    if(c.kind==hw::BUTTON&&!on&&(t-l.on_at<500||(hw_watch&&(status&2)&&l.told[0]!=1&&t-l.on_at<3000)))return;
+    l.v[0]=on;
+    if(on){
+      l.on_at=t;
+      if(c.kind==hw::BUTTON&&c.role==1&&cal_ok&&!remote_pin){
+        if(view==View::BOOT&&!in_setup())end_boot();
+        if(view==View::HOME||(view==View::NOTICE&&!ringing()&&!checking()&&back==View::HOME)){wake(t);ring();}
+      }
+    }
+  }
+  void hw_tick(u32 t,u8 lamp){
+    u8 changed=lamp^hw_lamps;hw_lamps=lamp;
+    if(!hw_active())return;
+    if(io.poll)io.poll(t);
+    for(int i=0;i<hw::PARTS;++i){
+      const hw::Part &c=layout.part[i];hw::Live &l=part[i];
+      if(hw::is_in(c.kind)){if(io.read)hw_input(i,io.read(c.pin),t);continue;}
+      if(!hw::is_out(c.kind))continue;
+      if(c.role&&!is_trigger(c.role-1)){
+        u8 m=1<<(c.role-1);
+        if((changed&m)&&bool(lamp&m)!=bool(l.v[0]))hw_set(i,lamp&m?hw_full(i):0,false);
+      }
+      if(l.v[0]&&l.off_ms&&t-l.on_at>=l.off_ms){l.off_ms=0;hw_set(i,0,true);}
+      if(l.dirty){l.dirty=false;if(io.write)io.write(i,c,l.v[0],l.rgb);}
+    }
+  }
+  void hw_send(int i,int k,u32 t){
+    hw::Live &l=part[i];l.told[k]=l.v[k];l.told_at[k]=t;
+    send_up(hw::UP_VALUE+(i*4+k)*8192+l.v[k]);
+  }
+  void hw_report(u32 t){
+    if(!hw_active())return;
+    for(int i=0;i<hw::PARTS;++i){
+      int kind=layout.part[i].kind;
+      for(int k=0;k<hw::values(kind);++k){
+        const hw::Live &l=part[i];
+        if(l.v[k]==l.told[k])continue;
+        if(hw::is_sensor(kind)&&l.told[k]>=0&&l.told[k]!=hw::NA&&l.v[k]!=hw::NA){
+          // Messwerte nur bei spürbarer Änderung oder nach längerer Zeit.
+          int d=l.v[k]>l.told[k]?l.v[k]-l.told[k]:l.told[k]-l.v[k];
+          int step=kind==hw::ANALOG?40:kind==hw::BH1750?(l.told[k]/10>3?l.told[k]/10:3):k==1?10:k==2?5:2;
+          if(t-l.told_at[k]<(wifi?2000u:10000u)||(d<step&&t-l.told_at[k]<600000))continue;
+        }
+        hw_send(i,k,t);return;
+      }
+    }
+  }
 };
 inline Panel ui;
 } // namespace panel

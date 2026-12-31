@@ -10,7 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([Scheme(entry.runtime_data, "scheme"), Layout(entry.runtime_data, "layout")])
 
 
-LAYOUTS = ["classic", "round"]
+LAYOUTS = ["classic", "round", "grid"]
 
 
 class Scheme(LiveEntity, SelectEntity):
@@ -33,15 +33,19 @@ class Scheme(LiveEntity, SelectEntity):
 class Layout(LiveEntity, SelectEntity):
     _attr_translation_key = "layout"
     _attr_icon = "mdi:view-dashboard-outline"
-    _attr_options = LAYOUTS
 
     @property
     def available(self):
         return self.terminal.ext
 
     @property
+    def options(self):
+        return LAYOUTS if self.terminal.has_grid else LAYOUTS[:2]
+
+    @property
     def current_option(self):
-        return LAYOUTS[model.setting(self.terminal.cfg, "layout")]
+        option = LAYOUTS[model.setting(self.terminal.cfg, "layout")]
+        return option if option in self.options else LAYOUTS[0]
 
     async def async_select_option(self, option):
         self.terminal.change_settings({"layout": LAYOUTS.index(option)})

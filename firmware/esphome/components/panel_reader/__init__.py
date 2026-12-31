@@ -2,6 +2,7 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import rc522, spi
+from esphome.components.esp32 import include_builtin_idf_component
 from esphome.const import CONF_ID, CONF_RESET_PIN
 
 DEPENDENCIES = ["spi"]
@@ -15,6 +16,9 @@ CONFIG_SCHEMA = cv.All(
 FINAL_VALIDATE_SCHEMA = spi.final_validate_device_schema("panel_reader", require_mosi=True, require_miso=True)
 
 async def to_code(config):
+    # Treiber für die einstellbaren Bauteile in panel_io.h.
+    for name in ("esp_adc", "esp_driver_ledc", "esp_driver_rmt"):
+        include_builtin_idf_component(name)
     reader = cg.new_Pvariable(config[CONF_ID])
     await rc522.setup_rc522(reader, config)
     await spi.register_spi_device(reader, config)

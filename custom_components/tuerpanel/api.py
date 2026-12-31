@@ -9,7 +9,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import callback
 
 from .i18n import HomeAssistantError
-from . import blueprints, model
+from . import blueprints, hardware, model
 from . import protocol as P
 from .registry import DOMAIN
 
@@ -29,8 +29,8 @@ def _terminal(hass, msg):
 def _live(t):
     return {
         "rev": t.rev, "muted": t.muted, "limits": {str(k): v for k, v in t.limits.items()},
-        "online": t.connected, "link": t.link, "version": t.version, "status": t.status_view(), "tags": t.tag_list(), "ident": t.ident, "motion": t.motion, "firmware": t.firmware_view(), "sync": t.sync,
-        "ringing": t.ringing, "channels": [t.port_state(f"light{i}") == "on" for i in (1, 2, 3)],
+        "online": t.connected, "link": t.link, "version": t.version, "status": t.status_view(), "tags": t.tag_list(), "codes": t.code_list(), "ident": t.ident, "activity": t.activity_view(), "motion": t.motion, "hardware": t.hw.view(), "firmware": t.firmware_view(), "sync": t.sync,
+        "ringing": t.ringing, "channels": t.channel_states(), "approval": t.approval_view(),
         "log": list(t.log), "names": [t.display_name(u) for u in t.cfg["users"]],
         "problems": [t.identity(u)[2] if u["kind"] else None for u in t.cfg["users"]],
     }
@@ -60,8 +60,10 @@ async def ws_get(hass, connection, msg):
     persons = {s.attributes.get("user_id"): s.entity_id for s in hass.states.async_all("person")}
     connection.send_result(msg["id"], {
         "title": t.entry.title, "config": t.cfg, "schemes": model.SCHEMES, "blueprints": blueprints.available(hass), "live": _live(t), "catalog": P.CATALOG,
-        "empty_user": model.empty_user(), "ports": t.own_entities(),
-        "domains": {"toggle": list(model.TOGGLE), "trigger": list(model.TRIGGER),
+        "empty_user": model.empty_user(), "empty_code": model.empty_code(), "empty_prefix": model.empty_prefix(), "empty_key": model.empty_key(), "ports": t.own_entities(),
+        "grid": {"tiles": model.default_grid(), "kinds": list(P.TILE_KINDS), "chan": P.TILE_CHAN, "sensor": P.TILE_SENSOR,
+                 "entities": model.GRID_ENTITIES, "layout": P.GRID},
+        "domains": {"toggle": list(model.TOGGLE), "trigger": list(model.TRIGGER), "sensor": model.SENSOR_DOMAINS,
                     "condition": model.CONDITION_DOMAINS, "notify": model.NOTIFY_DOMAINS},
         "accounts": sorted(({"id": u.id, "name": u.name or "?", "active": u.is_active, "admin": u.is_admin,
                              "person": persons.get(u.id)} for u in t.accounts.values()),
@@ -120,14 +122,25 @@ async def ws_command(hass, connection, msg):
         await t.check_updates()
     elif cmd == "update":
         await t.install_update()
+    elif cmd == "hw_release":
+        await t.hw.release()
+    elif cmd == "hw_refresh":
+        await t.hw.refresh()
     elif cmd == "identify":
         await t.identify()
     elif cmd in ("mute_bell", "mute_all"):
         t.set_mute(cmd, bool(slot))
     elif cmd in ("block_tag", "unblock_tag"):
         t.block_tag(slot, cmd == "block_tag")
+    elif cmd in ("approve", "refuse"):
+        if not t.decide(cmd == "approve"):
+            raise HomeAssistantError("Es wartet gerade niemand auf eine Freigabe.")
     elif cmd == "delete_tag" and 1 <= slot <= P.TAGS:
         await t.delete_tag(slot)
+    elif cmd == "enter_code" and 1 <= slot <= P.CODES:
+        await t.enter_code(slot)
+    elif cmd == "delete_code" and 1 <= slot <= P.CODES:
+        await t.delete_code(slot)
     elif cmd in COMMANDS:
         await t.send_command(COMMANDS[cmd], admin=True)
     elif cmd in SLOT_COMMANDS and 1 <= slot <= model.SLOTS:
@@ -150,6 +163,18 @@ async def ws_set_pin(hass, connection, msg):
     connection.send_result(msg["id"])
 
 
+@_schema("set_code", entry_id=str, code=int, pin=str)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_set_code(hass, connection, msg):
+    t = _terminal(hass, msg)
+    if not 1 <= msg["code"] <= P.CODES or not re.fullmatch(r"[0-9]{4}|[0-9]{6}", msg["pin"]):
+        connection.send_error(msg["id"], "invalid", "Die PIN muss aus 4 oder 6 Ziffern bestehen.")
+        return
+    await t.set_code(msg["code"], msg["pin"])
+    connection.send_result(msg["id"])
+
+
 @_schema("enroll", entry_id=str, slot=int, name=str)
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -167,6 +192,17 @@ async def ws_enroll(hass, connection, msg):
 @callback
 def ws_rename_tag(hass, connection, msg):
     _terminal(hass, msg).rename_tag(msg["tag"], msg["name"])
+    connection.send_result(msg["id"])
+
+
+@_schema("move_tag", entry_id=str, tag=int, slot=int)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_move_tag(hass, connection, msg):
+    if not 1 <= msg["tag"] <= P.TAGS or not 1 <= msg["slot"] <= model.SLOTS:
+        connection.send_error(msg["id"], "invalid", "Unbekannter Benutzerplatz.")
+        return
+    await _terminal(hass, msg).move_tag(msg["tag"], msg["slot"])
     connection.send_result(msg["id"])
 
 
@@ -195,12 +231,42 @@ async def ws_message(hass, connection, msg):
     connection.send_result(msg["id"])
 
 
+@_schema("hardware", entry_id=str, layout=dict, names=list, base=int)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_hardware(hass, connection, msg):
+    t = _terminal(hass, msg)
+    try:
+        await t.hw.apply(msg["layout"], msg["names"], msg["base"])
+    except hardware.Invalid as err:
+        connection.send_error(msg["id"], "invalid", t.tr(str(err)))
+        return
+    connection.send_result(msg["id"])
+
+
+@_schema("hardware_set", entry_id=str, slot=int, value=int)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_hardware_set(hass, connection, msg):
+    await _terminal(hass, msg).hw.set(msg["slot"], msg["value"])
+    connection.send_result(msg["id"])
+
+
 @_schema("upload_firmware", entry_id=str, data=str)
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_upload_firmware(hass, connection, msg):
     await _terminal(hass, msg).install_update(msg["data"])
     connection.send_result(msg["id"])
+
+
+@_schema("values", entry_id=str, entities=[str])
+@websocket_api.require_admin
+@callback
+def ws_values(hass, connection, msg):
+    """Werte für die Vorschau des Rasters."""
+    t = _terminal(hass, msg)
+    connection.send_result(msg["id"], {e: t.sensor_value(e) for e in msg["entities"][:model.GRID_ENTITIES]})
 
 
 @_schema("set_hotspot", entry_id=str, password=str)
@@ -222,10 +288,12 @@ def ws_subscribe(hass, connection, msg):
         connection.send_event(msg["id"], _live(t))
 
     t.listeners.add(forward)
+    if t.activity not in (None, "ready"):
+        t.refresh_activity()
     connection.subscriptions[msg["id"]] = lambda: t.listeners.discard(forward)
     connection.send_result(msg["id"])
 
 
 def register(hass):
-    for handler in (ws_list, ws_get, ws_config, ws_save, ws_limit, ws_message, ws_command, ws_set_pin, ws_enroll, ws_rename_tag, ws_upload_firmware, ws_set_hotspot, ws_subscribe):
+    for handler in (ws_list, ws_get, ws_config, ws_save, ws_limit, ws_message, ws_command, ws_set_pin, ws_set_code, ws_enroll, ws_rename_tag, ws_move_tag, ws_upload_firmware, ws_hardware, ws_hardware_set, ws_values, ws_set_hotspot, ws_subscribe):
         websocket_api.async_register_command(hass, handler)

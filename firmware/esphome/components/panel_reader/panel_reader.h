@@ -14,12 +14,10 @@ class Reader final : public rc522::RC522,
   Phase phase_=START;
   uint32_t since_=0;
   uint8_t version_=0;
+  int cs_no_=0, rst_no_=0;
+  bool off_=false;
   void failed() {
-#ifdef USE_ESP32_VARIANT_ESP32H2
-    ESP_LOGW("panel.rfid","SPI FEHLER. 3V3, GND, SDA/CS=11, RST=12, SCK=4, MOSI=5, MISO=0 pruefen. Neuer Test in 5 s.");
-#else
-    ESP_LOGW("panel.rfid","SPI FEHLER. 3V3, GND, SDA/CS, RST, SCK, MOSI und MISO pruefen. Neuer Test in 5 s.");
-#endif
+    ESP_LOGW("panel.rfid","SPI FEHLER. 3V3, GND, SDA/CS=%d, RST=%d, SCK, MOSI und MISO pruefen. Neuer Test in 5 s.",cs_no_,rst_no_);
     since_=millis();
     phase_=FAILED;
   }
@@ -39,7 +37,15 @@ class Reader final : public rc522::RC522,
   }
  public:
   bool bus_ok() const { return phase_==READY && error_counter_==0; }
+  // Vor setup() aufrufen.
+  void place(int cs, int rst) {
+    cs_no_=cs; rst_no_=rst;
+    static_cast<InternalGPIOPin*>(cs_)->set_pin(gpio_num_t(cs));
+    static_cast<InternalGPIOPin*>(reset_pin_)->set_pin(gpio_num_t(rst));
+  }
+  void off() { off_=true; }
   void setup() override {
+    if(off_){this->disable_loop();return;}
     // The stock RC522 also invokes setup() from inside await_transceive_.
     // Only register once and restart on the next loop, after it returns.
     if(phase_==START){
@@ -50,6 +56,7 @@ class Reader final : public rc522::RC522,
     phase_=PULSE;
   }
   void loop() override {
+    if(off_)return;
     const uint32_t now=millis();
     if(phase_==FAILED && now-since_>=5000) phase_=PULSE;
     if(phase_==PULSE) {

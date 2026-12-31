@@ -116,3 +116,33 @@ hide_message:
       selector:
         config_entry:
           integration: tuerpanel
+
+set_two_factor:
+  target:
+    entity:
+      integration: tuerpanel
+      domain: switch
+      capabilities:
+        tuerpanel_role: [user]
+  fields:
+    required:
+      required: true
+      default: true
+      selector:
+        boolean:
+
+set_personal_message:
+  target:
+    entity:
+      integration: tuerpanel
+      domain: switch
+      capabilities:
+        tuerpanel_role: [user]
+  fields:
+    message:
+      selector:
+        text:
+    once:
+      default: true
+      selector:
+        boolean:

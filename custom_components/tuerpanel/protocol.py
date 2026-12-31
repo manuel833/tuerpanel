@@ -33,7 +33,7 @@ MENU_GRANT = 10000000
 DENY = 8000000
 # Ablehnung mit eigenem Text auf dem Display: Basis + (Anfrage - 1000000)
 DENY_WHY = {"time": 7200000, "day": 7200000, "expired": 7600000,
-            "disabled": 8500000, "tag_blocked": 8500000, "inactive": 8500000, "condition": 9400000}
+            "disabled": 8500000, "tag_blocked": 8500000, "code_blocked": 8500000, "inactive": 8500000, "condition": 9400000}
 HELLO, STATUS, EVENT, NACK, ECHO, ACK, HASH = 8000000, 8100000, 8200000, 8300000, 8400000, 13000000, 15000000
 STOCK, PINS, TAGINFO, SEEN, PIN_OK, FIRMWARE = 8500000, 8800000, 9000000, 9800000, 9900000, 10000000
 ALIVE = 12500000
@@ -41,6 +41,11 @@ DISPLAY = 12600000  # + Diagonale des Displays in Zehntelzoll
 CMD_DISPLAY = 85
 DISPLAY_SINCE = "0.13.0"
 LARGE, SMALL = 40, 28
+# Ab 0.14.1 meldet das Gerät, ob es bereit ist. Der Befehl fragt den Stand ab und schaltet die Meldungen ein.
+# STATE meldet den Stand, REFUSED und TAKEN beantworten einen Befehl.
+STATE, REFUSED, TAKEN, CMD_STATE = 12610000, 12610100, 12610200, 90
+STATE_SINCE = "0.14.1"
+STATES = ("ready", "learn", "pinset", "enter", "menu", "ring", "check", "notice", "ident", "calibrate", "other")
 SHORT_PIN_SINCE = "0.8.0"
 ALIVE_SINCE = "0.7.0"  # ab hier sendet das Gerät Lebenszeichen
 EXT_SINCE = "0.9.1"  # ab hier gibt es die Erweiterungen unten
@@ -55,10 +60,60 @@ WEATHER = {"sunny": 1, "clear-night": 2, "partlycloudy": 3, "cloudy": 4, "rainy"
            "fog": 8, "windy": 9, "windy-variant": 9, "exceptional": 4}
 TWOFA = 1400000  # Anfrage mit Schlüssel und PIN, Aufbau wie ab 1000000
 EXT_UP = 14100000
+# Ab 0.14.0: weitere Codes und Vorwahlen. Alles steht in einer einzigen Anfrage.
+CODES, PREFIXES = CATALOG["codes"], CATALOG["prefixes"]
+PIN_SLOTS = USERS + CODES  # Plätze ab USERS + 1 sind weitere Codes
+CODES_SINCE = "0.14.0"
+CMD_DEL_CODE, CMD_GET_CODE = 800, 900
+CODE_LOCAL, CODE_OWNER = 10000, 11000  # + (Code - 1) * 32 + Besitzer
+CODEINFO = 12700000
+XREQ, XNONCE = 300000, 60  # PIN mit Vorwahl oder weiterer Code
+XSPAN = 2 * PIN_SLOTS * (PREFIXES + 1) * XNONCE
+XBOTH, XBOTH_NONCE = 400000, 15  # Schlüssel und PIN mit Vorwahl
+XBOTH_SPAN = USERS * TAGS * PREFIXES * XBOTH_NONCE
+XREPLY, XTOKEN = 600000, 10000  # + Art * XTOKEN + Anfrage % XTOKEN
+XDENY = {None: 0, "time": 1, "day": 1, "expired": 2, "disabled": 3, "tag_blocked": 3, "code_blocked": 3,
+         "inactive": 3, "condition": 4, "no_prefix": 5, "unknown_prefix": 5}
+XMENU, XGRANT = 6, 14  # XGRANT + Vorwahl, XGRANT + PREFIXES ohne Namen
+# Ab 0.15.0: weitere Einträge, Auswahl, Freigabe am Handy und zusätzliche Kanäle.
+PLUS_SINCE = "0.15.0"
+NEW_FIRST, NEW_SETTINGS, CHANNELS = CATALOG["new_first"], CATALOG["new_settings"], CATALOG["channels"]
+NEW_TEXT, NEW_SETTING = 512, 544  # Kennungen der Einträge ab 0.15.0
+NEW_UP = 12000000
+CMD_FAILED, MOVE_TAG, CHAN_SET, CHAN_UP = 86, 12000, 3000, 12900000
+# Neue Antworten auf jede Anfrage: ext-Art 7 = Art * 256 + Anfrage % 256.
+NWHY = {"failed": 0, "refused": 1, "noanswer": 2, "early": 3, "no_prefix": 4, "unknown_prefix": 4, "prefix_blocked": 4}
+NGRANT, NHOLD, NWAIT, NMENU = 8, 32, 64, 128  # NHOLD + Wartezeit in 5-Sekunden-Schritten
+# Auswahl: Basis + Maske * 16 + Anfrage % 16. Bit 0 gewöhnlicher Zutritt, Bit d + 1 Vorwahl d, Bit 11 eigene Aktionen.
+CHOOSE, CHOOSE_BITS = 850000, 12
+PICK, PICK_TOKEN = 210000, 5000  # + (Ziel + 1) * PICK_TOKEN + Anfrage % PICK_TOKEN
+# Ab 0.15.1: einstellbare Hardware. Die Belegung selbst steht in hardware.py.
+HW = CATALOG["hardware"]
+HW_SINCE = "0.15.1"
+HW_WORDS = 6 + 2 * HW["parts"]
+# Meldungen liegen unter den übrigen, wo das Gerät sonst nichts sendet.
+HW_HEAD, HW_WORD, HW_RESULT, HW_ECHO, HW_VALUE = 3000000, 3140000, 3180000, 3181000, 3200000
+# Befehle in der oberen Hälfte von Rahmen 5, Farben in Rahmen 6 der Erweiterung.
+HW_DOWN, HW_COMMIT, HW_SET, HW_CMD, HW_COLOR = 1 << 17, 65536, 81920, 86016, 65536
+HW_NA = 8191
+HW_RESULTS = ("ok", "crc", "invalid", "busy", "store", "same")
+HW_COMMANDS = ("head", "dump", "begin", "release", "states")
+# Ab 0.16.0: eigenes Raster auf der Startseite.
+GRID_SINCE, GRID = "0.16.0", 2
+GRID_FIRST, GRID_SETTINGS, TILES, SENSORS = (CATALOG[k] for k in ("grid_first", "grid_settings", "tiles", "sensors"))
+GRID_TEXT, GRID_SETTING, GRID_VALUE = 600, 616, 640  # Namen der Sensoren, Einstellungen, flüchtige Sensorwerte
+GRID_DOWN, GRID_UP = 15400000, 12300000  # + 18 Bit bzw. + (Kennung << 12) + Prüfsumme
+GRID_END = 160  # Abschluss eines Textes im Rahmen der Art 3
+CMD_FRESH = 91  # Die Sensorwerte gelten weiter.
+TILE_ASK, ASK_TOKEN = 12620000, 64  # + Kanal * ASK_TOKEN + Anfrage % ASK_TOKEN, geht der Anmeldung voraus
+TILE_ACT = 12630000  # + Kanal * 2 + Zustand, nach einer Anmeldung
+TILE_KINDS = ("pin", "menu", "bell", "title", "clock", "weather")  # auf dem Gerät ab 1
+TILE_CHAN, TILE_SENSOR = 8, 20
+GRID_COLS = 2
 RESET_ITEM = 255
 PIN_ITEM = 1000
 FNV0 = 2166136261
-EVENTS = {1: "unknown_card", 2: "wrong_pin", 3: "lockout", 4: "ident_on", 5: "ident_off", 6: "motion_off", 7: "motion_on"}
+EVENTS = {1: "unknown_card", 2: "wrong_pin", 3: "lockout", 4: "ident_on", 5: "ident_off", 6: "motion_off", 7: "motion_on", 8: "cancelled"}
 
 
 def parse_version(version):
@@ -82,6 +137,35 @@ def has_ext(version):
     return (parse_version(version) or (0,)) >= parse_version(EXT_SINCE)
 
 
+def has_codes(version):
+    return (parse_version(version) or (0,)) >= parse_version(CODES_SINCE)
+
+
+def has_state(version):
+    return (parse_version(version) or (0,)) >= parse_version(STATE_SINCE)
+
+
+def has_plus(version):
+    return (parse_version(version) or (0,)) >= parse_version(PLUS_SINCE)
+
+
+def has_hw(version):
+    return (parse_version(version) or (0,)) >= parse_version(HW_SINCE)
+
+
+def has_grid(version):
+    return (parse_version(version) or (0,)) >= parse_version(GRID_SINCE)
+
+
+def grid_rows(display):
+    return 4 if display == SMALL else 5
+
+
+def tile_code(what, x, y, w, h, accent=False):
+    """Eine Kachel in 12 Bit: Inhalt, Feld, doppelte Breite, doppelte Höhe, Hervorhebung."""
+    return what | (y * GRID_COLS + x) << 5 | (w - 1) << 9 | (h - 1) << 10 | int(accent) << 11
+
+
 def integer(value):
     try:
         number = float(value)
@@ -99,11 +183,86 @@ def request_number(value):
     request = integer(value)
     if request is None:
         return None
-    return request if 1000000 <= request < 1000000 + SPAN or two_factor(request) else None
+    return request if 1000000 <= request < 1000000 + SPAN or two_factor(request) or extended(request) or picked(request) else None
+
+
+def picked(request):
+    return PICK <= request < PICK + CHOOSE_BITS * PICK_TOKEN
+
+
+def decode_pick(request):
+    """(Gewähltes Ziel, Kennung der ursprünglichen Anfrage)."""
+    choice, token = divmod(request - PICK, PICK_TOKEN)
+    return choice - 1, token
+
+
+def _nreply(request, op):
+    return _ext(7, op * 256 + request % 256)
+
+
+def choose(request, targets):
+    return CHOOSE + sum(1 << (t + 1) for t in set(targets)) * 16 + request % 16
+
+
+def hold(request, seconds):
+    """Lässt das Gerät auf eine Bestätigung warten."""
+    return _nreply(request, NHOLD + max(1, min(31, math.ceil(seconds / 5))))
+
+
+def wait_more(request):
+    """Verlängert die Prüfung, während die Aktionen laufen."""
+    return _nreply(request, NWAIT)
+
+
+def weak_pin(pin):
+    """Gleiche Ziffern, Folgen und wiederholte Muster. Gleiche Regel wie in der Firmware."""
+    d = [int(c) for c in pin]
+    steps = {b - a for a, b in zip(d, d[1:])}
+    return steps in ({0}, {1}, {-1}) or any(len(d) % n == 0 and d == d[:n] * (len(d) // n) for n in (2, 3))
+
+
+def _xboth(request):
+    return XBOTH <= request < XBOTH + XBOTH_SPAN
+
+
+def extended(request):
+    return XREQ <= request < XREQ + XSPAN or _xboth(request)
 
 
 def two_factor(request):
-    return TWOFA <= request < TWOFA + SPAN
+    return TWOFA <= request < TWOFA + SPAN or _xboth(request)
+
+
+def _decode_x(request):
+    """(Platz, Schlüssel, Zweck, Code oder 0, Vorwahl oder -1)."""
+    if _xboth(request):
+        v, prefix = divmod((request - XBOTH) // XBOTH_NONCE, PREFIXES)
+        slot, tag = divmod(v, TAGS)
+        return slot + 1, tag + 1, "access", 0, prefix
+    v, choice = divmod((request - XREQ) // XNONCE, PREFIXES + 1)
+    menu, cred = divmod(v, PIN_SLOTS)
+    slot, code = (cred + 1, 0) if cred < USERS else (0, cred - USERS + 1)
+    return slot, 0, "menu" if menu else "access", code, choice - 1
+
+
+def request_extra(request):
+    """(Nummer des weiteren Codes oder 0, Vorwahl oder -1)."""
+    return _decode_x(request)[3:] if extended(request) else (0, -1)
+
+
+def _xreply(request, op):
+    return XREPLY + op * XTOKEN + request % XTOKEN
+
+
+def grant(request, target=-1):
+    """target: -1 gewöhnlicher Zutritt, 0..9 Vorwahl, PREFIXES eigene Aktionen. Nur der gewöhnliche gibt das Freigabesignal."""
+    if target < 0:
+        return request
+    return _xreply(request, XGRANT + target) if extended(request) else _nreply(request, NGRANT + target)
+
+
+def code_command(base, code, owner):
+    return base + (code - 1) * 32 + owner
 
 
 def _offset(request):
@@ -111,7 +270,10 @@ def _offset(request):
 
 
 def decode_request(request):
-    """(Benutzerplatz, Schlüsselnummer oder 0, Methode, Zweck)."""
+    """(Benutzerplatz, Schlüsselnummer oder 0, Methode, Zweck). Bei weiteren Codes ist der Platz 0."""
+    if extended(request):
+        slot, tag, purpose, *_ = _decode_x(request)
+        return slot, tag, "pin", purpose
     v, tag = divmod(_offset(request) // 90, TAGS + 1)
     kind, slot = divmod(v, USERS)
     return slot + 1, tag, ("pin" if kind & 1 else "rfid"), ("menu" if kind >= 2 else "access")
@@ -122,28 +284,57 @@ def request_kind(request):
     return decode_request(request)[2:]
 
 
-def stock(tags, pins):
-    """Prüfsumme des Bestands. tags: {Nummer: (Besitzer, Kennung)}, pins: Bitmaske."""
+def stock(tags, pins, codes=None):
+    """Prüfsumme des Bestands. tags, codes: {Nummer: (Besitzer, Kennung)}, pins: Bitmaske."""
     h = FNV0
     for i in range(TAGS):
         if i + 1 in tags:
             owner, fp = tags[i + 1]
             h = fnv(h, [i, owner, fp])
-    return fnv(h, pins.to_bytes(4, "little")) & 0x3FFFF
+    h = fnv(h, pins.to_bytes(4, "little"))
+    for i in range(CODES):
+        if codes and i + 1 in codes:
+            h = fnv(h, [i, *codes[i + 1]])
+    return h & 0x3FFFF
 
 
 def menu_grant(request, mask):
+    if mask > 7:
+        return _nreply(request, NMENU + (mask & 511))
+    if extended(request):
+        return _xreply(request, XMENU + (mask & 7))
     return MENU_GRANT + (mask & 7) * 400000 + _offset(request)
 
 
-def deny(request, reason=None):
+def deny(request, reason=None, plus=False):
+    """plus: Die Firmware kennt die Ablehnungen ab 0.15.0."""
+    if reason in NWHY and (plus or picked(request)) and not (extended(request) and reason in XDENY):
+        return _nreply(request, NWHY[reason])
+    if picked(request):
+        return _xreply(request, XDENY.get(reason, 0))
+    if extended(request):
+        return _xreply(request, XDENY.get(reason, 0))
     base = DENY_WHY.get(reason)
     return base + _offset(request) if base else request + DENY
 
 
 def parse_uplink(value):
     v = integer(value)
-    if v is None or v < HELLO:
+    if v is None:
+        return None
+    if HW_HEAD <= v < HW_HEAD + 8 * 16384:
+        head, crc = divmod(v - HW_HEAD, 16384)
+        return "hw_head", (head % 4, head >= 4, crc)
+    if HW_WORD <= v < HW_WORD + HW_WORDS * 2048:
+        return "hw_word", divmod(v - HW_WORD, 2048)
+    if HW_RESULT <= v < HW_RESULT + len(HW_RESULTS):
+        return "hw_result", HW_RESULTS[v - HW_RESULT]
+    if v == HW_ECHO:
+        return "hw_echo", 0
+    if HW_VALUE <= v < HW_VALUE + HW["parts"] * 4 * 8192:
+        i, value = divmod(v - HW_VALUE, 8192)
+        return "hw_value", (*divmod(i, 4), None if value == HW_NA else value)
+    if v < HELLO:
         return None
     if v < STATUS:
         return "hello", v - HELLO
@@ -165,15 +356,38 @@ def parse_uplink(value):
         return "tag", (i + 1, *divmod(info, 256))
     if SEEN <= v < SEEN + (TAGS + 1) * 32:
         return "seen", divmod(v - SEEN, 32)
-    if PIN_OK < v <= PIN_OK + USERS:
+    if PIN_OK < v <= PIN_OK + PIN_SLOTS:
         return "ack", (PIN_ITEM + v - PIN_OK, 0)
     if FIRMWARE <= v < FIRMWARE + 2000000:
         major, rest = divmod(v - FIRMWARE, 10000)
         return "firmware", "%d.%d.%d" % (major, *divmod(rest, 100))
+    if NEW_UP <= v < NEW_UP + (64 << 12) + 64:
+        v -= NEW_UP
+        return ("ack", (NEW_TEXT + (v >> 12), v & 0xFFF)) if v < 64 << 12 else ("nack", NEW_TEXT + v - (64 << 12))
+    if CHAN_UP <= v < CHAN_UP + 2 * CHANNELS:
+        i, on = divmod(v - CHAN_UP, 2)
+        return "channel", (i, bool(on))
+    if GRID_UP <= v < GRID_UP + (48 << 12) + 48:
+        v -= GRID_UP
+        return ("ack", (GRID_TEXT + (v >> 12), v & 0xFFF)) if v < 48 << 12 else ("nack", GRID_TEXT + v - (48 << 12))
+    if TILE_ASK <= v < TILE_ASK + CHANNELS * ASK_TOKEN:
+        return "tile_ask", divmod(v - TILE_ASK, ASK_TOKEN)
+    if TILE_ACT <= v < TILE_ACT + 2 * CHANNELS:
+        i, on = divmod(v - TILE_ACT, 2)
+        return "tile", (i, bool(on))
     if ALIVE <= v < ALIVE + 2:
         return "alive", v - ALIVE
     if v in (DISPLAY + LARGE, DISPLAY + SMALL):
         return "display", v - DISPLAY
+    if CODEINFO <= v < CODEINFO + CODES * 8192:
+        i, info = divmod(v - CODEINFO, 8192)
+        return "code", (i + 1, *divmod(info, 256))
+    if STATE <= v < STATE + len(STATES):
+        return "state", STATES[v - STATE]
+    if REFUSED <= v < REFUSED + len(STATES):
+        return "refused", STATES[v - REFUSED]
+    if TAKEN <= v < TAKEN + len(STATES):
+        return "taken", STATES[v - TAKEN]
     if ACK <= v < ACK + (256 << 12):
         return "ack", ((v - ACK) >> 12, (v - ACK) & 0xFFF)
     if EXT_UP <= v < EXT_UP + 800000:
@@ -231,10 +445,21 @@ def _ext(kind, payload):
 
 
 def text_item(i):
-    return i if i < BASE_TEXTS else EXT_TEXT + i - BASE_TEXTS
+    if i < BASE_TEXTS:
+        return i
+    if i >= GRID_FIRST:
+        return GRID_TEXT + i - GRID_FIRST
+    if i >= NEW_FIRST:
+        return NEW_TEXT + i - NEW_FIRST
+    k = EXT_TEXT + i - BASE_TEXTS
+    return k if k < MSG_TITLE else k + 2
 
 
 def setting_item(i):
+    if i >= GRID_SETTINGS:
+        return GRID_SETTING + i - GRID_SETTINGS
+    if i >= NEW_SETTINGS:
+        return NEW_SETTING + i - NEW_SETTINGS
     return 128 + i if i < BASE_SETTINGS else EXT_SETTING + i - BASE_SETTINGS
 
 
@@ -253,10 +478,32 @@ def message_frame(seconds, style="info", sound=False):
     return _ext(6, max(3, min(3600, seconds)) | MSG_STYLES[style] << 12 | int(sound) << 14)
 
 
+def hw_command(name):
+    return _ext(5, HW_DOWN + HW_CMD + HW_COMMANDS.index(name))
+
+
+def hw_word(i, value):
+    return _ext(5, HW_DOWN + (i << 11 | value))
+
+
+def hw_commit(crc):
+    return _ext(5, HW_DOWN + HW_COMMIT + crc)
+
+
+def hw_set(slot, value):
+    return _ext(5, HW_DOWN + HW_SET + (slot << 7 | value))
+
+
+def hw_color(strip, rgb):
+    """strip: Nummer des LED-Streifens in der Reihenfolge der Plätze."""
+    return _ext(6, HW_COLOR + strip * 65536 + rgb)
+
+
 def missing(version):
     """Einträge, die erst eine neuere Firmware kennt."""
     have = parse_version(version) or (0,)
     return ([text_item(t["id"]) for t in CATALOG["texts"] if "since" in t and have < parse_version(t["since"])]
+            + [text_item(INTERNAL[k]) for k, since in CATALOG["internal_since"].items() if have < parse_version(since)]
             + [setting_item(s["id"]) for s in CATALOG["settings"] if "since" in s and have < parse_version(s["since"])])
 
 
@@ -290,34 +537,75 @@ def reset_frames():
 
 
 def is_setting(item):
-    return 128 <= item < RESET_ITEM or item >= EXT_SETTING
+    return 128 <= item < RESET_ITEM or EXT_SETTING <= item < NEW_TEXT or NEW_SETTING <= item < GRID_TEXT or GRID_SETTING <= item < GRID_VALUE or item >= PIN_ITEM
+
+
+def volatile(item):
+    return item in (MSG_TITLE, MSG_BODY) or item >= GRID_VALUE
 
 
 def item_name(item):
-    if item >= EXT_SETTING:
+    if item >= GRID_VALUE:
+        return f"Wert von Sensor {item - GRID_VALUE + 1}"
+    if item >= GRID_SETTING:
+        return CATALOG["settings"][GRID_SETTINGS + item - GRID_SETTING]["label"]
+    if item >= GRID_TEXT:
+        return f"Name von Sensor {item - GRID_TEXT + 1}"
+    if item >= NEW_SETTING:
+        return CATALOG["settings"][NEW_SETTINGS + item - NEW_SETTING]["label"]
+    if item >= NEW_TEXT:
+        item = NEW_FIRST + item - NEW_TEXT
+    elif item >= EXT_SETTING:
         return CATALOG["settings"][BASE_SETTINGS + item - EXT_SETTING]["label"]
-    if item >= EXT_TEXT:
-        item = BASE_TEXTS + item - EXT_TEXT
+    elif item >= EXT_TEXT:
+        item = BASE_TEXTS + item - EXT_TEXT - (2 if item > MSG_BODY else 0)
     elif item >= 128:
         return CATALOG["settings"][item - 128]["label"]
     for t in CATALOG["texts"]:
         if t["id"] == item:
             return t["label"]
     key = next((k for k, v in INTERNAL.items() if v == item), "")
-    names = {"user": "Name von Benutzer", "greet": "Begrüßung von Benutzer", "chan": "Name von Kanal"}
-    return f"{names.get(key[:-1], 'Eintrag')} {key[-1:]}"
+    names = {"user": "Name von Benutzer", "greet": "Begrüßung von Benutzer", "chan": "Name von Kanal", "prefix": "Name von Vorwahl"}
+    stem = key.rstrip("0123456789")
+    return f"{names.get(stem, 'Eintrag')} {key[len(stem):]}"
 
 
 def echo_for(frame):
     """Erwartete Empfangsbestätigung für einen einzeln bestätigten Rahmen."""
+    if frame >= GRID_DOWN:
+        return 100 + ((frame - GRID_DOWN) >> 1 & 31)
     v = frame - (EXT if frame >= EXT else FRAME)
-    if v >> (18 if frame >= EXT else 20) == 0:
+    if v >> (18 if frame >= EXT else 20) in ((0, 1) if frame >= EXT else (0,)):
         return 100 + ((v >> 1) & 31)
     return (v & 0xFFFFF) >> 15
 
 
 def item_frames(item, value, seq=0, acked=False):
     """Rahmen und erwartete Prüfsumme für einen Eintrag."""
+    if GRID_SETTING <= item < GRID_VALUE:
+        crc = fnv(FNV0, _num_bytes(item & 255, value)) & 0xFFF
+        return [GRID_DOWN + ((item - GRID_TEXT) << 12 | value)], crc
+    if item >= GRID_TEXT:
+        codes, k = encode(value), item - GRID_TEXT
+        crc = fnv(FNV0, _text_bytes(item & 255, codes)) & 0xFFF
+        frames = [GRID_DOWN + ((k << 12) | (len(codes) << 6) | ((seq & 31) << 1) | int(acked))]
+        padded = codes + [0]
+        for i in range(0, len(codes), 2):
+            frames.append(_frame(1, ((i // 2) << 15) | (padded[i] << 8) | (padded[i + 1] << 1) | int(acked)))
+        frames.append(_frame(3, ((GRID_END + k) << 12) | crc))
+        return frames, crc
+    if item >= NEW_SETTING:
+        crc = fnv(FNV0, _num_bytes(item & 255, value)) & 0xFFF
+        return [_ext(1, (32 + item - NEW_SETTING) << 12 | value)], crc
+    if item >= NEW_TEXT:
+        codes, k = encode(value), item - NEW_TEXT
+        crc = fnv(FNV0, _text_bytes(item & 255, codes)) & 0xFFF
+        frames = [_ext(1, (k << 12) | (len(codes) << 6) | ((seq & 31) << 1) | int(acked))]
+        padded = codes + [0]
+        for i in range(0, len(codes), 2):
+            frames.append(_frame(1, ((i // 2) << 15) | (padded[i] << 8) | (padded[i + 1] << 1) | int(acked)))
+        frames.append(_frame(3, ((BASE_TEXTS + k) << 12) | crc))
+        return frames, crc
     if item >= EXT_SETTING:
         crc = fnv(FNV0, _num_bytes(item & 255, value)) & 0xFFF
         return [_ext(2, ((item - EXT_SETTING) << 12) | value)], crc

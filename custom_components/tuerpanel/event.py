@@ -8,7 +8,7 @@ from .entity import PanelEntity
 
 async def async_setup_entry(hass, entry, async_add_entities):
     t = entry.runtime_data
-    async_add_entities([AccessEvent(t, "access"), BellEvent(t, "doorbell")])
+    async_add_entities([AccessEvent(t, "access"), BellEvent(t, "doorbell"), OutcomeEvent(t, "bell_outcome")])
 
 
 class PanelEvent(PanelEntity, EventEntity):
@@ -28,7 +28,7 @@ class PanelEvent(PanelEntity, EventEntity):
 
 
 class AccessEvent(PanelEvent):
-    _attr_event_types = ["granted", "denied", "login"]
+    _attr_event_types = ["granted", "denied", "login", "requested", "failed"]
     _attr_icon = "mdi:key-chain"
 
     @property
@@ -49,3 +49,14 @@ class BellEvent(PanelEvent):
     def handle(self, entry):
         if entry["type"] == "bell":
             self.fire("ring", entry)
+
+
+class OutcomeEvent(PanelEvent):
+    """Eigene Entität, damit Automationen, die auf jedes Klingeln reagieren, nicht doppelt auslösen."""
+    _attr_event_types = ["answered", "missed"]
+    _attr_icon = "mdi:bell-check"
+
+    @callback
+    def handle(self, entry):
+        if entry["type"] in ("bell_answered", "bell_missed"):
+            self.fire(entry["type"][5:], entry)

@@ -73,8 +73,18 @@ val = lambda k: items[P.setting_item(P.SETTINGS[k]["id"])]
 assert (val("layout"), val("reply2_neg"), val("twofa0"), val("blocked4")) == (1, 1, 1, 512)
 assert items[P.text_item(P.TEXTS["reply1"]["id"])] == "Hallo" and set(items) == set(P.default_items())
 assert set(M.device_items(cfg, names, ["Hof", "", ""], ext=False)) == set(P.default_items(False))
-old = P.missing("0.10.0")
-assert len(old) == 2 and not P.missing("0.10.1") and not P.missing("1.0.0") and len(P.missing_keys("0.9.1")) == 2
+grid = P.missing("0.15.0")
+plus = [i for i in P.missing("0.14.0") if i not in grid]
+new = [i for i in P.missing("0.13.0") if i not in plus + grid]
+old = [i for i in P.missing("0.10.0") if i not in new + plus + grid]
+assert len(plus) == 43 and len(new) == 14 and len(old) == 2 and not P.missing("1.0.0") and len(P.missing_keys("0.9.1")) == 6 + len(P.missing_keys("0.14.0")) == 43 + len(P.missing_keys("0.15.0"))
+assert all(P.NEW_TEXT <= i < P.NEW_TEXT + 64 for i in plus) and P.item_name(P.text_item(P.INTERNAL["chan9"])) == "Name von Kanal 9"
+assert P.CHOOSE >= P.XREPLY + (P.XGRANT + P.PREFIXES + 1) * P.XTOKEN and P.choose(15, range(-1, 11)) < 1000000
+assert P.PICK > P.PREVIEW_BASE + 100999 and P.PICK + P.CHOOSE_BITS * P.PICK_TOKEN <= P.XREQ and P.NEW_UP + (65 << 12) <= P.ALIVE
+assert not {P.MSG_TITLE, P.MSG_BODY} & set(P.default_items()) and P.item_name(P.text_item(P.INTERNAL["prefix9"])) == "Name von Vorwahl 9"
+assert P.XREQ + P.XSPAN <= P.XBOTH and P.XBOTH + P.XBOTH_SPAN <= P.XREPLY and P.XREPLY + (P.XGRANT + P.PREFIXES + 1) * P.XTOKEN <= 1000000
+assert P.CODEINFO + P.CODES * 8192 <= P.ACK and P.pin_frames(P.PIN_SLOTS, "999999")[1] < P.FRAME
+assert P.stock({}, 1, {}) == P.stock({}, 1) != P.stock({}, 1, {1: (2, 3)})
 cfg2 = M.validate({**cfg, "texts": {"nfc_hint": "Karte"}, "settings": {"nfc_anim": 1}})
 assert not set(old) & set(M.device_items(cfg2, names, ["Hof", "", ""], skip=old))
 assert [M.device_items(cfg2, names, ["Hof", "", ""])[i] for i in old] == ["Karte", 1]
@@ -93,6 +103,9 @@ assert P.firmware_info(img.replace(b"esp32s3:", b"esp32s3d28:")) == ("esp32s3d28
 assert P.parse_uplink(P.DISPLAY + 28) == ("display", 28) and P.parse_uplink(P.DISPLAY + 1) is None
 assert P.display_of("0.9.1") == 28 and P.display_of("0.12.0", 28) == 40 and P.display_of("0.13.0", 28) == 28
 assert P.display_of("") == 40 and P.display_of("0.13.0", 0, "esp32d28") == 28 and P.display_of("0.13.0", 0, "esp32") == 40
+assert P.has_state("0.14.1") and not P.has_state("0.13.0") and not P.has_state("")
+assert P.parse_uplink(P.STATE) == ("state", "ready") and P.parse_uplink(P.REFUSED + 1) == ("refused", "learn")
+assert P.parse_uplink(P.TAKEN + 2) == ("taken", "pinset") and P.parse_uplink(P.STATE + len(P.STATES)) is None
 assert P.firmware_info(b"\xff" + img[1:]) is None and P.firmware_info(b"\xe9" + bytes(3000)) is None
 assert P.newer("0.10.0", "0.9.1") and not P.newer("0.10.0", "0.10.0") and not P.newer("0.10.0", "")
 cfg = M.defaults()
@@ -110,6 +123,119 @@ for folder in ("firmware/sd-karte/mp3", "custom_components/tuerpanel/frontend/so
 sources = json.loads((root / "tools/sound_sources.json").read_text(encoding="utf-8"))["sounds"]
 assert all(e["license"] == "CC0-1.0" and e["url"].startswith("https://") for e in sources)
 assert {str(e["track"]) for e in sources} == {n for n in P.CATALOG["sounds"] if int(n) > 100}
+# Vorwahlen und weitere Codes
+cfg = M.defaults()
+cfg["users"][0].update(kind="guest", name="A", enabled=True, prefixes=[1, 5])
+cfg["prefixes"][1].update(on=True, name="Tor", actions=[{"entity": "cover.tor", "op": "on"}])
+cfg["codes"][0].update(owner=1, name="Garten", target=1, prefixes=[1], start="08:00", end="12:00")
+cfg["codes"][1].update(owner=1, target=5)
+cfg["codes"][2].update(owner=2)
+cfg = M.validate(cfg)
+assert M.validate(cfg) == cfg and cfg["users"][0]["prefixes"] == [1]
+assert not cfg["codes"][1]["enabled"] and cfg["codes"][1]["target"] == M.OWN and cfg["codes"][2] == M.empty_code()
+items = M.device_items(cfg, names, ["Hof", "", ""])
+assert val("prefix0") == 2 and items[P.text_item(P.INTERNAL["prefix1"])] == "Tor"
+u, c, at = cfg["users"][0], cfg["codes"][0], datetime(2026, 12, 28, 9)
+assert M.resolve(cfg, u, None, -1, "access", at) == (M.DIRECT, None)
+assert M.resolve(cfg, u, None, 1, "access", at) == (1, None)
+assert M.resolve(cfg, {**u, "prefixes": []}, None, 1, "access", at)[1] == "no_prefix"
+assert M.resolve(cfg, u, None, 4, "access", at)[1] == "unknown_prefix"
+assert M.resolve(cfg, {**u, "direct": False}, None, -1, "access", at)[1] == "no_prefix"
+assert M.resolve(cfg, u, c, -1, "access", at) == (1, None)
+assert M.resolve(cfg, u, c, -1, "access", mon)[1] == "time"
+assert M.resolve(cfg, u, c, -1, "menu", at)[1] == "no_channels"
+assert M.resolve(cfg, u, {**c, "enabled": False}, -1, "access", at)[1] == "code_blocked"
+# Erweiterungen ab 0.15.0
+assert M.check_rules({**u, "since": "2026-12-29"}, "pin", "access", at) == "early"
+w = {**u, "days": [0], "start": "08:00", "end": "10:00", "windows": [{"days": [0], "start": "14:00", "end": "16:00"}, {"days": [5], "start": "", "end": ""}]}
+assert M.check_rules(w, "pin", "access", datetime(2026, 12, 28, 15)) is None
+assert M.check_rules(w, "pin", "access", datetime(2026, 12, 28, 12)) == "time"
+assert M.check_rules(w, "pin", "access", datetime(2027, 1, 2, 3)) is None
+assert M.check_rules(w, "pin", "access", datetime(2026, 12, 29, 9)) == "time"
+cfg["users"][0].update(choose=True, condition="calendar.a", title="Gast", rules=[{"entity": "lock.a", "invert": True, "title": "x"}, {"entity": ""}],
+                       actions=[{"entity": "switch.a", "op": "pulse", "seconds": 5, "delay": 2}, {"entity": "alarm_control_panel.a", "op": "disarm", "code": "4711"}])
+cfg["codes"][3].update(owner=1, duress=True, target=1, uses=3, approve=True)
+cfg["keys"][0].update(own=True, target=1)
+cfg["channels"][8].update(target="alarm_control_panel.a", visible=True, arm="night", code="4711")
+cfg = M.validate(cfg)
+assert M.validate(cfg) == cfg
+u = cfg["users"][0]
+assert u["rules"] == [{"entity": "lock.a", "invert": True, "title": ""}] and len(M.conditions(u)) == 2
+assert cfg["codes"][3]["target"] == M.DIRECT and not cfg["codes"][3]["uses"] and not cfg["codes"][3]["approve"]
+assert M.choices(cfg, u, None) == [M.DIRECT, 1] and M.resolve(cfg, u, None, -1, "access", at, 1) == (1, None)
+assert M.resolve(cfg, u, None, -1, "access", at, M.OWN)[1] == "no_prefix"
+k = M.key_code(cfg["keys"][0])
+assert M.resolve(cfg, u, k, -1, "access", at) == (1, None) and M.resolve(cfg, u, k, -1, "menu", at) == (M.DIRECT, None)
+cfg["prefixes"][1]["enabled"] = False
+assert M.resolve(cfg, u, k, -1, "access", at)[1] == "prefix_blocked" and M.choices(cfg, u, None) == [M.DIRECT]
+assert M.service_for("switch.a", "pulse") == ("switch", "turn_on") and M.service_for("alarm_control_panel.a", "disarm")[1] == "alarm_disarm"
+assert M.channel_call(cfg["channels"][8], True) == ("alarm_arm_night", {"entity_id": "alarm_control_panel.a", "code": "4711"})
+assert M.is_on("alarm_control_panel.a", "armed_home") and not M.is_on("alarm_control_panel.a", "disarmed")
+cfg["access"]["twofa_all"] = True
+items = M.device_items(cfg, names, ["Hof"] * 9)
+assert val("keep0") == 256 and val("twofa0") == 1 and val("show9") == 1 and items[P.text_item(P.INTERNAL["chan9"])] == "Hof"
+assert set(M.device_items(cfg, names, ["Hof"] * 9, skip=plus + grid)) == set(P.default_items(True, plus + grid))
+# Eigenes Raster ab 0.16.0
+assert P.GRID_DOWN >= P.EXT + (1 << 21) and P.GRID_DOWN + (48 << 12) <= 16000000
+assert P.GRID_UP >= P.NEW_UP + (65 << 12) and P.GRID_UP + (48 << 12) + 48 <= P.ALIVE
+assert P.TILE_ASK > P.TAKEN + len(P.STATES) and P.TILE_ASK + P.CHANNELS * P.ASK_TOKEN <= P.TILE_ACT < P.CODEINFO
+assert P.NEW_SETTING + P.GRID_SETTINGS - P.NEW_SETTINGS <= P.GRID_TEXT and P.GRID_END >= 128 + P.GRID_FIRST - P.NEW_FIRST
+assert P.GRID_SETTING + len(P.CATALOG["settings"]) - P.GRID_SETTINGS <= P.GRID_VALUE and P.GRID_VALUE + P.SENSORS <= P.GRID_TEXT + 48
+assert P.has_grid("0.16.0") and not P.has_grid("0.15.0") and not P.has_grid("")
+assert P.parse_uplink(P.TILE_ASK + 2 * 64 + 9) == ("tile_ask", (2, 9)) and P.parse_uplink(P.TILE_ACT + 17) == ("tile", (8, True))
+assert P.is_setting(P.GRID_SETTING) and not P.is_setting(P.GRID_TEXT) and not P.is_setting(P.GRID_VALUE) and P.volatile(P.GRID_VALUE)
+assert P.item_name(P.GRID_TEXT) == "Name von Sensor 1" and P.item_name(P.GRID_SETTING + 2) == "Kachel 1"
+cfg = M.defaults()
+cfg["channels"][5].update(target="lock.tuer")
+cfg["grid"] = {"rows": 5, "tiles": [M.tile("title", 0, 0, 2), M.tile("channel", 0, 1, channel=6, guard=True),
+                                    M.tile("sensor", 1, 1, entity="sensor.temp"), M.tile("bell", 0, 4, 2)]}
+cfg = M.validate(cfg)
+assert M.validate(cfg) == cfg and not M.guarded(cfg)
+items = M.device_items(cfg, names, ["Hof"] * 9)
+assert val("tile0") == 0 and val("guard0") == 0 and items[P.GRID_TEXT] == ""
+cfg["settings"]["layout"] = P.GRID
+items = M.device_items(cfg, names, ["Hof"] * 9, sensor_names=["Temperatur"])
+assert val("layout") == 2 and val("grid5") == 1 and val("guard0") == 32 and val("tile1") == P.tile_code(P.TILE_CHAN + 5, 0, 1, 1, 1)
+assert val("tile2") == P.tile_code(P.TILE_SENSOR, 1, 1, 1, 1) and items[P.GRID_TEXT] == "Temperatur" and items[P.text_item(P.INTERNAL["chan6"])] == "Hof"
+items = M.device_items(cfg, names, ["Hof"] * 9, display=P.SMALL)
+assert val("grid5") == 0 and val("tile2") and val("tile3") == 0
+items = M.device_items(cfg, names, ["Hof"] * 9, skip=grid)
+assert val("layout") == 0 and set(items) == set(P.default_items(True, grid))
+for bad in ([M.tile("pin", 0, 0, 2), M.tile("bell", 1, 0)], [M.tile("pin", 1, 0, 2)], [M.tile("pin", 0, 4, 1, 2)],
+            [M.tile("pin", 0, 0), M.tile("pin", 1, 0)], [M.tile("sensor", 0, 0)], [M.tile("x", 0, 0)],
+            [M.tile("channel", k % 2, k // 2, channel=k + 1) for k in range(9)]):
+    try:
+        M.validate({**cfg, "grid": {"rows": 5, "tiles": bad}})
+        raise AssertionError(bad)
+    except M.Invalid:
+        pass
+assert M.validate({**cfg, "grid": {"rows": 4, "tiles": M.default_grid()}})["grid"]["tiles"] == M.default_grid()
+sv = M.sensor_value
+assert sv("sensor.t", "21.46", {"unit_of_measurement": "°C"}) == "21,5 °C" and sv("sensor.t", "21.46", {"unit_of_measurement": "°C"}, True) == "21.5 °C"
+assert sv("sensor.t", "1234.5", {"unit_of_measurement": "W"}) == "1234 W" and sv("sensor.t", "unavailable", {}) == ""
+assert sv("binary_sensor.d", "on", {"device_class": "door"}) == "Offen" and sv("person.a", "not_home", {}, True) == "Away"
+assert sv("climate.c", "heat", {"current_temperature": 20}) == "20 °" and sv("sensor.x", "Post da", {}) == "Post da"
+assert sv("sensor.t", "2026-12-28T09:30:00", {"device_class": "timestamp"}, now=at) == "09:30"
+
+import re
+H = importlib.import_module("tp.hardware")
+assert P.has_hw("0.15.1") and not P.has_hw("0.15.0") and P.TWOFA + P.SPAN <= P.HW_HEAD < P.HELLO
+root = Path(__file__).resolve().parent.parent
+for b, board in enumerate(H.BOARDS):
+    conf = (root / "firmware/esphome" / ("tuerpanel.yaml" if board["key"] == "esp32h2" else f"tuerpanel-{board['key']}.yaml")).read_text()
+    pins = {k: int(v) for k, v in re.findall(r"pin_(\w+): GPIO(\d+)", conf)}
+    assert pins == {**board["fixed"], **board["builtin"]}, board["key"]
+    assert H.validate(b, H.defaults(b)) == H.defaults(b) == H.decode(H.encode(H.defaults(b)))
+x = H.defaults(1); x["parts"][0] = H.part("analog", 36, role=1)
+assert H.decode_value(H.validate(1, x)["parts"][0], 0, 1650) == 1.65
+for bad in (H.part("relay", 36), H.part("button", 34), H.part("relay", 26), H.part("analog", 13), H.part("nope", 13)):
+    x["parts"][0] = bad
+    try: H.validate(1, x); raise AssertionError(bad)
+    except H.Invalid as e: assert I.translate(str(e), "en") != str(e), e
+x = H.defaults(2); x["pins"].update(sda=21, scl=47); x["parts"][0] = H.part("sht3x")
+assert H.entities(H.validate(2, x)) == {(0, 0): "sensor", (0, 1): "sensor"}
+assert H.name(x["parts"][0], 0, "Flur", 1, lambda s: I.translate(s, "en")) == "Flur Humidity"
+assert H.decode_value(H.part("bh1750"), 0, 4100) == 5600 and H.to_rgb(H.to_565((255, 0, 255))) == (255, 0, 255)
 assert [P.board_of(m) for m in ("", "esp32", "esp32s3d28", "esp32c6", "other")] == ["ESP32-H2", "ESP32", "ESP32-S3", "ESP32-C6", ""]
 img = {"file": "Tuerpanel-ESP32-4.0-Zoll-9.0.0-Update.bin", "size": 5000, "sha256": "a" * 64}
 rel = P.parse_release({"version": "9.0.0", "protocol": P.VERSION, "images": {"esp32": img}})

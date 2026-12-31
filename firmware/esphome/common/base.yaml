@@ -21,8 +21,14 @@ esphome:
     - ../panel_config.h
     - ../panel_paint.h
     - ../panel_kdf.h
+    - ../panel_hw.h
     - ../panel.h
+    - ../panel_io.h
   on_boot:
+    # Vor dem Lesegerät, damit es gleich die eingestellten Pins nutzt.
+    - priority: 900
+      then:
+        - lambda: panel::io::setup(id(reader));
     - priority: -100
       then:
         - lambda: |-
@@ -106,10 +112,8 @@ panel_reader:
         panel::ui.wake(millis());
         if (id(reader).bus_ok()) panel::ui.tag(x, millis());
 
-uart:
-  id: audio_uart
-  tx_pin: ${pin_audio}
-  baud_rate: 9600
+# Die Pins für Lesegerät, Bewegungsmelder und DFPlayer lassen sich in Home Assistant ändern.
+# Die Vorgaben stehen in tools/hardware.py.
 
 number:
   - platform: template
@@ -145,12 +149,6 @@ binary_sensor:
     name: "Bewegung"
     id: bewegung
     device_class: motion
-  - platform: gpio
-    pin: ${pin_pir}
-    id: pir
-    internal: true
-    filters:
-      - delayed_off: 1s
   - platform: gpio
     id: neu_kalibrieren
     internal: true
@@ -203,13 +201,18 @@ interval:
           auto &ui = panel::ui;
           const uint32_t now = millis();
           ui.health(id(reader).bus_ok(), panel::link_up());
-          ui.sense(id(pir).state, now);
+          ui.sense(panel::io::pir(now), now);
           if (ui.motion != id(bewegung).state) id(bewegung).publish_state(ui.motion);
           if (ui.working()) {
             const uint32_t t0 = micros();
             while (ui.working() && micros() - t0 < 8000) ui.work(4);
           }
-          ui.tick(now, (id(aussen1).state ? 1 : 0) | (id(aussen2).state ? 2 : 0) | (id(aussen3).state ? 4 : 0));
+          uint8_t lamps = (id(aussen1).state ? 1 : 0) | (id(aussen2).state ? 2 : 0) | (id(aussen3).state ? 4 : 0);
+          const uint8_t want = ui.hw_channels(lamps);
+          if ((want ^ lamps) & 1) id(aussen1).toggle();
+          if ((want ^ lamps) & 2) id(aussen2).toggle();
+          if ((want ^ lamps) & 4) id(aussen3).toggle();
+          ui.tick(now, want);
           panel::link_send(now);
           static bool rang=false;
           if (rang!=ui.ringing()) {
@@ -217,7 +220,8 @@ interval:
             id(klingel).publish_state(rang);
           }
           uint8_t frame[10];
-          if (ui.audio.next(now, frame)) id(audio_uart).write_array(frame, 10);
+          if (ui.audio.next(now, frame)) panel::io::audio(frame);
+          panel::io::tick(now);
           switch (ui.pop()) {
             case panel::Event::GRANT: id(impuls).execute(); break;
             case panel::Event::BELL: break;

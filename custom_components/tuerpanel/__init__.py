@@ -16,7 +16,7 @@ from . import api, blueprints, i18n, link, services
 from .registry import DOMAIN, is_wifi, supported_devices
 from .terminal import Terminal
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.LIGHT, Platform.NUMBER, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 
 
 def platforms(entry):
