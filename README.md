@@ -50,38 +50,95 @@ Der ESP32-C3 wird nicht unterstützt.
 
 ### 1. Bauteile verbinden
 
-Verbinde die Bauteile nach der Tabelle. Nimm die Spalte für dein Board. Die Zahlen sind die **GPIO-Nummern**, die auf dem Board stehen. Auf manchen Boards steht davor ein „G“ oder „IO“.
+Du verbindest jedes Bauteil mit Kabeln mit dem Board. Wo welches Kabel hinkommt, steht in den Tabellen weiter unten. Such dir einfach die Spalte mit deinem Board heraus.
 
-> ⚠️ Zieh vor dem Verkabeln das USB-Kabel ab. Prüfe bei jedem Bauteil die Beschriftung, denn die Reihenfolge der Anschlüsse kann je nach Hersteller abweichen.
+**Bevor du anfängst:**
 
-| Anschluss am Bauteil | ESP32 | ESP32-S3 | ESP32-C6 | ESP32-H2 |
+- Zieh das USB-Kabel ab, solange du Kabel steckst oder umsteckst.
+- Die Zahlen in den Tabellen sind die **GPIO-Nummern**. Sie stehen auf deinem Board, manchmal mit einem „G“ oder „IO“ davor. Aus „4“ wird also Pin 4, G4 oder IO4.
+- Schau bei jedem Bauteil auf die Beschriftung neben den Anschlüssen. Je nach Hersteller können die Anschlüsse in einer anderen Reihenfolge sitzen.
+- Manche Anschlüsse heißen je nach Hersteller etwas anders. Die Tabellen nennen beide Namen.
+
+#### Schritt 1: Das Display anschließen
+
+Das Display und der Touchscreen sitzen auf derselben Platine. Deshalb hat sie Anschlüsse für beides.
+
+| Am Display steht | ESP32 | ESP32-S3 | ESP32-C6 | ESP32-H2 |
 | --- | --- | --- | --- | --- |
-| **Display** CS | 4 | 10 | 18 | 1 |
-| Display DC / RS | 21 | 9 | 19 | 2 |
-| Display RESET | 22 | 8 | 20 | 3 |
-| Display SCK und T_CLK | 18 | 12 | 6 | 4 |
-| Display SDI (MOSI) und T_DIN | 23 | 11 | 7 | 5 |
-| Display T_DO | 19 | 13 | 2 | 0 |
-| Display T_CS | 27 | 14 | 21 | 10 |
-| **RFID-Leser** SDA / SS | 26 | 15 | 22 | 11 |
-| RFID-Leser RST | 25 | 16 | 23 | 12 |
-| RFID-Leser SCK | 18 | 12 | 6 | 4 |
-| RFID-Leser MOSI | 23 | 11 | 7 | 5 |
-| RFID-Leser MISO | 19 | 13 | 2 | 0 |
-| **Bewegungsmelder** OUT | 33 | 17 | 10 | 13 |
-| **DFPlayer** RX (über den 1-kΩ-Widerstand) | 32 | 18 | 11 | 14 |
+| VCC | siehe Schritt 5 | siehe Schritt 5 | siehe Schritt 5 | siehe Schritt 5 |
+| GND | GND | GND | GND | GND |
+| CS | 4 | 10 | 18 | 1 |
+| RESET (auch RST) | 22 | 8 | 20 | 3 |
+| DC (auch RS) | 21 | 9 | 19 | 2 |
+| SDI (auch MOSI) | 23 | 11 | 7 | 5 |
+| SCK | 18 | 12 | 6 | 4 |
+| LED (auch BL) | 3,3 V | 3,3 V | 3,3 V | 3,3 V |
+| T_CLK | 18 | 12 | 6 | 4 |
+| T_CS | 27 | 14 | 21 | 10 |
+| T_DIN (auch T_DI) | 23 | 11 | 7 | 5 |
+| T_DO | 19 | 13 | 2 | 0 |
 
-Steht dieselbe Nummer mehrmals in einer Spalte, kommen alle diese Anschlüsse gemeinsam an diesen einen Pin. Das ist die Standardbelegung. Für RFID-Leser, Bewegungsmelder und DFPlayer kannst du später unter **Hardware** andere Pins wählen.
+**Nicht anschließen:** SDO (auch MISO) und T_IRQ.
 
-**Stromversorgung:**
+SCK und T_CLK kommen beide an denselben Pin, ebenso SDI und T_DIN. Das ist richtig so.
 
-- **RFID-Leser, Bewegungsmelder und Display-Anschluss LED:** an 3,3 V. Niemals an 5 V.
-- **Display VCC:** je nach Display 3,3 V oder 5 V. Schau in die Angaben deines Herstellers.
-- **DFPlayer VCC:** an 5 V von einem eigenen Netzteil mit mindestens 1 A. Das Board selbst bekommt seinen Strom über USB.
-- **GND:** Alle Bauteile und der Minuspol des Netzteils werden über GND miteinander verbunden.
-- **Lautsprecher:** direkt an SPK_1 und SPK_2 des DFPlayers.
+#### Schritt 2: Den RFID-Leser anschließen
 
-Frei bleiben SDO (MISO) und T_IRQ am Display, IRQ am RFID-Leser und TX am DFPlayer.
+Ohne RFID-Leser überspringst du diesen Schritt.
+
+| Am Leser steht | ESP32 | ESP32-S3 | ESP32-C6 | ESP32-H2 |
+| --- | --- | --- | --- | --- |
+| 3.3V (auch VCC) | 3,3 V | 3,3 V | 3,3 V | 3,3 V |
+| GND | GND | GND | GND | GND |
+| SDA (auch SS) | 26 | 15 | 22 | 11 |
+| RST | 25 | 16 | 23 | 12 |
+| SCK | 18 | 12 | 6 | 4 |
+| MOSI | 23 | 11 | 7 | 5 |
+| MISO | 19 | 13 | 2 | 0 |
+
+**Nicht anschließen:** IRQ.
+
+SCK, MOSI und MISO des Lesers kommen an dieselben Pins wie SCK, SDI und T_DO des Displays. Das ist richtig so, denn beide Bauteile teilen sich diese Leitungen.
+
+#### Schritt 3: Den Bewegungsmelder anschließen
+
+Ohne Bewegungsmelder überspringst du diesen Schritt.
+
+| Am Melder steht | ESP32 | ESP32-S3 | ESP32-C6 | ESP32-H2 |
+| --- | --- | --- | --- | --- |
+| VCC (auch VIN) | 3,3 V | 3,3 V | 3,3 V | 3,3 V |
+| OUT | 33 | 17 | 10 | 13 |
+| GND | GND | GND | GND | GND |
+
+#### Schritt 4: Den DFPlayer und den Lautsprecher anschließen
+
+Ohne DFPlayer überspringst du diesen Schritt.
+
+| Am DFPlayer steht | Wohin |
+| --- | --- |
+| VCC | 5 V vom eigenen Netzteil (siehe Schritt 5) |
+| GND | GND, gemeinsam mit dem Minuspol des Netzteils |
+| RX | über den 1-kΩ-Widerstand an das Board: ESP32 an 32, ESP32-S3 an 18, ESP32-C6 an 11, ESP32-H2 an 14 |
+| SPK_1 und SPK_2 | direkt an die beiden Anschlüsse des Lautsprechers |
+
+**Nicht anschließen:** TX.
+
+#### Schritt 5: Den Strom anschließen
+
+| Bauteil | Strom | Wichtig |
+| --- | --- | --- |
+| Board | USB-Kabel | |
+| Display VCC | 3,3 V oder 5 V | Das hängt von deinem Display ab. Schau in die Angaben des Herstellers. |
+| Display LED | 3,3 V | |
+| RFID-Leser | 3,3 V | Niemals an 5 V. |
+| Bewegungsmelder | 3,3 V | Niemals an 5 V. |
+| DFPlayer | 5 V | Von einem eigenen Netzteil mit mindestens 1 A. |
+
+Verbinde **GND** von allen Bauteilen und den Minuspol des Netzteils miteinander. Ohne diese gemeinsame Masse funktioniert nichts.
+
+> ⚠️ Im Zweifel lieber nichts anschließen und nachfragen. Ein falscher Stromanschluss kann ein Bauteil zerstören.
+
+Das ist die Standardbelegung. RFID-Leser, Bewegungsmelder und DFPlayer kannst du später in Home Assistant unter **Hardware** auch an andere Pins legen.
 
 Im [bebilderten Anschlussplan](firmware/Anschlussplan.pdf) siehst du den Aufbau am Beispiel des ESP32-H2. Für die anderen Boards gilt er genauso, nur mit den Nummern aus deiner Spalte.
 
