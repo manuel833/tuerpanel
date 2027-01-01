@@ -91,6 +91,8 @@ def empty_channel(i):
 
 
 def tile(kind, x, y, w=1, h=1, **more):
+    more.setdefault("parts", P.INFO_ALL if kind == "info" else 0)
+    more.setdefault("round", False)
     return {"kind": kind, "x": x, "y": y, "w": w, "h": h, "accent": False, "channel": 0, "guard": False, "entity": "", "label": "", **more}
 
 
@@ -280,7 +282,7 @@ def _grid(g):
     for raw in tiles:
         t = {**tile("", 0, 0), **raw}
         kind = t["kind"]
-        if kind not in (*P.TILE_KINDS, "channel", "sensor"):
+        if kind not in (*P.TILE_KINDS, "channel", "sensor", "info"):
             raise Invalid("Unbekannte Art von Kachel.")
         x, y = _int(t["x"], 0, P.GRID_COLS - 1, "Spalte"), _int(t["y"], 0, rows - 1, "Zeile")
         w, h = _int(t["w"], 1, 2, "Breite"), _int(t["h"], 1, 2, "Höhe")
@@ -290,9 +292,12 @@ def _grid(g):
         if cells & taken:
             raise Invalid("Zwei Kacheln liegen übereinander.")
         taken |= cells
-        new = tile(kind, x, y, w, h, accent=_bool(t["accent"]) and kind != "title")
+        new = tile(kind, x, y, w, h, accent=_bool(t["accent"]) and kind != "title", round=_bool(t["round"]))
         key = kind
-        if kind == "channel":
+        if kind == "info":
+            new["parts"] = _int(raw.get("parts", P.INFO_ALL), 1, P.INFO_ALL, "Inhalt der Info")
+            key = None  # Mehrere Info-Kacheln dürfen nebeneinander liegen.
+        elif kind == "channel":
             new.update(channel=_int(t["channel"], 1, CHANNELS, "Kanal"), guard=_bool(t["guard"]))
             key, used = new["channel"], used + 1
         elif kind == "sensor":
@@ -337,7 +342,7 @@ def guarded(cfg, display=P.LARGE):
 
 def tile_code(t, sensor=0):
     what = P.TILE_CHAN + t["channel"] - 1 if t["kind"] == "channel" else P.TILE_SENSOR + sensor if t["kind"] == "sensor" \
-        else P.TILE_KINDS.index(t["kind"]) + 1
+        else P.INFO_WHAT[t["parts"] - 1] if t["kind"] == "info" else P.TILE_KINDS.index(t["kind"]) + 1
     return P.tile_code(what, t["x"], t["y"], t["w"], t["h"], t["accent"])
 
 
@@ -721,7 +726,7 @@ def text(cfg, key):
     return cfg["texts"].get(key) or default_text(cfg, key)
 
 
-def device_items(cfg, names, channel_names, ext=True, blocked=(), skip=(), display=P.LARGE, sensor_names=()):
+def device_items(cfg, names, channel_names, ext=True, blocked=(), skip=(), display=P.LARGE, sensor_names=(), info=True):
     """blocked: Nummern gesperrter Schlüssel."""
     items = P.default_items(ext, skip)
 
@@ -744,9 +749,12 @@ def device_items(cfg, names, channel_names, ext=True, blocked=(), skip=(), displ
         if key in P.SETTINGS:
             put(key, value)
     tiles = grid_tiles(cfg, display)
+    if not info:
+        tiles = [t for t in tiles if t["kind"] != "info"]  # Ältere Geräte kennen die Info-Kachel nicht.
     if grid_on(cfg) and P.GRID_SETTING not in items:
         put("layout", 0)  # Ältere Geräte kennen das Raster nicht.
     put("grid5", grid_on(cfg) and grid_rows(cfg, display) == 5)
+    put("round0", sum(1 << n for n, t in enumerate(tiles) if t.get("round")) if grid_on(cfg) else 0)
     mask("guard", [i + 1 for i in guarded(cfg, display)])
     k = 0
     for n, t in enumerate(tiles):

@@ -180,6 +180,7 @@ API u8 *pv_pixels() { return rgba; }
 API void pv_text(int id) { if (id >= 0 && id < TEXT_COUNT) memcpy(ui.cfg.text[id], input, MAX_TEXT + 1); }
 API void pv_set(int id, int v) { if (id >= 0 && id < SETTING_COUNT) ui.cfg.set[id] = v; }
 API void pv_info(int secs, int weather, int temp) { ui.now = clock_ms; ui.set_clock(secs); ui.weather = weather; ui.temp = temp; ui.weather_at = clock_ms; }
+API void pv_date(int days) { ui.set_date(days); }
 API void pv_wifi(int on) { if (on && !ui.wifi) ui.use_wifi("tuerpanel-a1b2c3"); else if (!on && ui.wifi) { ui.wifi = false; ui.lang = -1; } }
 API void pv_hw(int reader, int audio) {
   ui.layout.defaults(0);

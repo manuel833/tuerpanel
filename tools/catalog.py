@@ -218,6 +218,7 @@ mask("guard", 1)  # Kanäle, die auf der Startseite eine Anmeldung verlangen
 b("intern", "grid5", "Fünf Zeilen im Raster", False)
 for k in range(TILES):
     i("intern", f"tile{k}", f"Kachel {k + 1}", 0, 0, 4095)
+i("intern", "round0", "Runde Kacheln", 0, 0, 1023)  # Bit n: Kachel n ist rund, ab 0.18.0
 assert len(SETTINGS) - GRID_SETTINGS <= GRID_SETTING_SLOTS
 
 # Interne Texte: Namen und persönliche Begrüßungen
@@ -336,6 +337,7 @@ GRID_INTERNAL = [f"sensor{k}" for k in range(1, SENSORS + 1)]
 assert len(GRID_INTERNAL) <= GRID_TEXT_SLOTS
 for st in SETTINGS[GRID_SETTINGS:]:
     SINCE[st["key"]] = "0.16.0"
+SINCE["round0"] = "0.18.0"
 for key, _, _, default in EXT + NEW:
     assert len(default) <= MAX_TEXT and all(ch in CHARSET for ch in default), default
 

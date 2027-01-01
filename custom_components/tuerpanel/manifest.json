@@ -1,7 +1,7 @@
 {
   "domain": "tuerpanel",
   "name": "Türpanel",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "config_flow": true,
   "after_dependencies": [
     "mqtt",
@@ -13,8 +13,10 @@
     "panel_custom",
     "websocket_api"
   ],
+  "documentation": "https://github.com/manuel833/tuerpanel",
   "integration_type": "device",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/manuel833/tuerpanel/issues",
   "codeowners": [],
   "zeroconf": [
     "_tuerpanel._tcp.local."

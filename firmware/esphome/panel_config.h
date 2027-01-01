@@ -7,7 +7,7 @@ constexpr int BASE_TEXTS=128, BASE_SETTINGS=54, EXT_TEXTS=16, EXT_SETTINGS=32;
 constexpr int CODES=20, PREFIXES=10, PIN_SLOTS=40, EXT3_FIRST=10, EXT3_SLOTS=16;
 constexpr int NEW_FIRST=150, NEW_SETTINGS=73, NEW_TEXT_SLOTS=32, NEW_SETTING_SLOTS=32, CHANNELS=9;
 constexpr int GRID_FIRST=171, GRID_SETTINGS=95, GRID_TEXT_SLOTS=12, GRID_SETTING_SLOTS=16, TILES=10, SENSORS=8;
-constexpr int FW_VERSION=1600;
+constexpr int FW_VERSION=1800;
 enum TextId : uint8_t {
   T_BRAND=0,
   T_BRAND_SUB=1,
@@ -297,8 +297,9 @@ enum SettingId : uint8_t {
   S_TILE7=104,
   S_TILE8=105,
   S_TILE9=106,
+  S_ROUND0=107,
 };
-constexpr int TEXT_COUNT=179, SETTING_COUNT=107;
+constexpr int TEXT_COUNT=179, SETTING_COUNT=108;
 inline constexpr const char *TEXT_DEFAULTS[TEXT_COUNT]={
   "Willkommen",
   "Schön, dass du da bist",
@@ -775,6 +776,7 @@ inline constexpr SettingDef SETTING_DEFS[SETTING_COUNT]={
   {0,0,4095},
   {0,0,4095},
   {0,0,4095},
+  {0,0,1023},
 };
 namespace hwdef {
 constexpr int PARTS=6, BOARDS=4;

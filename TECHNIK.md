@@ -1,4 +1,4 @@
-# Türpanel 0.16.0: Technische Dokumentation
+# Türpanel 0.18.0: Technische Dokumentation
 
 Hier stehen alle Einzelheiten zu Hardware, Funktionen und Automationen. Die einfache Anleitung für den Einstieg findest du in der [README](README.md).
 
@@ -66,14 +66,14 @@ firmware/
   ESP32-H2/   (ebenso ESP32/, ESP32-S3/, ESP32-C6/)
     2.8-Zoll/
     4.0-Zoll/
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.16.0-Neuinstallation.bin
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.16.0-Update.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Neuinstallation.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Update.bin
 ```
 
 Alternativ zum Installer die passende Datei `…-Neuinstallation.bin` an Adresse `0x0` flashen, zum Beispiel mit [ESPHome Web](https://web.esphome.io) oder:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.16.0-Neuinstallation.bin
+esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Neuinstallation.bin
 ```
 
 Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen zu kalibrieren. Danach zeigt das Display die Schritte der Einrichtung und wartet, bis die Integration in Home Assistant antwortet. Dieser Bildschirm lässt sich nicht überspringen.
@@ -81,7 +81,7 @@ Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen z
 Für ein Update einer bestehenden Installation genügt `…-Update.bin`. Sie enthält nur das Programm und wird an Adresse `0x10000` geschrieben:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.16.0-Update.bin
+esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Update.bin
 ```
 
 Jede Displaygröße speichert ihre eigene Kalibrierung. Beim ersten Start mit einer anderen Größe fragt das Gerät sie neu ab.
@@ -274,11 +274,13 @@ In der **Übersicht** lässt sich eine Nachricht mit Titel, Art (Hinweis, Erfolg
 
 Ab Firmware 0.16.0 stellst du die Startseite unter **Startseite** selbst aus Kacheln zusammen. Wähle dafür **Eigenes Raster verwenden** oder **Eigenes Raster** als Ansicht der Startseite. Geräte mit älterer Firmware behalten die beiden festen Ansichten.
 
-- **Anordnen:** Ziehe Kacheln mit der Maus oder dem Finger an ihren Platz. Mit der Tastatur verschieben die Pfeiltasten. Ein Tippen auf eine Kachel öffnet ihre Einstellungen, darunter die Größe (ein Feld, breit, hoch oder vier Felder) und die Hervorhebung in der Akzentfarbe. Ein Tippen auf ein freies Feld legt fest, wo die nächste Kachel landet.
+- **Anordnen:** Ziehe Kacheln mit der Maus oder dem Finger an ihren Platz. Mit der Tastatur verschieben die Pfeiltasten. Ein Tippen auf eine Kachel öffnet ihre Einstellungen, darunter die Größe (ein Feld, breit, hoch oder vier Felder), die runde Form und die Hervorhebung in der Akzentfarbe. Ein Tippen auf ein freies Feld legt fest, wo die nächste Kachel landet.
+- **Rund:** Ab Firmware 0.18.0 lässt sich jede Kachel rund schalten. Ein Feld wird zum Kreis, breite und hohe Kacheln zu einer Kapselform. Geräte mit älterer Firmware zeigen die Kacheln weiter mit den bisherigen Ecken.
 - **Raster:** zwei Spalten und vier Zeilen, auf dem 4.0-Zoll-Display wahlweise fünf. Die Anordnung wird auf dem Gerät gespeichert. Unter den Kacheln bleibt Platz für den NFC-Hinweis.
 - **Gerät schalten und Aktion auslösen:** Jede dieser Kacheln belegt einen Kanal aus der **Steuerung**. Ist das Gerät dort schon eingerichtet, nutzt die Kachel denselben Kanal. Name, Symbol und die Anzeige im Steuerungsmenü lassen sich an der Kachel einstellen. Kanäle, die mit einem Ausgang am Board gekoppelt sind, stehen unter **Gekoppelter Ausgang** zur Wahl.
 - **Wert anzeigen:** zeigt den Zustand eines Sensors oder einer anderen Entität, zum Beispiel Temperatur, Türkontakt oder Anwesenheit. Über Zigbee wird ein Messwert höchstens einmal pro Minute übertragen, Zustände wie offen oder zu nach wenigen Sekunden. Über WLAN dauert es etwa zwei Sekunden.
 - **Funktionen des Türpanels:** PIN-Taste, Steuerungsmenü, Klingel, Titel, Uhrzeit und Wetter.
+- **Info:** Ab Firmware 0.17.0 lässt sich eine Kachel aus Uhrzeit, Datum und Wetter zusammensetzen. Mindestens ein Teil bleibt eingeschaltet. Das Wetter zeigt Symbol und Temperatur, das Datum Wochentag und Tag. Mehrere Info-Kacheln sind möglich. Home Assistant überträgt das Datum zusammen mit der Uhrzeit. Geräte mit älterer Firmware lassen die Kachel weg.
 - Höchstens acht Kacheln schalten Geräte, lösen Aktionen aus oder zeigen Werte an.
 - **PIN oder Schlüssel verlangen:** Die Kachel fragt vor dem Schalten nach einer Anmeldung. Bedienen darf nur, wer den Kanal in seinen Berechtigungen freigegeben hat. Das gilt auch im Steuerungsmenü, und ohne Anmeldung lässt **Alles aus** geschützte Kanäle unverändert. Bei weiteren Codes muss dafür **Anmeldung am Steuerungsmenü erlauben** eingeschaltet sein. Für Schlösser, Alarmanlagen, Sirenen sowie Garagen, Tore und Türen ist der Schutz voreingestellt, ebenso wenn das Steuerungsmenü eine Anmeldung verlangt.
 - **Ausprobieren:** testet die Anordnung in der Vorschau, ohne etwas zu schalten.

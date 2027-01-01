@@ -210,6 +210,30 @@ for bad in ([M.tile("pin", 0, 0, 2), M.tile("bell", 1, 0)], [M.tile("pin", 1, 0,
     except M.Invalid:
         pass
 assert M.validate({**cfg, "grid": {"rows": 4, "tiles": M.default_grid()}})["grid"]["tiles"] == M.default_grid()
+cfg["grid"] = {"rows": 4, "tiles": [M.tile("pin", 0, 0, round=True), M.tile("bell", 1, 0)]}
+cfg = M.validate(cfg)
+assert cfg["grid"]["tiles"][0]["round"] and not cfg["grid"]["tiles"][1]["round"]
+cfg["settings"]["layout"] = P.GRID
+items = M.device_items(cfg, names, ["Hof"] * 9)
+assert val("round0") == 1
+items = M.device_items(cfg, names, ["Hof"] * 9, skip=P.missing("0.17.0"))
+assert "round0" not in P.SETTINGS or P.setting_item(P.SETTINGS["round0"]["id"]) not in items
+# Info-Kachel ab 0.17.0
+assert P.has_info("0.17.0") and not P.has_info("0.16.0") and P.INFO_WHAT == (7, 17, 18, 19, 28, 29, 30)
+assert P.date_frame(datetime(2026, 1, 1, 8, 5)) == P._ext(4, 86400 + (datetime(2026, 1, 1).date() - __import__("datetime").date(2020, 1, 1)).days)
+cfg["grid"] = {"rows": 4, "tiles": [M.tile("info", 0, 0, 2), M.tile("info", 0, 1, parts=3), M.tile("pin", 0, 3, 2)]}
+cfg = M.validate(cfg)
+assert cfg["grid"]["tiles"][0]["parts"] == 7 and cfg["grid"]["tiles"][1]["parts"] == 3
+items = M.device_items(cfg, names, ["Hof"] * 9)
+assert val("tile0") == P.tile_code(P.INFO_WHAT[6], 0, 0, 2, 1) and val("tile1") == P.tile_code(P.INFO_WHAT[2], 0, 1, 1, 1)
+items = M.device_items(cfg, names, ["Hof"] * 9, info=False)
+assert val("tile0") == P.tile_code(1, 0, 3, 2, 1) and val("tile1") == 0
+for bad in ([M.tile("info", 0, 0, parts=0)], [M.tile("info", 0, 0, parts=8)]):
+    try:
+        M.validate({**cfg, "grid": {"rows": 4, "tiles": bad}})
+        raise AssertionError(bad)
+    except M.Invalid:
+        pass
 sv = M.sensor_value
 assert sv("sensor.t", "21.46", {"unit_of_measurement": "°C"}) == "21,5 °C" and sv("sensor.t", "21.46", {"unit_of_measurement": "°C"}, True) == "21.5 °C"
 assert sv("sensor.t", "1234.5", {"unit_of_measurement": "W"}) == "1234 W" and sv("sensor.t", "unavailable", {}) == ""

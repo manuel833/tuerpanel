@@ -3746,6 +3746,23 @@
     "group": "intern"
    },
    "since": "0.16.0"
+  },
+  {
+   "id": 107,
+   "key": "round0",
+   "group": "intern",
+   "label": "Runde Kacheln",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Runde Kacheln",
+    "group": "intern"
+   },
+   "since": "0.18.0"
   }
  ],
  "hardware": {

@@ -78,7 +78,7 @@ const STYLES = [['info', 'Hinweis'], ['success', 'Erfolg'], ['warning', 'Warnung
 const SPANS = [[10, '10 Sekunden'], [30, '30 Sekunden'], [60, '1 Minute'], [300, '5 Minuten'], [1800, '30 Minuten'], [3600, '1 Stunde']];
 // Gegenstück zu WEATHER in protocol.py.
 const WEATHER = { sunny: 1, 'clear-night': 2, partlycloudy: 3, cloudy: 4, rainy: 5, pouring: 5, snowy: 6, 'snowy-rainy': 6, hail: 6, lightning: 7, 'lightning-rainy': 7, fog: 8, windy: 9, 'windy-variant': 9, exceptional: 4 };
-const TILE_KINDS = { pin: 'PIN-Taste', menu: 'Steuerungsmenü', bell: 'Klingel', title: 'Titel', clock: 'Uhrzeit', weather: 'Wetter' };
+const TILE_KINDS = { pin: 'PIN-Taste', menu: 'Steuerungsmenü', bell: 'Klingel', title: 'Titel', clock: 'Uhrzeit', weather: 'Wetter', info: 'Info' };
 const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}" ${v == cur ? 'selected' : ''}>${l}</option>`).join('');
 // Gegenstück zu merge() in model.py.
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -135,7 +135,7 @@ const CSS = `
 *{box-sizing:border-box}
 header{position:sticky;top:0;z-index:5;background:var(--app-header-background-color,var(--card));color:var(--app-header-text-color,inherit);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px}
-.donate{display:inline-flex;align-items:center;gap:6px;flex:none;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+.donate{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
 .bar h1{font-size:20px;font-weight:400;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px}
 nav button{border:0;background:none;padding:12px;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:inherit}
@@ -231,11 +231,11 @@ main a{color:var(--acc)}
 .over .tile.drag{cursor:grabbing;z-index:2;background:rgba(127,127,127,.25);box-shadow:0 0 0 2px var(--acc)}
 .ghost{border:3px solid var(--ok);pointer-events:none;z-index:1}.ghost.bad{border-color:var(--err);background:rgba(219,68,55,.3)}
 .hwgrid{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:20px;align-items:start}
-.hwside{position:sticky;top:110px}.hwside .board{max-height:calc(100vh - 330px);min-height:260px}
+.hwside{position:sticky;top:110px}.hwside .board{max-height:none;min-height:0}
 @media(max-width:900px){.hwgrid{grid-template-columns:minmax(0,1fr);gap:0}.hwside{position:static}.hwside .board{max-height:none;min-height:0;width:calc(100% + 24px);max-width:none;margin-left:-12px}}
 .board{display:block;width:100%;max-width:460px;margin:8px auto;user-select:none}
-.board text{font-size:12px;letter-spacing:-.1px;fill:currentColor}.board .num{fill:#e8ecef;font-size:11px}.board .usb{fill:#111;font-size:10px;font-weight:600}
-.pin{cursor:pointer;outline:none}.pin .pad{stroke:#c9a94a;stroke-width:1.5}.pin.off .lbl{fill:var(--mut);font-size:11px}.pin.off .pad{stroke:#555}
+.board text{font-size:12px;letter-spacing:-.1px;fill:currentColor}.board .num{fill:#e8ecef;font-size:10px;font-weight:600}.board .usb{fill:#111;font-size:10px;font-weight:600}
+.pin{cursor:pointer;outline:none}.pin .pad{stroke:#d4af4a;stroke-width:1.6}.pin.off .lbl{fill:var(--mut);font-size:11px}.pin.off .pad{stroke:#555}
 .pin.used .lbl{font-weight:600}.pin:hover .pad,.pin:focus-visible .pad{stroke:var(--acc);stroke-width:3}
 .pin.chg .lbl{fill:var(--acc)}.pin.chg .pad{stroke:var(--acc);stroke-width:3;stroke-dasharray:3 2}
 .pin.dim{opacity:.3}.pin.can .pad{stroke:#fff;stroke-width:3;fill:var(--acc)}
@@ -847,8 +847,8 @@ class TuerpanelPanel extends HTMLElement {
     if (!this.tabs().some(([k]) => k === this.tab)) this.tab = 'hardware';
     if (!this.scenes().some(([k]) => k === this.scene)) this.scene = 'home';
     this.app.querySelectorAll('details:not([data-q])').forEach((d) => (d.open ? this.open.add(d.dataset.g) : this.open.delete(d.dataset.g)));
-    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button>${DONATE}<h1 translate="no">${esc(this.d.title)}</h1>
-      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${this.L('link')}${this.L('sync')}</div>
+    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button><h1 translate="no">${esc(this.d.title)}</h1>
+      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${DONATE}${this.L('link')}${this.L('sync')}</div>
       ${locked ? '' : `<nav>${this.tabs().filter(([k]) => k !== 'grid' || !this.old).map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</nav>`}</header>
       <main>${locked ? `<div class="card hs" style="margin:20px auto"><h2>Hotspot-Passwort festlegen</h2><p class="mut">Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.</p><p class="mut">Bis du ein Passwort festlegst, bleibt dieses WLAN ausgeschaltet.</p>${this.hsForm(false)}</div>` : this.L('approval') + this.L('offline') + this['v_' + this.tab]()}</main><div id="save"></div>`;
     translate(this.app);
@@ -965,6 +965,7 @@ class TuerpanelPanel extends HTMLElement {
   tileName(t) {
     if (t.kind === 'channel') return this.chanName(t.channel - 1);
     if (t.kind === 'sensor') return t.label || this.name(t.entity);
+    if (t.kind === 'info') return [1, 2, 4].filter((b) => (t.parts || 7) & b).map((b) => tr({ 1: 'Uhrzeit', 2: 'Datum', 4: 'Wetter' }[b])).join(' · ');
     return tr(TILE_KINDS[t.kind]);
   }
   tileKind(t) { return t.kind === 'channel' ? (this.cfg.channels[t.channel - 1].mode === 'trigger' ? 'Aktion' : 'Schalter') : t.kind === 'sensor' ? 'Wert' : TILE_KINDS[t.kind]; }
@@ -1041,7 +1042,7 @@ class TuerpanelPanel extends HTMLElement {
       const on = at && this.cell && at[0] === x && at[1] === y;
       html += `<button class="cell ${on ? 'on' : ''}" style="${this.box({ x, y, w: 1, h: 1 })}" data-a="gcell" data-v="${y * 2 + x}" aria-label="Freies Feld">+</button>`;
     }
-    return html + list.map((t, i) => t.y + t.h > this.rows ? '' : `<button class="tile ${i === this.sel ? 'on' : ''}" style="${this.box(t)}" data-tile="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(this.tileName(t))}"></button>`).join('') + '<div class="ghost" hidden></div>';
+    return html + list.map((t, i) => t.y + t.h > this.rows ? '' : `<button class="tile ${i === this.sel ? 'on' : ''}" style="${this.box(t)}${t.round ? ';border-radius:999px' : ''}" data-tile="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(this.tileName(t))}"></button>`).join('') + '<div class="ghost" hidden></div>';
   }
   usedEntities() { return this.tiles().filter((t) => t.kind === 'channel' || t.kind === 'sensor').length; }
   // Kanal für eine neue Kachel: ein vorhandener mit demselben Gerät oder ein freier.
@@ -1067,13 +1068,14 @@ class TuerpanelPanel extends HTMLElement {
   addTile(kind, id = '') {
     const room = this.freeCell() ? null : this.makeRoom(), at = room ? room.at : this.freeCell();
     if (!at) return this.toast('Im Raster ist kein Feld mehr frei.', true);
-    const t = { kind, x: at[0], y: at[1], w: 1, h: 1, accent: kind === 'pin', channel: 0, guard: false, entity: '', label: '' };
+    const t = { kind, x: at[0], y: at[1], w: 1, h: 1, accent: kind === 'pin', round: false, channel: 0, guard: false, entity: '', label: '', parts: kind === 'info' ? 7 : 0 };
     if (kind === 'chan') Object.assign(t, { kind: 'channel', channel: +id + 1, guard: !!this.setting('light_login') });
     else if (kind === 'toggle' || kind === 'trigger') {
       const i = this.bindChan(id, kind); if (i < 0) return this.render();
       Object.assign(t, { kind: 'channel', channel: i + 1, guard: this.risky(id) || !!this.setting('light_login') });
     } else if (kind === 'sensor') t.entity = id;
     else if (kind === 'weather' && !this.cfg.weather) this.cfg.weather = this.entities(['weather'])[0] || '';
+    if (kind === 'info' && !this.cfg.weather) this.cfg.weather = this.entities(['weather'])[0] || '';
     if (room) this.place(room.list);
     const list = this.ownTiles();
     list.push(t); this.sel = list.length - 1; this.cell = null;
@@ -1086,7 +1088,7 @@ class TuerpanelPanel extends HTMLElement {
   }
   addCard() {
     const room = !this.freeCell() && this.makeRoom(), at = this.freeCell() || room, full = this.usedEntities() >= this.d.grid.entities;
-    const kinds = this.d.grid.kinds.filter((k) => !this.tiles().some((t) => t.kind === k));
+    const kinds = this.d.grid.kinds.filter((k) => (k !== 'info' || this.live.firmware.info) && (k === 'info' || !this.tiles().some((t) => t.kind === k)));
     const pick = (label, kind, doms) => `<label class="f">${label}${this.picker(`data-gadd="${kind}"`, '', doms, 'Bitte auswählen …')}</label>`;
     return `<div class="card" id="gadd"><h2>Kachel hinzufügen</h2>${!at ? '<p class="mut">Im Raster ist kein Feld mehr frei. Entferne eine Kachel oder verkleinere eine.</p>' : `
       ${room ? '<p class="mut small">Für die nächste Kachel wird eine größere Kachel verkleinert.</p>' : ''}      ${full ? `<p class="mut">Alle ${this.d.grid.entities} Kacheln für Geräte und Werte sind belegt.</p>` : pick('Gerät schalten', 'toggle', this.d.domains.toggle) + pick('Aktion auslösen', 'trigger', this.d.domains.trigger) + this.coupledPick() + pick('Wert anzeigen', 'sensor', this.d.domains.sensor)}
@@ -1113,14 +1115,21 @@ class TuerpanelPanel extends HTMLElement {
     } else if (t.kind === 'title') body = `<div class="row">${this.textField('Titel', 'brand')}${this.textField('Untertitel', 'brand_sub')}</div>`;
     else if (t.kind === 'weather') body = `<label class="f">Wetter anzeigen${this.picker('data-p="weather"', this.cfg.weather, ['weather'], 'Kein Wetter')}</label>`;
     else if (t.kind === 'clock') body = '<p class="mut">Die Uhrzeit kommt aus Home Assistant.</p>';
-    else {
+    else if (t.kind === 'info') {
+      const parts = t.parts || 7;
+      body = `<p class="mut small">Wähle aus, was die Kachel zeigt.</p>${[[1, 'Uhrzeit'], [2, 'Datum'], [4, 'Wetter']].map(([b, l]) =>
+        `<label class="sw"><span>${l}</span><input type="checkbox" data-gpart="${b}" ${parts & b ? 'checked' : ''} ${parts === b ? 'disabled' : ''}></label>`).join('')}
+        ${parts & 4 ? `<label class="f">Wetter anzeigen${this.picker('data-p="weather"', this.cfg.weather, ['weather'], 'Kein Wetter')}</label>` : ''}
+        <p class="mut small">Uhrzeit und Datum kommen aus Home Assistant.</p>
+        ${this.live.firmware.info ? '' : `<p class="warn small">Für diese Kachel braucht das Gerät die Firmware ${esc(this.live.firmware.info_since)}.</p>`}`;
+    } else {
       body = this.textField('Beschriftung', { pin: 'btn_pin', menu: 'btn_light', bell: 'btn_bell' }[t.kind]);
       if (t.kind === 'menu') body += this.settingRow(this.S.light_login) + (this.cfg.channels.some((c) => c.visible) ? '' : '<p class="warn small">Die Kachel bleibt ausgeblendet, solange kein Kanal im Steuerungsmenü sichtbar ist.</p>');
     }
     const sizes = [[1, 1, 'Klein'], [2, 1, 'Breit'], [1, 2, 'Hoch'], [2, 2, 'Groß']];
     return `<div class="card" id="gtile"><div class="row between"><h2 style="margin:0"><span translate="no" id="gname">${esc(this.tileName(t))}</span></h2><span class="chip">${this.tileKind(t)}</span></div>
       <h3>Größe</h3><div class="chips">${sizes.map(([w, h, l]) => { const on = t.w === w && t.h === h; return `<button data-a="gsize" data-v="${w}${h}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${on || this.resized(i, w, h) ? '' : 'disabled'}>${l}</button>`; }).join('')}</div>
-      ${body}${t.kind === 'title' ? '' : this.sw('In Akzentfarbe hervorheben', p + '.accent')}
+      ${body}${this.sw('Rund', p + '.round', 'Ein Feld wird zum Kreis, breite und hohe Kacheln zu einer Kapselform.')}${this.lacks('round0') ? '<p class="warn small">Für runde Kacheln braucht das Gerät die Firmware 0.18.0.</p>' : ''}${t.kind === 'title' ? '' : this.sw('In Akzentfarbe hervorheben', p + '.accent')}
       <div class="row between" style="margin-top:12px"><button data-a="gsel" data-v="-1">+ Weitere Kachel</button><button class="danger" data-a="gdel" ${this.tiles().length < 2 ? 'disabled' : ''}>Kachel entfernen</button></div></div>`;
   }
   v_grid() {
@@ -1248,7 +1257,7 @@ class TuerpanelPanel extends HTMLElement {
     for (let n = 0; n < this.d.catalog.tiles; n++) {
       const t = tiles[n]; let code = 0;
       if (t) {
-        let what = g.kinds.indexOf(t.kind) + 1;
+        let what = t.kind === 'info' ? g.info[(t.parts || 7) - 1] : g.kinds.indexOf(t.kind) + 1;
         if (t.kind === 'channel') { what = g.chan + t.channel - 1; if (t.guard) guard |= 1 << (t.channel - 1); }
         if (t.kind === 'sensor') {
           what = g.sensor + k;
@@ -1260,6 +1269,7 @@ class TuerpanelPanel extends HTMLElement {
       this.pv.pv_set(this.S['tile' + n].id, code);
     }
     this.pv.pv_set(this.S.guard0.id, guard);
+    this.pv.pv_set(this.S.round0.id, tiles.reduce((m, t, n) => m | (t.round ? 1 << n : 0), 0));
     this.pv.pv_lights(on ? this.live.channels.reduce((m, v, i) => m | (v ? 1 << i : 0), 0) : 1);
     const ids = tiles.filter((t) => t.kind === 'sensor').map((t) => t.entity);
     const key = ids.join();
@@ -1454,13 +1464,11 @@ class TuerpanelPanel extends HTMLElement {
     const b = this.board, old = this.hwOld, l = old ? this.hw.layout : this.draft.layout;
     const map = this.hwMap(l, old ? this.hw.names : this.draft.names), before = this.hwMap(this.hw.layout, this.hw.names);
     const fixed = Object.fromEntries(Object.entries(b.fixed).map(([k, g]) => [g, k]));
-    const n = b.left.length, step = 24, top = 46, W = 460, x0 = 165, x1 = 295, hgt = top + n * step + 40;
+    const n = b.left.length, step = 24, top = 46, W = 460, x0 = 160, x1 = 300, hgt = top + n * step + 40 + (b.usb === 'top' ? 34 : 64);
     const need = this.pick ? this.hwNeed(this.pick) : undefined;
     const cut = (s) => (s.length > 20 ? s.slice(0, 19) + '…' : s);
-    const usb = `<rect x="208" y="${b.usb === 'top' ? 14 : hgt - 34}" width="44" height="20" rx="4" fill="#9aa3ad"/><text x="230" y="${b.usb === 'top' ? 28 : hgt - 20}" text-anchor="middle" class="usb">USB</text>`;
-    const chipY = b.usb === 'top' ? hgt - 110 : 26;
     const side = (list, right) => list.map((g, i) => {
-      const y = top + i * step + step / 2, x = right ? x1 - 12 : x0 + 12, io = typeof g === 'number';
+      const y = top + i * step + step / 2, x = right ? x1 - 7 : x0 + 7, io = typeof g === 'number';
       const u = io && map[g], f = io && fixed[g], lock = io && b.locked[g];
       const changed = !old && io && (u?.id !== before[g]?.id || (u && u.id[0] === 'p' && u.id !== 'pir' && l.parts[+u.id.slice(1)].kind !== this.hw.layout.parts[+u.id.slice(1)]?.kind));
       const ok = this.pick && io && !this.hwWhy(g, need, this.pick), dim = this.pick && !ok;
@@ -1471,13 +1479,55 @@ class TuerpanelPanel extends HTMLElement {
       return `<g class="${cls}" data-a="hwpin" data-v="${g}" role="button" tabindex="0" aria-label="${esc((io ? this.pinName(g) : g) + (text ? ': ' + text : ''))}">
         <rect x="${right ? x1 - 40 : 0}" y="${y - step / 2}" width="${W - x1 + 40}" height="${step}" fill="transparent"/>
         ${u || f ? `<line x1="${x}" y1="${y}" x2="${right ? lx - 4 : lx + 4}" y2="${y}" stroke="${u ? u.color : '#6b7785'}" stroke-width="${u ? 3 : 1.5}"/>` : ''}
-        <circle cx="${x}" cy="${y}" r="7" fill="${fill}" class="pad"/>
-        <text x="${right ? x - 12 : x + 12}" y="${y + 4}" text-anchor="${right ? 'end' : 'start'}" class="num">${name}</text>
+        <circle cx="${x}" cy="${y}" r="5.5" fill="${fill}" class="pad"/><circle cx="${x}" cy="${y}" r="2.2" fill="#05070a" pointer-events="none"/>
+        <text x="${right ? x - 10 : x + 10}" y="${y + 4}" text-anchor="${right ? 'end' : 'start'}" class="num">${name}</text>
         <text x="${lx}" y="${y + 4}" text-anchor="${right ? 'start' : 'end'}" class="lbl" translate="no">${esc(cut(text))}</text></g>`;
     }).join('');
-    return `<svg class="board" viewBox="0 0 ${W} ${hgt}" role="group" aria-label="${esc(b.name)}">
-      <rect x="${x0}" y="20" width="${x1 - x0}" height="${hgt - 40}" rx="8" fill="#1d2a24" stroke="#3c5246"/>
-      <rect x="215" y="${chipY}" width="30" height="76" rx="3" fill="#8d969e" opacity=".35"/>${usb}${side(b.left, false)}${side(b.right, true)}</svg>`;
+    return `<svg class="board" viewBox="0 ${b.usb === 'top' ? 12 : 0} ${W} ${hgt - (b.usb === 'top' ? 12 : 0)}" role="group" aria-label="${esc(b.name)}">
+      ${this.hwPcb(b, n, step, top, x0, x1, hgt)}${side(b.left, false)}${side(b.right, true)}</svg>`;
+  }
+  // Zeichnet die Platine des Boards: Lötstopplack, Stiftleisten, Modul mit Antenne, USB-Buchse und Tasten.
+  hwPcb(b, n, step, top, x0, x1, hgt) {
+    const mini = b.usb === 'top', ext = mini ? 34 : 64, y0 = mini ? 24 : 14, y1 = hgt - (mini ? 14 : 24), cx = (x0 + x1) / 2, r = (v) => Math.round(v * 10) / 10;
+    const pcb = { esp32: '#1b1d21', esp32s3: '#141518', esp32c6: '#141518', esp32h2: '#101114' }[b.key] || '#16181c';
+    const silk = (x, y, t, size = 6, fill = '#c9ced4') => `<text x="${r(x)}" y="${r(y)}" text-anchor="middle" style="font-size:${size}px;fill:${fill};font-weight:600;letter-spacing:.3px" pointer-events="none">${t}</text>`;
+    const chip = (x, y, w, h, t) => `<rect x="${r(x)}" y="${r(y)}" width="${w}" height="${h}" rx="1" fill="#0b0c0e" stroke="#2a2d31" stroke-width=".6"/>${t ? silk(x + w / 2, y + h / 2 + 1.6, t, 4, '#8b9199') : ''}`;
+    const passives = (x, y, k) => Array.from({ length: k }, (_, i) => `<rect x="${r(x + i * 6)}" y="${r(y)}" width="4" height="2.2" fill="#b8a27a"/><rect x="${r(x + i * 6 + 1)}" y="${r(y)}" width="2" height="2.2" fill="#1a1a1a"/>`).join('');
+    const button = (x, y, t) => `<rect x="${r(x - 6)}" y="${r(y - 6)}" width="12" height="12" rx="1.5" fill="#c8ccd0" stroke="#8d9298" stroke-width=".6"/><circle cx="${r(x)}" cy="${r(y)}" r="3.4" fill="#3a3d42"/>${silk(x, y + 14, t, 4.5)}`;
+    const usbc = (x, y, t) => `<rect x="${r(x - 13)}" y="${r(y)}" width="26" height="16" rx="4" fill="#c3c8cd" stroke="#8d9298" stroke-width=".6"/><rect x="${r(x - 9)}" y="${r(y + 5)}" width="18" height="6" rx="3" fill="#3b3f44"/>${t ? silk(x, y - 4, t, 4.5) : ''}`;
+    // Modul mit Blechdeckel und Antenne am Ende gegenüber der USB-Buchse.
+    const mw = 58, mh = mini ? 70 : 80, mx = cx - mw / 2, my = mini ? y1 - mh - 8 : y0 + 8;
+    const ay = mini ? my + mh - 18 : my, cy0 = mini ? my : my + 18, ch = mh - 18;
+    const names = { esp32: ['ESP32', 'WROOM-32'], esp32s3: ['ESP32-S3', 'WROOM-1'], esp32c6: ['ESP32-C6', 'WROOM-1'], esp32h2: ['ESP32-H2', 'MINI-1'] }[b.key] || [b.key, ''];
+    const ax = mx + 6, aw = mw - 12, seg = aw / 6;
+    const ant = `<rect x="${r(mx)}" y="${r(ay)}" width="${mw}" height="18" fill="#1d1f23"/>` +
+      Array.from({ length: 6 }, (_, i) => `<rect x="${r(ax + i * seg)}" y="${r(ay + 4 + (i % 2) * 6)}" width="${r(seg + 0.5)}" height="2.2" fill="#c8a24a"/>` +
+        (i < 5 ? `<rect x="${r(ax + (i + 1) * seg - 1)}" y="${r(ay + 4)}" width="2.2" height="8.2" fill="#c8a24a"/>` : '')).join('');
+    const module = `<rect x="${r(mx - 1)}" y="${r(my - 1)}" width="${mw + 2}" height="${mh + 2}" fill="#0a0b0d"/>${ant}
+      <rect x="${r(mx + 2)}" y="${r(cy0 + 2)}" width="${mw - 4}" height="${ch - 4}" rx="1.5" fill="url(#hwcan)" stroke="#7d8288" stroke-width=".6"/>
+      ${silk(cx, cy0 + 15, 'ESPRESSIF', 5.5, '#3d4147')}${silk(cx, cy0 + 26, names[0], 7.5, '#3d4147')}${silk(cx, cy0 + 35, names[1], 4.5, '#4a4f55')}
+      <rect x="${r(mx + mw - 14)}" y="${r(cy0 + ch - 13)}" width="8" height="8" fill="#e8eaec"/><rect x="${r(mx + mw - 12.5)}" y="${r(cy0 + ch - 11.5)}" width="2" height="2" fill="#3d4147"/><rect x="${r(mx + mw - 9)}" y="${r(cy0 + ch - 8)}" width="2" height="2" fill="#3d4147"/>`;
+    const end = top + n * step;  // unterhalb des letzten Pins
+    let body = '';
+    if (mini) {
+      body = usbc(cx, y0 - 6, '') + module + chip(cx - 24, y0 + 26, 12, 8, '') + passives(cx - 8, y0 + 29, 3) +
+        `<circle cx="${r(cx + 22)}" cy="${r(y0 + 30)}" r="2.4" fill="#e23b3b"/>` + button(cx - 16, y0 + 52, 'BOOT') + button(cx + 16, y0 + 52, 'RST');
+    } else if (b.key === 'esp32') {
+      body = module + `<rect x="${r(cx - 12)}" y="${r(y1 - 10)}" width="24" height="16" rx="1.5" fill="#bfc4c9" stroke="#8d9298" stroke-width=".6"/><rect x="${r(cx - 8)}" y="${r(y1 - 4)}" width="16" height="5" fill="#3b3f44"/>` +
+        button(cx - 36, y1 - 22, 'EN') + button(cx + 36, y1 - 22, 'BOOT') + chip(cx - 26, end + 6, 16, 10, 'AMS') + chip(cx + 10, end + 6, 16, 10, '') +
+        passives(cx - 24, end + 24, 8) + `<circle cx="${r(cx - 34)}" cy="${r(end + 27)}" r="2.4" fill="#e23b3b"/><circle cx="${r(cx + 34)}" cy="${r(end + 27)}" r="2.4" fill="#3b82f6"/>`;
+    } else {
+      body = module + usbc(cx - 24, y1 - 10, 'UART') + usbc(cx + 24, y1 - 10, 'USB') + button(cx - 50, y1 - 26, 'RST') + button(cx + 50, y1 - 26, 'BOOT') +
+        chip(cx - 8, end + 6, 16, 10, 'LDO') + passives(cx - 27, end + 24, 9) +
+        `<rect x="${r(cx + 30)}" y="${r(end + 21)}" width="7" height="7" rx="1" fill="#f4f4f4" stroke="#999" stroke-width=".5"/>` +
+        `<circle cx="${r(cx - 38)}" cy="${r(end + 25)}" r="2.4" fill="#e23b3b"/>`;
+    }
+    const holes = mini ? '' : [[x0 + 22, y0 + 8], [x1 - 22, y0 + 8], [x0 + 22, y1 - 8], [x1 - 22, y1 - 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#0a0b0d" stroke="#b08d3c" stroke-width="1.2"/>`).join('');
+    const strip = (x) => `<rect x="${x}" y="${top - 4}" width="14" height="${n * step + 8}" rx="1.5" fill="#0a0b0c" stroke="#26282c" stroke-width=".6"/>`;
+    return `<defs><linearGradient id="hwcan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e6e9"/><stop offset=".5" stop-color="#b9bec4"/><stop offset="1" stop-color="#d6dade"/></linearGradient></defs>
+      <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="${mini ? 6 : 4}" fill="${pcb}" stroke="#05060780"/>
+      <rect x="${x0 + 3}" y="${y0 + 3}" width="${x1 - x0 - 6}" height="${y1 - y0 - 6}" rx="3" fill="none" stroke="#ffffff" stroke-opacity=".06"/>
+      ${strip(x0)}${strip(x1 - 14)}${holes}${body}`;
   }
   hwDiff() {
     const a = this.hw.layout, b = this.draft.layout, rows = [];
@@ -1792,6 +1842,7 @@ class TuerpanelPanel extends HTMLElement {
     this.pv.pv_set(this.S.prefix0.id, this.prefixes().reduce((m, d) => m | (1 << d), 0));
     this.cfg.prefixes.forEach((x, d) => this.pvText(internal['prefix' + d], x.on ? x.name.trim() : ''));
     const now = new Date(), w = this.cfg.weather && this._hass.states[this.cfg.weather], temp = w ? w.attributes.temperature : null;
+    this.pv.pv_date?.(Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2020, 0, 1)) / 86400000));
     this.pv.pv_info(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds(), typeof temp === 'number' ? WEATHER[w.state] || 0 : 0, Math.round(temp || 0));
     this.pv.pv_ring(this.cfg.ring);
     this.pv.pv_wifi(this.wifi ? 1 : 0);
@@ -1879,7 +1930,7 @@ class TuerpanelPanel extends HTMLElement {
       if (/^bell\.replies\.\d\.on$/.test(d.p) || /^(codes|keys|users)\.\d+\.(enabled|duress|own|approve|choose)$/.test(d.p) && !(/^users/.test(d.p) && /enabled$/.test(d.p))) { this.keepRender(); return; }
       const named = /^(codes|prefixes)\.(\d+)\.name$/.exec(d.p);
       if (named) this.app.querySelector(named[1] === 'codes' ? `[data-title="${named[2]}"]` : `[data-ptitle="${named[2]}"]`).textContent = named[1] === 'codes' ? this.codeName(+named[2]) : this.prefixName(+named[2]);
-      if (/^grid\.tiles\.\d+\.guard$/.test(d.p)) { this.keepRender(); return; }
+      if (/^grid\.tiles\.\d+\.(guard|round)$/.test(d.p)) { this.keepRender(); return; }
       if (d.p === 'weather') { this.scene = 'home'; this.savebar(); this.preview(); return; }
       if (d.r) {
         const ch = this.get(d.p.replace(/\.\w+$/, ''));
@@ -1904,6 +1955,7 @@ class TuerpanelPanel extends HTMLElement {
     }
     else if (d.gadd) { if (el.value) this.addTile(d.gadd, el.value); }
     else if (d.gset) this.gridSet(d.gset, el.value);
+    else if (d.gpart) { const t = this.ownTiles()[this.sel], b = +d.gpart, parts = t.parts || 7; t.parts = el.checked ? parts | b : parts & ~b; if (t.parts & 4 && !this.cfg.weather) this.cfg.weather = this.entities(['weather'])[0] || ''; this.render(); }
     else if (d.digit) { this.movePrefix(+d.digit, +el.value); this.render(); }
     else if (d.a === 'verdict') { this.verdict = el.value; if (this.pv) this.pvRules(); }
     else if (d.a === 'scene') { this.scene = el.value; this.focusText = null; this.preview(); }
@@ -2090,7 +2142,7 @@ class TuerpanelPanel extends HTMLElement {
             const base = this.d.config;
             this.cfg = { ...clone(base), ...x, schema: 4, sounds: x.sounds || {}, settings: x.settings || {}, texts: x.texts || {},
               users: base.users.map((_, n) => ({ ...clone(this.d.empty_user), ...x.users[n], ...(x.channels.length === 3 && same(x.users[n]?.channels, [1, 2, 3]) ? { channels: clone(this.d.empty_user.channels) } : {}) })),
-              channels: base.channels.map((_, n) => ({ target: '', label: '', visible: n < 3, icon: 0, mode: 'toggle', feedback: true, arm: 'away', code: '', ...x.channels[n] })), keys: base.keys.map((_, n) => ({ ...clone(this.d.empty_key), ...x.keys?.[n] })), prefixes: base.prefixes.map((_, n) => ({ ...clone(this.d.empty_prefix), ...x.prefixes?.[n] })), codes: base.codes.map((_, n) => ({ ...clone(this.d.empty_code), ...x.codes?.[n] })), weather: x.weather || '', grid: { rows: x.grid?.rows || 4, tiles: (x.grid?.tiles || []).map((t) => ({ kind: '', x: 0, y: 0, w: 1, h: 1, accent: false, channel: 0, guard: false, entity: '', label: '', ...t })) }, bell: { ...base.bell, players: [], media: '', buttons: true, camera: '', replies: base.bell.replies.map(() => ({ on: false, negative: false })), ...x.bell }, access: { ...base.access, check: true, twofa_all: false, approvers: [], approve_s: 60, ...x.access }, motion: { ...base.motion, ...x.motion } };
+              channels: base.channels.map((_, n) => ({ target: '', label: '', visible: n < 3, icon: 0, mode: 'toggle', feedback: true, arm: 'away', code: '', ...x.channels[n] })), keys: base.keys.map((_, n) => ({ ...clone(this.d.empty_key), ...x.keys?.[n] })), prefixes: base.prefixes.map((_, n) => ({ ...clone(this.d.empty_prefix), ...x.prefixes?.[n] })), codes: base.codes.map((_, n) => ({ ...clone(this.d.empty_code), ...x.codes?.[n] })), weather: x.weather || '', grid: { rows: x.grid?.rows || 4, tiles: (x.grid?.tiles || []).map((t) => ({ kind: '', x: 0, y: 0, w: 1, h: 1, accent: false, round: false, channel: 0, guard: false, entity: '', label: '', ...t })) }, bell: { ...base.bell, players: [], media: '', buttons: true, camera: '', replies: base.bell.replies.map(() => ({ on: false, negative: false })), ...x.bell }, access: { ...base.access, check: true, twofa_all: false, approvers: [], approve_s: 60, ...x.access }, motion: { ...base.motion, ...x.motion } };
             delete this.cfg.managed; this.render(); }
           catch { this.toast('Diese Datei ist keine gültige Sicherung des Türpanels.', true); }
         };

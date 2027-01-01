@@ -197,6 +197,10 @@ class Terminal:
         return P.has_grid(self.firmware)
 
     @property
+    def has_info(self):
+        return P.has_info(self.firmware)
+
+    @property
     def screen(self):
         return P.display_of(self.firmware, self.display, self.model)
 
@@ -596,7 +600,8 @@ class Terminal:
         blocked = [k for k, t in self.tags.items() if t.get("blocked")]
         items = model.device_items(self.cfg, [self.display_name(u) for u in self.cfg["users"]],
                                    [self.channel_name(i) for i in range(model.CHANNELS)], self.ext, blocked, P.missing(self.firmware),
-                                   self.screen, [self.sensor_name(t["entity"]) for t in model.grid_sensors(self.cfg, self.screen)])
+                                   self.screen, [self.sensor_name(t["entity"]) for t in model.grid_sensors(self.cfg, self.screen)],
+                                   self.has_info)
         for key, sounds in MUTES.items():
             if self.muted[key]:
                 model.silence(items, sounds)
@@ -1178,11 +1183,16 @@ class Terminal:
         if force:
             self.info_sent = {}
         now = time.monotonic()
-        clock = any(t["kind"] == "clock" for t in model.grid_tiles(self.cfg, self.screen)) if self.has_grid and model.grid_on(self.cfg) \
+        tiles = model.grid_tiles(self.cfg, self.screen) if self.has_grid and model.grid_on(self.cfg) else None
+        clock = any(t["kind"] == "clock" or t["kind"] == "info" and t["parts"] & 1 for t in tiles) if tiles is not None \
             else self.cfg["settings"].get("show_clock")
+        date = self.has_info and bool(tiles) and any(t["kind"] == "info" and t["parts"] & 2 for t in tiles)
+        if date:
+            clock = True  # Das Datum läuft mit der Uhr über Mitternacht.
+        stamp = dt_util.now()
         try:
-            for kind, value in (("clock", None), ("weather", self.weather())):
-                if kind == "clock" and not clock:
+            for kind, value in (("clock", None), ("date", stamp.date() if date else None), ("weather", self.weather())):
+                if kind == "clock" and not clock or kind == "date" and not date:
                     self.info_sent.pop(kind, None)
                     continue
                 last, at = self.info_sent.get(kind, (-1, 0))
@@ -1192,7 +1202,8 @@ class Terminal:
                     return
                 self.info_sent[kind] = (value, now)
                 async with self.write_lock:
-                    await self.set_number("reply", P.clock_frame(dt_util.now()) if kind == "clock" else value)
+                    frame = P.clock_frame(stamp) if kind == "clock" else P.date_frame(stamp) if kind == "date" else value
+                    await self.set_number("reply", frame)
         except HomeAssistantError:
             self.info_sent = {}
 
@@ -2008,7 +2019,7 @@ class Terminal:
             known = device.sw_version or ""
             installed = known if P.parse_version(known) else ""
         view = {"installed": installed, "integration": P.APP_VERSION, "protocol": P.VERSION, "ext": self.ext, "ext_since": P.EXT_SINCE,
-                "codes": self.has_codes, "codes_since": P.CODES_SINCE, "plus": self.has_plus, "plus_since": P.PLUS_SINCE, "grid": self.has_grid, "grid_since": P.GRID_SINCE, "missing": P.missing_keys(installed),
+                "codes": self.has_codes, "codes_since": P.CODES_SINCE, "plus": self.has_plus, "plus_since": P.PLUS_SINCE, "grid": self.has_grid, "grid_since": P.GRID_SINCE, "info": self.has_info, "info_since": P.INFO_SINCE, "missing": P.missing_keys(installed),
                 "wifi": bool(self.wifi), "board": self.board(), "display": P.display_of(installed, self.display, self.model)}
         if self.wifi:
             best, blocked = P.best_offer(self.bundled, self.release, self.model)

@@ -1,5 +1,6 @@
 """Zahlenprotokoll zwischen Integration und Terminal. Karten-IDs und PIN-Prüfwerte liegen auf dem Terminal."""
 
+import datetime as dt
 import json
 import math
 import re
@@ -108,6 +109,11 @@ CMD_FRESH = 91  # Die Sensorwerte gelten weiter.
 TILE_ASK, ASK_TOKEN = 12620000, 64  # + Kanal * ASK_TOKEN + Anfrage % ASK_TOKEN, geht der Anmeldung voraus
 TILE_ACT = 12630000  # + Kanal * 2 + Zustand, nach einer Anmeldung
 TILE_KINDS = ("pin", "menu", "bell", "title", "clock", "weather")  # auf dem Gerät ab 1
+# Ab 0.17.0: Info-Kachel mit frei wählbarem Inhalt. Die freien Kennungen stehen für die
+# sieben Kombinationen aus Uhrzeit, Datum und Wetter.
+INFO_SINCE = "0.17.0"
+INFO_WHAT = (7, 17, 18, 19, 28, 29, 30)  # Stelle = Uhrzeit + 2 * Datum + 4 * Wetter, ab 1
+INFO_ALL = 7
 TILE_CHAN, TILE_SENSOR = 8, 20
 GRID_COLS = 2
 RESET_ITEM = 255
@@ -155,6 +161,10 @@ def has_hw(version):
 
 def has_grid(version):
     return (parse_version(version) or (0,)) >= parse_version(GRID_SINCE)
+
+
+def has_info(version):
+    return (parse_version(version) or (0,)) >= parse_version(INFO_SINCE)
 
 
 def grid_rows(display):
@@ -465,6 +475,14 @@ def setting_item(i):
 
 def clock_frame(now):
     return _ext(4, (now.hour * 60 + now.minute) * 60 + now.second)
+
+
+DATE_BASE = 86400  # Sekunden eines Tages
+
+
+def date_frame(now):
+    """Datum ab 0.17.0 als Tage seit 2020. Ältere Geräte verwerfen den Wert."""
+    return _ext(4, DATE_BASE + (now.date() - dt.date(2020, 1, 1)).days)
 
 
 def weather_frame(condition=None, temperature=None):

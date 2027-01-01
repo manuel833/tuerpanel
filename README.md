@@ -1,6 +1,8 @@
-# Türpanel 0.16.0
+# Türpanel 0.18.0
 
 **Deine smarte Türklingel mit Touchscreen zum Selberbauen.** Klingeln, mit PIN oder Schlüsselanhänger öffnen und das Licht schalten, alles an einem Display. Eingerichtet und verwaltet wird das Türpanel bequem in Home Assistant.
+
+[![HACS: Eigenes Repository hinzufügen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=manuel833&repository=tuerpanel&category=integration)
 
 👉 **[Jetzt installieren](https://manuel833.github.io/tuerpanel/)** · [Downloads](https://github.com/manuel833/tuerpanel/releases/latest) · [Alle Funktionen](#alle-funktionen) · [Hilfe](#hilfe-und-support) · [☕ Unterstützen](https://buymeacoffee.com/manuel833)
 
@@ -126,8 +128,6 @@ Ohne DFPlayer überspringst du diesen Schritt.
 
 #### Schritt 5: Den Strom anschließen
 
-| Bauteil | Strom | Wichtig |
-| --- | --- | --- |
 Ein einziges USB-Netzteil reicht für das ganze Türpanel. Nimm eines mit mindestens 1 A, mit DFPlayer besser 2 A. Das Board steckt über sein USB-Kabel am Netzteil. Die anderen Bauteile bekommen ihren Strom vom Board.
 
 | Bauteil | Strom vom Board | Wichtig |
@@ -176,6 +176,15 @@ Auf dem Display erscheinen nacheinander vier Punkte. Tippe jeden genau an, am be
 **Zigbee:** Erlaube in Zigbee2MQTT das Anlernen neuer Geräte. Das Türpanel erscheint dort nach kurzer Zeit.
 
 ### 6. Türpanel in Home Assistant installieren
+
+**Mit HACS:** Dafür muss HACS in Home Assistant schon eingerichtet sein.
+
+1. Klicke oben auf dieser Seite auf **HACS: Eigenes Repository hinzufügen**.
+2. Bestätige in Home Assistant, dass das Repository hinzugefügt wird. Als Typ muss **Integration** gewählt sein.
+3. Öffne HACS, suche nach **Türpanel** und lade es herunter.
+4. Starte Home Assistant neu.
+
+**Ohne HACS:**
 
 1. Lade `tuerpanel.zip` aus den [Downloads](https://github.com/manuel833/tuerpanel/releases/latest) herunter.
 2. Lege in Home Assistant den Ordner `config/custom_components/tuerpanel` an. Das geht zum Beispiel mit dem Add-on **File editor** oder **Studio Code Server**.
@@ -310,9 +319,11 @@ Deine Schlüssel, PINs und Einstellungen bleiben erhalten. Fragt Home Assistant 
 
 - Unter **Startseite** die Ansicht **Eigenes Raster** wählen und aus Kacheln zusammenstellen
 - Kacheln mit der Maus oder dem Finger verschieben und ihre Größe wählen
+- Einzelne Kacheln rund schalten: ein Feld wird zum Kreis, breite Tasten zur Kapselform
 - Geräte direkt schalten, Szenen und Skripte auslösen
 - Werte anzeigen, zum Beispiel die Temperatur oder ob ein Fenster offen ist
 - PIN, Klingel, Steuerungsmenü, Titel, Uhrzeit und Wetter frei platzieren
+- Eine Info-Kachel aus Uhrzeit, Datum und Wetter zusammensetzen, mit Wettersymbol
 - Einzelne Kacheln mit PIN oder Schlüssel schützen, bei Schlössern und Toren automatisch vorgeschlagen
 - Alles vorab in der Vorschau ausprobieren
 

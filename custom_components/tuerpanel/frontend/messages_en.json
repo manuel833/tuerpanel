@@ -7,6 +7,7 @@
  "Zwei Kacheln liegen übereinander.": "Two tiles overlap.",
  "Bitte wähle für jede Wert-Kachel eine Entität aus.": "Please choose an entity for each value tile.",
  "Diese Kachel gibt es im Raster schon.": "This tile is already in the grid.",
+ "Inhalt der Info": "Contents of the info tile",
  "Zeilen im Raster": "Rows in the grid",
  "Spalte": "Column",
  "Zeile": "Row",

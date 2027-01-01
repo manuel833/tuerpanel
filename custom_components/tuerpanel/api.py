@@ -61,7 +61,7 @@ async def ws_get(hass, connection, msg):
     connection.send_result(msg["id"], {
         "title": t.entry.title, "config": t.cfg, "schemes": model.SCHEMES, "blueprints": blueprints.available(hass), "live": _live(t), "catalog": P.CATALOG,
         "empty_user": model.empty_user(), "empty_code": model.empty_code(), "empty_prefix": model.empty_prefix(), "empty_key": model.empty_key(), "ports": t.own_entities(),
-        "grid": {"tiles": model.default_grid(), "kinds": list(P.TILE_KINDS), "chan": P.TILE_CHAN, "sensor": P.TILE_SENSOR,
+        "grid": {"tiles": model.default_grid(), "kinds": [*P.TILE_KINDS, "info"], "info": list(P.INFO_WHAT), "chan": P.TILE_CHAN, "sensor": P.TILE_SENSOR,
                  "entities": model.GRID_ENTITIES, "layout": P.GRID},
         "domains": {"toggle": list(model.TOGGLE), "trigger": list(model.TRIGGER), "sensor": model.SENSOR_DOMAINS,
                     "condition": model.CONDITION_DOMAINS, "notify": model.NOTIFY_DOMAINS},

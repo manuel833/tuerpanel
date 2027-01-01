@@ -3,6 +3,7 @@
 #include "panel_kdf.h"
 #include "panel_hw.h"
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #ifndef PANEL_HOST
@@ -122,6 +123,10 @@ constexpr int ASK=12620000, ASK_TOKEN=64, ACT=12630000, FRESH=91;
 constexpr int CHAN=8, SENSOR=20, LEFT=10, TOP=8, GAP=6, CELL=107;
 constexpr u32 STALE_MS=3600000u;
 enum { PIN=1, MENU, BELL, TITLE, CLOCK, WEATHER };
+// Ab 0.17.0: Info-Kachel. Die Kennung sagt, welche Teile aus Uhrzeit, Datum und Wetter sie zeigt.
+constexpr int INFO_WHAT[7]={7,17,18,19,28,29,30};
+constexpr int DATE=86400;  // Datum als Tage seit 2020, im selben Rahmen wie die Uhrzeit
+inline int info_parts(int what){for(int i=0;i<7;++i)if(INFO_WHAT[i]==what)return i+1;return 0;}
 constexpr int code(int what,int x,int y,int w,int h,bool accent=false){return what|(y*2+x)<<5|(w-1)<<9|(h-1)<<10|int(accent)<<11;}
 }
 // Gleiche Ziffern, Folgen und wiederholte Muster.
@@ -679,7 +684,7 @@ struct Panel {
       case 7:if(checking()&&request&&now-since<request_ms()&&(p&255)==int(request%256))new_answer(p>>8);return;
       case 2:if((p>>12)<NEW_SETTINGS-BASE_SETTINGS)set_number(BASE_SETTINGS+(p>>12),p&0xFFF);return;
       case 3:id=ext_text(p>>12);if(id>=0)end_text(id,p&0xFFF);return;
-      case 4:if(p<86400)set_clock(p);return;
+      case 4:if(p<86400)set_clock(p);else if(p<grid::DATE+40000)set_date(p-grid::DATE);return;
       case 5:if(p>=hw::HALF){hw_frame(p-hw::HALF);return;}if((p>>9)<=9)set_weather(p>>9,(p&511)-100);return;
       case 6:if(p>=hw::COLOR){int v=p-hw::COLOR;hw_color(layout.strip(v>>16),v&0xFFFF);return;}show_message((p&0xFFF)*1000u,(p>>12)&3,(p>>14)&1);return;
     }
@@ -687,21 +692,36 @@ struct Panel {
 
   // ---- Uhrzeit und Wetter ----
   bool has_clock=false;u32 clock_s=0,clock_at=0,weather_at=0;int weather=0,temp=0,shown_min=-1;
+  int day=-1,shown_day=-1;  // Tage seit 2020, ab 0.17.0
   u32 clock_now()const{return (clock_s+(now-clock_at)/1000)%86400;}
-  void set_clock(u32 s){clock_s=s;clock_at=now;has_clock=true;}
+  void set_clock(u32 s){if(day>=0&&has_clock)day=today();clock_s=s;clock_at=now;has_clock=true;}
+  void set_date(int d){day=d;if(view==View::HOME&&gridded())redraw_info(2);}
+  // Tage seit 2020 samt der Tage, die seit dem letzten Stellen der Uhr vergangen sind.
+  int today()const{return day<0||!has_clock?-1:day+int((clock_s+(now-clock_at)/1000)/86400);}
   void set_weather(int w,int t){
     weather_at=now;
     if(w==weather&&(t==temp||!w))return;
-    weather=w;temp=t;if(view==View::HOME){if(gridded())redraw_tile(grid::WEATHER);else render();}
+    weather=w;temp=t;if(view==View::HOME){if(gridded()){redraw_tile(grid::WEATHER);redraw_info(4);}else render();}
   }
-  bool clock_on()const{return has_clock&&(gridded()?find_tile(grid::CLOCK)>=0:opt(S_SHOW_CLOCK));}
+  // Ob eine Info-Kachel den Teil zeigt: 1 Uhrzeit, 2 Datum, 4 Wetter.
+  bool shows(int part)const{for(int k=0;k<TILES;++k)if(grid::info_parts(tile_what(tile(k)))&part)return true;return false;}
+  void redraw_info(int part){
+    for(int k=0;k<TILES;++k){
+      int c=tile(k);if(!(grid::info_parts(tile_what(c))&part))continue;
+      Box b=tile_box(c);
+      if(paint.busy()||(opt(S_SHOW_SKY)&&b.y<units(s_sky.h)+8)){render();return;}
+      redraw(b.y,b.y+b.h,b.x,b.x+b.w);
+    }
+  }
+  bool clock_on()const{return has_clock&&(gridded()?find_tile(grid::CLOCK)>=0||shows(1):opt(S_SHOW_CLOCK));}
   void info_tick(){
-    if(has_clock&&now-clock_at>=3600000u){clock_s=clock_now();clock_at+=((now-clock_at)/1000)*1000;}
+    if(has_clock&&now-clock_at>=3600000u){if(day>=0)day=today();clock_s=clock_now();clock_at+=((now-clock_at)/1000)*1000;}
     // Ohne Nachschub veraltet das Wetter.
     if(weather&&now-weather_at>=3*3600000u)set_weather(0,0);
     if(valued&&now-values_at>=grid::STALE_MS){valued=false;memset(values,0,sizeof(values));if(view==View::HOME&&gridded())render();}
+    if(view==View::HOME&&gridded()&&shows(2)&&today()!=shown_day&&!paint.busy()&&!(dim&&opt(S_DIM_LEVEL)==3))redraw_info(2);
     if(view==View::HOME&&clock_on()&&int(clock_now()/60)!=shown_min&&!paint.busy()&&!(dim&&opt(S_DIM_LEVEL)==3)){
-      if(gridded())redraw_tile(grid::CLOCK);else if(opt(S_SHOW_SKY))render();else if(opt(S_LAYOUT))redraw(0,pick(96,94),0,240);else redraw(pick(120,116),pick(156,152),0,240);
+      if(gridded()){redraw_tile(grid::CLOCK);redraw_info(1);}else if(opt(S_SHOW_SKY))render();else if(opt(S_LAYOUT))redraw(0,pick(96,94),0,240);else redraw(pick(120,116),pick(156,152),0,240);
     }
   }
 
@@ -1599,7 +1619,7 @@ struct Panel {
       return k==2&&!visible()?0:k<4?D[k]:0;
     }
     int c=opt(S_TILE0+k),w=tile_what(c);
-    if(!((w>=grid::PIN&&w<=grid::WEATHER)||tile_chan(c)>=0||tile_sensor(c)>=0))return 0;
+    if(!((w>=grid::PIN&&w<=grid::WEATHER)||grid::info_parts(w)||tile_chan(c)>=0||tile_sensor(c)>=0))return 0;
     if(tile_x(c)+tile_w(c)>2||tile_y(c)+tile_h(c)>rows())return 0;
     if(w==grid::MENU&&!visible())return 0;
     return c;
@@ -1625,6 +1645,26 @@ struct Panel {
     char b[6]={char('0'+m/600),char('0'+m/60%10),':',char('0'+m%60/10),char('0'+m%10),0};
     return fixed(b,buf);
   }
+  // Wochentag und Datum, kurz "Do 1.1." oder lang "Donnerstag, 1. Januar" bzw. "Thursday, January 1".
+  const u8 *date_text(u8 *buf,bool lng){
+    static const char *const WD[2][7]={{"Mo","Di","Mi","Do","Fr","Sa","So"},{"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}};
+    static const char *const WL[2][7]={{"Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"},
+                                       {"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"}};
+    static const char *const MO[2][12]={{"Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"},
+                                        {"January","February","March","April","May","June","July","August","September","October","November","December"}};
+    int d=today();
+    if(d<0)return fixed("–",buf);
+    shown_day=d;
+    // Kalenderdatum aus den Tagen seit 2020-01-01. 2020-01-01 war ein Mittwoch.
+    int z=d+719468+18262,era=z/146097,doe=z-era*146097;
+    int yoe=(doe-doe/1460+doe/36524-doe/146096)/365,doy=doe-(365*yoe+yoe/4-yoe/100),mp=(5*doy+2)/153;
+    int dd=doy-(153*mp+2)/5+1,mm=mp<10?mp+3:mp-9,wd=(d+2)%7,e=english()?1:0;
+    char b[40];
+    if(!lng)snprintf(b,sizeof b,e?"%s %d/%d":"%s %d.%d.",WD[e][wd],e?mm:dd,e?dd:mm);
+    else if(e)snprintf(b,sizeof b,"%s, %s %d",WL[e][wd],MO[e][mm-1],dd);
+    else snprintf(b,sizeof b,"%s, %d. %s",WL[e][wd],dd,MO[e][mm-1]);
+    return fixed(b,buf);
+  }
   const u8 *temp_text(u8 *buf){
     if(!weather)return fixed("–",buf);
     char b[10];int k=0,v=temp<0?-temp:temp;
@@ -1634,14 +1674,19 @@ struct Panel {
     b[k++]='0'+v%10;b[k]=0;strcat(b,"°");
     return fixed(b,buf);
   }
-  void draw_tile(int c,bool sky){
+  void draw_tile(int c,bool sky,bool round=false){
     Box b=tile_box(c);int what=tile_what(c),ch=tile_chan(c),se=tile_sensor(c);
     bool wide=tile_w(c)>1,tall=tile_h(c)>1,accent=c>>11&1;
-    int cx=b.x+b.w/2,cy=b.y+b.h/2;u8 buf[MAX_TEXT+1],buf2[MAX_TEXT+1];
+    int cx=b.x+b.w/2,cy=b.y+b.h/2,disk=b.w<b.h?b.w:b.h;u8 buf[MAX_TEXT+1],buf2[MAX_TEXT+1],buf3[MAX_TEXT+1];
     if(what==grid::TITLE){
+      if(round){
+        if(!wide&&!tall)paint.circle(cx,cy,disk/2,C(S_COL_CARD));
+        else paint.rect(b.x,b.y,b.w,b.h,disk/2,C(S_COL_CARD));
+        sky=false;
+      }
       bool over=sky&&cy<units(s_sky.h)-30;
       u16 tc=over?0xFFBC:C(S_COL_TEXT),sc=over?0xF71A:C(S_COL_MUTED);
-      const u8 *a=txt(T_BRAND),*s=subtitle();int room=b.w-6;
+      const u8 *a=txt(T_BRAND),*s=subtitle();int room=round&&!wide&&!tall?disk-14:b.w-6;
       if(tall){
         int n=wide?paint.block({&f_title,&f_title2,&f_head,&f_label},1,a,cx,cy-12,room,tc,3):paint.block({&f_head,&f_label,&f_small},0,a,cx,cy-18,room,tc,3);
         paint.block({&f_body,&f_small},0,s,cx,cy+(n>1?34:22),room,sc,3);
@@ -1666,17 +1711,67 @@ struct Panel {
     u16 bg=accent?C(S_COL_ACCENT):on?blend(C(S_COL_CARD),C(S_COL_ACCENT),4):C(S_COL_CARD);
     u16 fg=accent?C(S_COL_ON_ACCENT):C(S_COL_TEXT),sub=accent?fg:C(S_COL_MUTED);
     u16 ic=accent?fg:(ch>=0&&!on&&!trig)?C(S_COL_MUTED):C(S_COL_ACCENT);
-    paint.rect(b.x,b.y,b.w,b.h,14,bg);
+    if(round){
+      if(!wide&&!tall)paint.circle(cx,cy,disk/2,bg);
+      else paint.rect(b.x,b.y,b.w,b.h,disk/2,bg);
+    }else paint.rect(b.x,b.y,b.w,b.h,14,bg);
     if(what==grid::CLOCK){
       const u8 *s=clock_text(buf);
-      if(wide)paint.fit({&f_title,&f_title2},s,cx,cy,b.w-12,fg);else paint.fit({&f_title2,&f_head},s,cx,cy,b.w-10,fg);
+      int room=round&&!wide&&!tall?disk-16:b.w-(wide?12:10);
+      if(wide)paint.fit({&f_title,&f_title2},s,cx,cy,room,fg);else paint.fit({&f_title2,&f_head},s,cx,cy,room,fg);
+      return;
+    }
+    if(int parts=grid::info_parts(what)){
+      bool tc=parts&1,dc=parts&2,wc=parts&4,wicon=wc&&weather;
+      const u8 *tm=tc?clock_text(buf3):nullptr,*dt=dc?date_text(buf2,wide&&(tall||!wc)):nullptr,*tp=wc?temp_text(buf):nullptr;
+      int room=round&&!wide&&!tall?disk-16:b.w-12;
+      if(tall){
+        // Untereinander: Wetter mit Symbol, Uhrzeit groß, Datum darunter.
+        int n=tc+dc+wc,step=n>2?b.h/4:b.h/3,y=cy-(n-1)*step/2;
+        if(wc){
+          if(wicon&&n<3){weather_icon(cx,y-14,bg,accent);paint.fit({&f_head,&f_label},tp,cx,y+12,room,fg);y+=step+8;}
+          else{
+            if(wicon){int w=text_width(f_head,tp,code_len(tp)),left=cx-(w+30)/2;weather_icon(left+11,y,bg,accent);paint.fit({&f_head,&f_label},tp,left+30,y,w+4,fg,LEFT);}
+            else paint.fit({&f_head,&f_label},tp,cx,y,room,sub);
+            y+=step;
+          }
+        }
+        if(tc){paint.fit({&f_title,&f_title2,&f_head},tm,cx,y,room,fg);y+=step;}
+        if(dc)paint.fit({&f_label,&f_body,&f_small},dt,cx,y,room,sub);
+        return;
+      }
+      if(wide){
+        int left=b.x+12,rest=room;
+        if(wc){
+          if(wicon){weather_icon(b.x+26,cy,bg,accent);left=b.x+46;}
+          paint.fit({&f_title2,&f_head},tp,left,cy,70,wicon?fg:sub,LEFT);
+          left+=text_width(f_title2,tp,code_len(tp))+12;rest=b.x+b.w-12-left;
+        }
+        if(tc&&dc){paint.fit({&f_title2,&f_head},tm,b.x+b.w-12,cy-11,rest,fg,RIGHT);paint.fit({&f_body,&f_small},dt,b.x+b.w-12,cy+13,rest,sub,RIGHT);}
+        else if(tc)paint.fit({&f_title,&f_title2,&f_head},tm,b.x+b.w-12,cy,rest,fg,RIGHT);
+        else if(dc)paint.fit({&f_head,&f_label,&f_body},dt,wc?b.x+b.w-12:cx,cy,rest,wc?fg:sub,wc?RIGHT:CENTER);
+        return;
+      }
+      // Ein Feld: alles untereinander, das Datum kurz.
+      int n=tc+dc+wc,step=n>2?(b.h<62?15:17):20,y=cy-(n-1)*step/2;
+      if(wc){
+        if(wicon&&n==1){weather_icon(cx,cy-14,bg,accent);paint.fit({&f_head,&f_label},tp,cx,cy+12,room,fg);}
+        else{
+          if(wicon){int w=text_width(f_label,tp,code_len(tp)),l=cx-(w+26)/2;weather_icon(l+9,y,bg,accent);paint.fit({&f_label,&f_body},tp,l+26,y,w+4,fg,LEFT);}
+          else paint.fit({&f_label,&f_body},tp,cx,y,room,sub);
+          y+=step;
+        }
+      }
+      if(tc){paint.fit({&f_title2,&f_head,&f_label},tm,cx,y,room,fg);y+=step;}
+      if(dc)paint.fit({&f_body,&f_small},date_text(buf2,false),cx,y,room,sub);
       return;
     }
     if(what==grid::WEATHER){
       const u8 *s=temp_text(buf);
       const Font &f=tall||wide?f_title2:f_head;
-      if(!weather){paint.fit({&f},s,cx,cy,b.w-10,sub);return;}
-      if(tall){weather_icon(cx,cy-20,bg,accent);paint.fit({&f},s,cx,cy+16,b.w-10,fg);return;}
+      int room=round&&!wide&&!tall?disk-14:b.w-10;
+      if(!weather){paint.fit({&f},s,cx,cy,room,sub);return;}
+      if(tall){weather_icon(cx,cy-20,bg,accent);paint.fit({&f},s,cx,cy+16,room,fg);return;}
       int w=text_width(f,s,code_len(s)),left=cx-(w+32)/2;
       weather_icon(left+12,cy,bg,accent);paint.fit({&f},s,left+32,cy,w+4,fg,LEFT);
       return;
@@ -1693,8 +1788,9 @@ struct Panel {
         paint.block({&f_body,&f_small},1,name,b.x+14,cy,b.w-40-w,sub,2,LEFT);
         paint.fit({&f_head,&f_label,&f_small},v,b.x+b.w-14,cy,w+2,vc,RIGHT);
       }else{
-        paint.fit({&f_head,&f_label,&f_body,&f_small},v,cx,cy-8,b.w-12,vc);
-        paint.fit({&f_small},name,cx,cy+14,b.w-12,sub);
+        int room=round?disk-16:b.w-12;
+        paint.fit({&f_head,&f_label,&f_body,&f_small},v,cx,cy-8,room,vc);
+        paint.fit({&f_small},name,cx,cy+14,room,sub);
       }
       return;
     }
@@ -1703,7 +1799,14 @@ struct Panel {
     const u8 *state=ch<0||(trig&&!on)?nullptr:trig?txt(T_TRIGGERED):fixed(on?L("An","On"):L("Aus","Off"),buf2);
     u16 stc=accent?fg:trig?C(S_COL_OK):on?C(S_COL_ACCENT):sub;
     int top=b.y+(b.h<62?19:22),low=b.y+b.h-(b.h<62?14:17);
-    if(lock){if(tall)padlock(b.x+b.w-14,b.y+15,sub,bg);else if(wide)padlock(b.x+b.w-16,cy,sub,bg);else padlock(b.x+b.w-14,top,sub,bg);}
+    if(lock){if(tall)padlock(b.x+b.w-14,b.y+15,sub,bg);else if(wide)padlock(b.x+b.w-16,cy,sub,bg);else padlock(round?cx:b.x+b.w-14,round?cy-disk/2+14:top,sub,bg);}
+    if(round&&!wide&&!tall){
+      // Im Kreis stehen Symbol und Name untereinander.
+      paint.icon(m,cx,cy-(state?(disk<64?10:12):8),ic);
+      paint.fit({&f_label,&f_body,&f_small},name,cx,cy+(state?(disk<64?6:8):14),disk-18,fg);
+      if(state)paint.fit({&f_small},state,cx,cy+(disk<64?20:24),disk-20,stc);
+      return;
+    }
     if(tall){
       const Mask &big=what==grid::PIN?i_grid_xl:what==grid::MENU?i_bulb_xl:what==grid::BELL?i_big_bell:m;
       int y=cy-(state?22:16);
@@ -1751,7 +1854,7 @@ struct Panel {
     paint.fit({&f_label,&f_body,&f_small},name,b.x+10,low,b.w-18,fg,LEFT);
   }
   void grid_home(bool sky){
-    for(int k=0;k<TILES;++k)if(int c=tile(k))draw_tile(c,sky);
+    for(int k=0;k<TILES;++k)if(int c=tile(k))draw_tile(c,sky,opt(S_ROUND0)>>k&1);
     if(pointer())key_hint();
   }
   void home(){
