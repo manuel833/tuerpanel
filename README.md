@@ -23,6 +23,7 @@
 
 - **Home Assistant** ab Version 2026.12
 - Einen **Computer** mit Chrome oder Edge und ein **USB-Kabel**, das Daten übertragen kann
+- Ein **USB-Netzteil** mit Kabel für den Betrieb an der Tür, mit mindestens 1 A, mit DFPlayer besser 2 A
 
 **Die Bauteile:**
 
@@ -116,8 +117,8 @@ Ohne DFPlayer überspringst du diesen Schritt.
 
 | Am DFPlayer steht | Wohin |
 | --- | --- |
-| VCC | 5 V vom eigenen Netzteil (siehe Schritt 5) |
-| GND | GND, gemeinsam mit dem Minuspol des Netzteils |
+| VCC | 5 V (siehe Schritt 5) |
+| GND | GND |
 | RX | über den 1-kΩ-Widerstand an das Board: ESP32 an 32, ESP32-S3 an 18, ESP32-C6 an 11, ESP32-H2 an 14 |
 | SPK_1 und SPK_2 | direkt an die beiden Anschlüsse des Lautsprechers |
 
@@ -127,14 +128,19 @@ Ohne DFPlayer überspringst du diesen Schritt.
 
 | Bauteil | Strom | Wichtig |
 | --- | --- | --- |
-| Board | USB-Kabel | |
-| Display VCC | 3,3 V oder 5 V | Das hängt von deinem Display ab. Schau in die Angaben des Herstellers. |
+Ein einziges USB-Netzteil reicht für das ganze Türpanel. Nimm eines mit mindestens 1 A, mit DFPlayer besser 2 A. Das Board steckt über sein USB-Kabel am Netzteil. Die anderen Bauteile bekommen ihren Strom vom Board.
+
+| Bauteil | Strom vom Board | Wichtig |
+| --- | --- | --- |
+| Display VCC | 3,3 V oder 5 V (Pin 5V, auch VIN oder VBUS) | Das hängt von deinem Display ab. Schau in die Angaben des Herstellers. |
 | Display LED | 3,3 V | |
 | RFID-Leser | 3,3 V | Niemals an 5 V. |
 | Bewegungsmelder | 3,3 V | Niemals an 5 V. |
-| DFPlayer | 5 V | Von einem eigenen Netzteil mit mindestens 1 A. |
+| DFPlayer | 5 V (Pin 5V, auch VIN oder VBUS) | |
 
-Verbinde **GND** von allen Bauteilen und den Minuspol des Netzteils miteinander. Ohne diese gemeinsame Masse funktioniert nichts.
+Verbinde **GND** von allen Bauteilen miteinander. Ohne diese gemeinsame Masse funktioniert nichts.
+
+Wird der Ton laut und verzerrt oder startet das Board dabei neu, ist das Netzteil zu schwach. Nimm dann ein stärkeres.
 
 > ⚠️ Im Zweifel lieber nichts anschließen und nachfragen. Ein falscher Stromanschluss kann ein Bauteil zerstören.
 
