@@ -1,4 +1,4 @@
-# Türpanel 0.19.0
+# Türpanel 0.19.1
 
 **Deine smarte Türklingel mit Touchscreen zum Selberbauen.** Klingeln, mit PIN oder Schlüsselanhänger öffnen und das Licht schalten, alles an einem Display. Eingerichtet und verwaltet wird das Türpanel bequem in Home Assistant.
 
@@ -209,7 +209,7 @@ Lege danach ein **Hotspot-Passwort** mit mindestens 8 Zeichen ohne Umlaute fest.
 
 1. **Klingeln:** Wähle unter **Automationen → Wenn es klingelt** bei **Benachrichtigung senden an** dein Handy aus.
 2. **Benutzer anlegen:** Klicke unter **Benutzer** auf **+ Benutzer anlegen**. Vergib eine PIN oder lerne einen Schlüsselanhänger an.
-3. **Festlegen, was beim Öffnen passiert:** Füge unter **Automationen → Bei jedem gewährten Zutritt** eine Aktion hinzu, zum Beispiel dein Türschloss oder zum Testen erst einmal eine Lampe.
+3. **Festlegen, was beim Öffnen passiert:** Öffne **Übersicht** und klicke auf **Was passieren soll einstellen**. Füge eine Aktion hinzu, zum Beispiel dein Türschloss oder zum Testen erst einmal eine Lampe.
 
 Klicke nach Änderungen unten auf **Speichern**. Sie werden dann automatisch an das Türpanel übertragen.
 

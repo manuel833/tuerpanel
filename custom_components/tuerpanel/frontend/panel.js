@@ -135,7 +135,7 @@ const CSS = `
 *{box-sizing:border-box}
 header{position:sticky;top:0;z-index:5;background:var(--app-header-background-color,var(--card));color:var(--app-header-text-color,inherit);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px}
-.donate{display:inline-flex;align-items:center;gap:6px;flex:none;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+.donate{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
 .bar h1{font-size:20px;font-weight:400;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px}
 nav button{border:0;background:none;padding:12px;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:inherit;opacity:.78}
@@ -888,8 +888,8 @@ class TuerpanelPanel extends HTMLElement {
     if (!this.tabs().some(([k]) => k === this.tab)) this.tab = 'hardware';
     if (!this.scenes().some(([k]) => k === this.scene)) this.scene = 'home';
     this.app.querySelectorAll('details:not([data-q])').forEach((d) => (d.open ? this.open.add(d.dataset.g) : this.open.delete(d.dataset.g)));
-    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button>${DONATE}<h1 translate="no">${esc(this.d.title)}</h1>
-      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${this.L('link')}${this.L('sync')}</div>
+    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button><h1 translate="no">${esc(this.d.title)}</h1>
+      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${DONATE}${this.L('link')}${this.L('sync')}</div>
       ${locked ? '' : `<nav>${this.tabs().filter(([k]) => k !== 'grid' || !this.old).map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</nav>`}</header>
       <main>${locked ? `<div class="card hs" style="margin:20px auto"><h2>Hotspot-Passwort festlegen</h2><p class="mut">Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.</p><p class="mut">Bis du ein Passwort festlegst, bleibt dieses WLAN ausgeschaltet.</p>${this.hsForm(false)}</div>` : this.L('approval') + this.L('offline') + this['v_' + this.tab]()}</main><div id="save"></div>`;
     translate(this.app);
@@ -911,7 +911,15 @@ class TuerpanelPanel extends HTMLElement {
       ${this.has('audio') ? `<label class="sw grow"><span>Ton abspielen</span><input type="checkbox" data-msg="sound" ${m.sound ? 'checked' : ''}></label>` : ''}</div>
       <div class="row"><button class="pri" data-a="sendmsg" ${this.sending ? 'disabled' : ''}>${this.sending ? 'Wird übertragen …' : 'Anzeigen'}</button><button data-c="hide" data-m="Die Nachricht wurde geschlossen.">Schließen</button></div>`}</div>`;
   }
-  v_home() { return `${this.L('home')}<div class="card" style="margin-top:16px"><h2>Startseite</h2><div class="row">${this.textField('Titel (z. B. Familienname)', 'brand')}${this.textField('Untertitel', 'brand_sub')}</div>${this.nfcRow()}${this.old ? '' : this.layoutRow()}</div>${this.msgCard()}<div class="card" style="margin-top:16px"><h2>Letzte Ereignisse</h2>${this.L('recent')}</div>`; }
+  grantHint() {
+    const names = (this.cfg.access.actions || []).map((a) => this.name(a.entity) || a.entity).filter(Boolean);
+    const text = names.length
+      ? `Dann führt das Türpanel aus: <span translate="no">${esc(names.join(', '))}</span>.`
+      : 'Noch keine Aktion eingestellt. Wähle zum Beispiel dein Türschloss oder zum Testen eine Lampe.';
+    return `<div class="card" style="margin-top:16px"><h2>Wenn der Code richtig ist</h2><p>${text}</p>
+      <button class="pri" data-a="tab" data-v="auto">Was passieren soll einstellen</button></div>`;
+  }
+  v_home() { return `${this.L('home')}${this.grantHint()}<div class="card" style="margin-top:16px"><h2>Startseite</h2><div class="row">${this.textField('Titel (z. B. Familienname)', 'brand')}${this.textField('Untertitel', 'brand_sub')}</div>${this.nfcRow()}${this.old ? '' : this.layoutRow()}</div>${this.msgCard()}<div class="card" style="margin-top:16px"><h2>Letzte Ereignisse</h2>${this.L('recent')}</div>`; }
 
   v_users() {
     if (this.edit >= 0) return this.v_user();
@@ -930,7 +938,7 @@ class TuerpanelPanel extends HTMLElement {
       ${orphans ? `<div class="grid" style="margin-top:16px">${orphans}</div>` : ''}`;
   }
   userTabs() {
-    const tabs = [['person', 'Person'], ['access', 'Zugang'], ['rights', 'Rechte'], ['times', 'Zeiten'], ['grant', 'Beim Zutritt']];
+    const tabs = [['person', 'Person'], ['access', 'Zugang'], ['rights', 'Rechte'], ['times', 'Zeiten'], ['grant', 'Was passiert']];
     if (!tabs.some(([k]) => k === this.userTab)) this.userTab = 'person';
     return `<div class="usertabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-a="usertab" data-v="${k}" class="${k === this.userTab ? 'on' : ''}" aria-selected="${k === this.userTab}">${l}</button>`).join('')}</div>`;
   }
@@ -960,7 +968,11 @@ class TuerpanelPanel extends HTMLElement {
       <div class="row"><label class="f grow">Anzahl der Zutritte (0 = unbegrenzt)<input id="limn" type="number" min="0" max="1000" value="1"></label>
       <label class="f grow">Dauer<select id="limt">${LIMITS.map(([m, l]) => `<option value="${m}">${l}</option>`).join('')}</select></label></div>
       <button data-a="limit">Jetzt freigeben</button></details></div>`;
-    const access = `${keys(u.twofa ? '' : this.sw('Anmeldung mit RFID-Schlüssel erlauben', p + '.rfid'))}${pinCard}${this.codeBox(i)}`;
+    const access = `${keys(u.twofa ? '' : this.sw('Anmeldung mit RFID-Schlüssel erlauben', p + '.rfid'))}${pinCard}
+      <div class="card"><h2>Wenn der Code richtig ist</h2>
+      <p class="mut small">Was dann passiert, stellst du unter Automationen ein. Für diesen Benutzer kannst du unter „Was passiert“ noch etwas Zusätzliches festlegen.</p>
+      <div class="row"><button class="pri" data-a="tab" data-v="auto">Was passieren soll einstellen</button><button data-a="usertab" data-v="grant">Nur für diesen Benutzer</button></div></div>
+      ${this.codeBox(i)}`;
     const rights = `<div class="card"><h2>Berechtigungen</h2>${this.sw('Zutritt erlauben', p + '.access')}${this.userPrefixes(i)}${this.approveSw(p)}
       ${!this.has('reader') && !u.twofa ? '' : this.needs() || this.sw('Schlüssel und PIN verlangen', p + '.twofa', 'Nach dem Schlüssel fragt das Gerät die PIN ab.') + (u.twofa && !this.noPlus ? this.sw('Auch für das Steuerungsmenü verlangen', p + '.twofa_menu') : '') + this.L('twowarn', i)}
       <h3>Freigegebene Kanäle im Steuerungsmenü</h3>${this.chips(p + '.channels', this.usedChans().map((c) => [c + 1, this.chanName(c)]))}
@@ -970,7 +982,10 @@ class TuerpanelPanel extends HTMLElement {
       ${this.windows(p + '.windows')}${this.period(p)}${this.rules(p)}
       <p class="mut small">Wird der Zutritt deshalb verweigert, zeigt das Gerät eine passende Meldung.</p>
       <button data-a="whytexts">Meldungen für Einschränkungen bearbeiten</button></div>`;
-    const grant = `<div class="card"><h2>Wenn dieser Benutzer Zutritt erhält</h2>${this.trackRow('Begrüßungston', `data-p="${p}.track" data-n="1"`, u.track, true)}${this.old ? '' : `<h3>Persönliche Nachricht</h3>${this.field('Erscheint nach der Begrüßung auf dem Display', p + '.message', 'text', 'placeholder="z. B. Bitte die Blumen gießen"')}${this.sw('Nur einmal anzeigen', p + '.message_once')}`}<h3>Aktionen ausführen</h3>${this.actions(p + '.actions')}<h3>Benachrichtigung senden an</h3>${this.notifies(p + '.notify')}</div>`;
+    const grant = `<div class="card"><h2>Wenn dieser Benutzer Zutritt erhält</h2>
+      <p class="mut small">Das gilt nur für diesen Benutzer. Was bei jedem richtigen Code passiert, stellst du unter Automationen ein.</p>
+      <button data-a="tab" data-v="auto" style="margin-bottom:8px">Was passieren soll einstellen</button>
+      ${this.trackRow('Begrüßungston', `data-p="${p}.track" data-n="1"`, u.track, true)}${this.old ? '' : `<h3>Persönliche Nachricht</h3>${this.field('Erscheint nach der Begrüßung auf dem Display', p + '.message', 'text', 'placeholder="z. B. Bitte die Blumen gießen"')}${this.sw('Nur einmal anzeigen', p + '.message_once')}`}<h3>Zusätzliche Aktionen für diesen Benutzer</h3>${this.actions(p + '.actions')}<h3>Benachrichtigung senden an</h3>${this.notifies(p + '.notify')}</div>`;
     const body = { person, access, rights, times, grant }[this.userTab] || person;
     return `<div class="useredit">${head}${this.L('busy')}${this.userTabs()}${body}</div>`;
   }
@@ -1380,7 +1395,7 @@ class TuerpanelPanel extends HTMLElement {
       <p class="mut small">Erlaubt sind Adressen, die mit https://, http://, media-source:// oder /local/ beginnen.</p>
       <button data-a="testmedia">Wiedergabe testen</button></div>
       <div class="card"><h2>Eigene Antworten auf das Klingeln</h2>${this.needs() || this.cfg.bell.replies.map((r, k) => `<div class="reply">${this.sw(`Antwort ${k + 1}`, `bell.replies.${k}.on`)}${r.on ? `<div class="row">${this.textField('Titel', `reply${k + 1}`)}${this.textField('Beschreibung', `reply${k + 1}_d`)}</div>${this.sw('Als Absage anzeigen', `bell.replies.${k}.negative`)}` : ''}</div>`).join('')}</div></div>
-      <div><div class="card"><h2>Bei jedem gewährten Zutritt</h2><h3>Aktionen ausführen</h3>${this.actions('access.actions')}
+      <div><div class="card"><h2>Wenn der Code richtig ist</h2><p class="mut small">Diese Aktionen laufen, sobald jemand mit PIN oder Schlüssel hereingelassen wird. Wähle zum Beispiel dein Türschloss oder zum Testen eine Lampe.</p><h3>Aktionen ausführen</h3>${this.actions('access.actions')}
       ${this.prefixes().length ? '<p class="mut small">Diese Aktionen gelten für den gewöhnlichen Zutritt. Vorwahlen führen nur ihre eigenen Aktionen aus.</p>' : ''}
       ${this.sw('Aktionen im Namen des Benutzers ausführen', 'access.as_user', 'Im Logbuch erscheint dann das zugeordnete Home-Assistant-Konto.')}
       ${this.sw('Vor der Freigabe auf die Aktionen warten', 'access.check', 'Schlägt die erste Aktion fehl, meldet das Gerät einen Fehler und ein befristeter Zugang wird nicht verbraucht.')}</div>
