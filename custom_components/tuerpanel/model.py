@@ -93,6 +93,7 @@ def empty_channel(i):
 def tile(kind, x, y, w=1, h=1, **more):
     more.setdefault("parts", P.INFO_ALL if kind == "info" else 0)
     more.setdefault("round", False)
+    more.setdefault("mini", False)
     return {"kind": kind, "x": x, "y": y, "w": w, "h": h, "accent": False, "channel": 0, "guard": False, "entity": "", "label": "", **more}
 
 
@@ -286,13 +287,16 @@ def _grid(g):
             raise Invalid("Unbekannte Art von Kachel.")
         x, y = _int(t["x"], 0, P.GRID_COLS - 1, "Spalte"), _int(t["y"], 0, rows - 1, "Zeile")
         w, h = _int(t["w"], 1, 2, "Breite"), _int(t["h"], 1, 2, "Höhe")
+        mini = _bool(t.get("mini")) and kind in ("clock", "weather", "info")
+        if mini:
+            h = 1
         cells = {(x + i, y + j) for i in range(w) for j in range(h)}
         if x + w > P.GRID_COLS or y + h > rows:
             raise Invalid("Eine Kachel ragt über das Raster hinaus.")
         if cells & taken:
             raise Invalid("Zwei Kacheln liegen übereinander.")
         taken |= cells
-        new = tile(kind, x, y, w, h, accent=_bool(t["accent"]) and kind != "title", round=_bool(t["round"]))
+        new = tile(kind, x, y, w, h, accent=_bool(t["accent"]) and kind != "title", round=_bool(t["round"]), mini=mini)
         key = kind
         if kind == "info":
             new["parts"] = _int(raw.get("parts", P.INFO_ALL), 1, P.INFO_ALL, "Inhalt der Info")
@@ -755,6 +759,7 @@ def device_items(cfg, names, channel_names, ext=True, blocked=(), skip=(), displ
         put("layout", 0)  # Ältere Geräte kennen das Raster nicht.
     put("grid5", grid_on(cfg) and grid_rows(cfg, display) == 5)
     put("round0", sum(1 << n for n, t in enumerate(tiles) if t.get("round")) if grid_on(cfg) else 0)
+    put("mini0", sum(1 << n for n, t in enumerate(tiles) if t.get("mini")) if grid_on(cfg) else 0)
     mask("guard", [i + 1 for i in guarded(cfg, display)])
     k = 0
     for n, t in enumerate(tiles):

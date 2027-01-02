@@ -124,6 +124,11 @@ int main() {
     else if (cmd == "start") { in >> a; fresh(); ui.setup(t); ui.start_boot(); ui.health(true, a); }
     else if (cmd == "fresh") { nvs.clear(); fresh(); ui.setup(t); ui.start_boot(); ui.health(true, false); }
     else if (cmd == "raw") { in >> a >> b; ui.raw(a, b, t); advance(100); }
+    else if (cmd == "rawmap") {
+      in >> a >> b; int u = -1, v = -1;
+      if (ui.cal_ok && ui.geometry(ui.cal, a, b, u, v) && ui.opt(S_ROTATE_180)) { u = W - 1 - u; v = H - 1 - v; }
+      printf("rawmap %d %d\n", u, v);
+    }
     else if (cmd == "alive") { in >> a; ui.alive_ms = a; }
     else if (cmd == "frames") {
       // Vergleicht jeden teilweise gezeichneten Animationsschritt mit einem vollständigen Neuaufbau.

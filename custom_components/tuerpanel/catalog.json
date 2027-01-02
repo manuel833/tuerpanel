@@ -3763,6 +3763,40 @@
     "group": "intern"
    },
    "since": "0.18.0"
+  },
+  {
+   "id": 108,
+   "key": "rotate_180",
+   "group": "Display",
+   "label": "Display um 180° drehen",
+   "type": "bool",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "hint": "Dreht Bild und Touchscreen. Praktisch, wenn das Display andersherum eingebaut ist.",
+   "en": {
+    "label": "Rotate display by 180°",
+    "hint": "Rotates the image and the touchscreen. Useful when the display is mounted upside down.",
+    "group": "Display"
+   },
+   "since": "0.19.0"
+  },
+  {
+   "id": 109,
+   "key": "mini0",
+   "group": "intern",
+   "label": "Winzige Kacheln",
+   "type": "int",
+   "default": 0,
+   "min": 0,
+   "max": 1023,
+   "unit": "",
+   "hint": "",
+   "en": {
+    "label": "Winzige Kacheln",
+    "group": "intern"
+   },
+   "since": "0.19.0"
   }
  ],
  "hardware": {

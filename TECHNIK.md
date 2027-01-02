@@ -1,4 +1,4 @@
-# Türpanel 0.18.1: Technische Dokumentation
+# Türpanel 0.19.0: Technische Dokumentation
 
 Hier stehen alle Einzelheiten zu Hardware, Funktionen und Automationen. Die einfache Anleitung für den Einstieg findest du in der [README](README.md).
 
@@ -66,14 +66,14 @@ firmware/
   ESP32-H2/   (ebenso ESP32/, ESP32-S3/, ESP32-C6/)
     2.8-Zoll/
     4.0-Zoll/
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Neuinstallation.bin
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Update.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.19.0-Neuinstallation.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.19.0-Update.bin
 ```
 
 Alternativ zum Installer die passende Datei `…-Neuinstallation.bin` an Adresse `0x0` flashen, zum Beispiel mit [ESPHome Web](https://web.esphome.io) oder:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Neuinstallation.bin
+esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.19.0-Neuinstallation.bin
 ```
 
 Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen zu kalibrieren. Danach zeigt das Display die Schritte der Einrichtung und wartet, bis die Integration in Home Assistant antwortet. Dieser Bildschirm lässt sich nicht überspringen.
@@ -81,7 +81,7 @@ Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen z
 Für ein Update einer bestehenden Installation genügt `…-Update.bin`. Sie enthält nur das Programm und wird an Adresse `0x10000` geschrieben:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Update.bin
+esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.19.0-Update.bin
 ```
 
 Jede Displaygröße speichert ihre eigene Kalibrierung. Beim ersten Start mit einer anderen Größe fragt das Gerät sie neu ab.
@@ -276,6 +276,7 @@ Ab Firmware 0.16.0 stellst du die Startseite unter **Startseite** selbst aus Kac
 
 - **Anordnen:** Ziehe Kacheln mit der Maus oder dem Finger an ihren Platz. Mit der Tastatur verschieben die Pfeiltasten. Ein Tippen auf eine Kachel öffnet ihre Einstellungen, darunter die Größe (ein Feld, breit, hoch oder vier Felder), die runde Form und die Hervorhebung in der Akzentfarbe. Ein Tippen auf ein freies Feld legt fest, wo die nächste Kachel landet.
 - **Rund:** Ab Firmware 0.18.0 lässt sich jede Kachel rund schalten. Ein Feld wird zum Kreis, breite und hohe Kacheln zu einer Kapselform. Geräte mit älterer Firmware zeigen die Kacheln weiter mit den bisherigen Ecken.
+- **Winzig:** Ab Firmware 0.19.0 lassen sich Uhrzeit, Wetter und die Info-Kachel winzig schalten, schmal oder über beide Spalten. Die Angabe steht dann in einer schmalen Leiste, so klein wie Uhrzeit und Wetter auf der klassischen Startseite. Liegt in einer Zeile nur eine winzige Kachel, wird die Zeile flach und die übrigen Kacheln bekommen den Platz. Geräte mit älterer Firmware zeigen die Kachel in der normalen Größe.
 - **Raster:** zwei Spalten und vier Zeilen, auf dem 4.0-Zoll-Display wahlweise fünf. Die Anordnung wird auf dem Gerät gespeichert. Unter den Kacheln bleibt Platz für den NFC-Hinweis.
 - **Gerät schalten und Aktion auslösen:** Jede dieser Kacheln belegt einen Kanal aus der **Steuerung**. Ist das Gerät dort schon eingerichtet, nutzt die Kachel denselben Kanal. Name, Symbol und die Anzeige im Steuerungsmenü lassen sich an der Kachel einstellen. Kanäle, die mit einem Ausgang am Board gekoppelt sind, stehen unter **Gekoppelter Ausgang** zur Wahl.
 - **Wert anzeigen:** zeigt den Zustand eines Sensors oder einer anderen Entität, zum Beispiel Temperatur, Türkontakt oder Anwesenheit. Über Zigbee wird ein Messwert höchstens einmal pro Minute übertragen, Zustände wie offen oder zu nach wenigen Sekunden. Über WLAN dauert es etwa zwei Sekunden.
@@ -293,7 +294,7 @@ Unter **Automationen** lassen sich bis zu drei eigene Antworten mit Titel und Be
 
 ### Sprache
 
-Die Verwaltung, die Meldungen der Integration und die Vorlagen folgen der Sprache von Home Assistant. Außer Deutsch wird Englisch verwendet. Die Sprache des Displays stellst du unter **Gerät → Display** ein. Neue Einrichtungen übernehmen sie aus Home Assistant. Selbst geänderte Texte bleiben erhalten.
+Die Verwaltung, die Meldungen der Integration und die Vorlagen folgen der Sprache von Home Assistant. Außer Deutsch wird Englisch verwendet. Die Sprache des Displays und die Drehung um 180° stellst du unter **Gerät → Display** ein. Die Drehung gilt für Bild und Touchscreen, ab Firmware 0.19.0. Neue Einrichtungen übernehmen sie aus Home Assistant. Selbst geänderte Texte bleiben erhalten.
 
 ### Protokoll
 

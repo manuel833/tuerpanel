@@ -135,11 +135,11 @@ const CSS = `
 *{box-sizing:border-box}
 header{position:sticky;top:0;z-index:5;background:var(--app-header-background-color,var(--card));color:var(--app-header-text-color,inherit);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;gap:12px;height:56px;padding:0 16px}
-.donate{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
+.donate{display:inline-flex;align-items:center;gap:6px;flex:none;padding:5px 12px;border-radius:16px;background:#ffdd00;color:#000;font-size:13px;font-weight:500;line-height:20px;text-decoration:none;white-space:nowrap}.donate:hover{filter:brightness(.95)}.donate:focus-visible{outline:2px solid var(--primary-color,#03a9f4);outline-offset:2px}
 .bar h1{font-size:20px;font-weight:400;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px}
-nav button{border:0;background:none;padding:12px;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:inherit}
-nav button.on{border-color:var(--acc);color:var(--acc)}
+nav button{border:0;background:none;padding:12px;border-bottom:2px solid transparent;border-radius:0;white-space:nowrap;color:inherit;opacity:.78}
+nav button.on{border-color:currentColor;color:inherit;opacity:1;font-weight:500}
 main{max-width:1100px;margin:0 auto;padding:20px 16px 110px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .split{display:grid;grid-template-columns:1fr 270px;gap:20px;align-items:start}
@@ -168,7 +168,15 @@ button.danger{color:var(--err)}button.link{border:0;color:var(--acc);padding:6px
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .chips button{padding:5px 11px;border-radius:16px}.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .av{width:42px;height:42px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:18px;flex:none}
-.user{cursor:pointer}.user:hover{border-color:var(--acc)}.user.empty{border-style:dashed;display:grid;place-items:center;min-height:130px;color:var(--mut)}
+.user{cursor:pointer}.user:hover{border-color:var(--acc)}.user.empty{border-style:dashed;display:grid;place-items:center;min-height:88px;color:var(--mut)}
+.useredit{max-width:760px}
+.usertabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.usertabs button{border-radius:16px;padding:7px 12px}
+.usertabs button.on{background:var(--acc);border-color:var(--acc);color:var(--text-primary-color,#fff)}
+.userhead{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.userhead h2{margin:0}
+.usersbar{display:flex;gap:12px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.usersbar h2{margin:0}
 .note{border-left:4px solid var(--warning-color,#ffa600);padding:10px 14px;background:rgba(255,166,0,.1);border-radius:6px;margin-bottom:16px}
 .list>div{display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap}.list select.op{flex:1;width:auto}
 .log div{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}.log div:last-child{border:0}
@@ -245,6 +253,7 @@ main a{color:var(--acc)}
 .diff{width:100%;border-collapse:collapse;font-size:13px}.diff th{text-align:left;color:var(--mut);font-weight:500}.diff td,.diff th{padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .wide{flex-basis:100%}
 @container(max-width:420px){.tag{grid-template-columns:1fr}.tag .acts{order:3;margin-top:4px}}
+@media(max-width:600px){.useredit .row{align-items:stretch}.tag{grid-template-columns:1fr}.tag .acts{order:3;margin-top:4px;flex-wrap:wrap}.usertabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.usertabs button{flex:none}}
 `;
 
 class TuerpanelPanel extends HTMLElement {
@@ -253,7 +262,7 @@ class TuerpanelPanel extends HTMLElement {
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>${CSS}</style><div id="app"><main>Lade …</main></div><div id="toast"></div>`;
     this.app = this.shadowRoot.getElementById('app');
-    this.tab = 'home'; this.edit = -1; this.filter = ''; this.open = new Set(['Startseite', 'snd:base', 'snd:own']); this.sndq = ''; this.focusText = null; this.scene = 'home';
+    this.tab = 'home'; this.edit = -1; this.userTab = 'person'; this.filter = ''; this.open = new Set(['Startseite', 'snd:base', 'snd:own']); this.sndq = ''; this.focusText = null; this.scene = 'home';
     this.canvas = Object.assign(document.createElement('canvas'), { width: 320, height: 480, className: 'pv' });
     this.canvas.setAttribute('aria-label', 'Vorschau des Displays');
     this.canvas.addEventListener('click', (e) => {
@@ -296,7 +305,7 @@ class TuerpanelPanel extends HTMLElement {
   async load(id) {
     this.drop(); this.id = id; this.hs = { a: '', b: '', show: false, edit: false, err: '', busy: false };
     this.d = await this.ws('get', { entry_id: id });
-    this.cfg = clone(this.d.config); this.live = this.d.live; this.rev = this.live.rev; this.edit = -1; this.sel = -1; this.cell = null; this.trying = false; this.openCodes = new Set(); this.draft = null; this.hwSync(); this.lf = { q: '', type: '', who: '', range: '' };
+    this.cfg = clone(this.d.config); this.live = this.d.live; this.rev = this.live.rev; this.edit = -1; this.userTab = 'person'; this.sel = -1; this.cell = null; this.trying = false; this.openCodes = new Set(); this.draft = null; this.hwSync(); this.lf = { q: '', type: '', who: '', range: '' };
     if (EN) {
       const c = this.d.catalog;
       for (const x of [...c.settings, ...c.texts]) {
@@ -332,6 +341,21 @@ class TuerpanelPanel extends HTMLElement {
     }, { type: 'tuerpanel/subscribe', entry_id: this.id });
     this.unsub.catch(() => {});
   }
+  holdWhy() {
+    if (!this.live?.online) {
+      return this.live?.link?.state === 'connecting'
+        ? 'Das Gerät verbindet sich gerade. Speichern und andere Geräteaktionen gehen erst, wenn die Verbindung steht.'
+        : 'Das Gerät ist nicht verbunden. Speichern und andere Geräteaktionen gehen erst, wenn die Verbindung wieder steht.';
+    }
+    const b = this.blocker();
+    if (b) return b.text;
+    if (this.starting) return 'Bitte warte, bis die aktuelle Aktion beendet ist.';
+    return '';
+  }
+  live_hold() {
+    const why = this.holdWhy();
+    return why ? `<p class="warn small" role="status">${esc(why)}</p>` : '';
+  }
   gate() {
     this.app.querySelectorAll(NEEDS_LINK).forEach((el) => {
       if (!this.live.online && !el.disabled) { el.disabled = true; el.dataset.gated = '1'; }
@@ -341,6 +365,17 @@ class TuerpanelPanel extends HTMLElement {
     this.app.querySelectorAll(NEEDS_READY).forEach((el) => {
       if (held && !el.disabled) { el.disabled = true; el.dataset.held = '1'; }
       else if (!held && el.dataset.held) { delete el.dataset.held; el.disabled = !this.live.online; if (el.disabled) el.dataset.gated = '1'; }
+    });
+    const why = this.holdWhy();
+    this.app.querySelectorAll(NEEDS_LINK).forEach((el) => {
+      if (el.disabled && why) {
+        if (el.dataset.holdTitle === undefined) el.dataset.holdTitle = el.getAttribute('title') || '';
+        el.title = tr(why);
+      } else if (el.dataset.holdTitle !== undefined) {
+        if (el.dataset.holdTitle) el.title = el.dataset.holdTitle;
+        else el.removeAttribute('title');
+        delete el.dataset.holdTitle;
+      }
     });
   }
   // Kurze Zustände sperren nichts. Die Integration wartet ihr Ende ab.
@@ -521,10 +556,15 @@ class TuerpanelPanel extends HTMLElement {
   live_link() { return this.linkChip(); }
   live_offline() {
     const k = this.live.link;
-    if (k.state !== 'offline' || this.updating) return '';
+    if (this.updating) return '';
+    if (k.state === 'connecting') {
+      return `<div class="note"><b>Das Gerät verbindet sich gerade.</b><br>
+        <span class="small">Bis die Verbindung steht, bleiben PIN speichern, Schlüssel hinzufügen und andere Geräteaktionen gesperrt.</span></div>`;
+    }
+    if (k.state !== 'offline') return '';
     const when = (s) => new Date(s).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
     return `<div class="note"><div class="row between"><span class="grow"><b>Das Gerät ist seit ${when(k.since)} nicht verbunden.</b>${k.seen ? ` Letzte Nachricht: ${when(k.seen)}.` : ''}<br>
-      <span class="small">Bis dahin werden keine Befehle gesendet. Gespeicherte Einstellungen werden automatisch übertragen, sobald sich das Gerät wieder meldet.</span></span>
+      <span class="small">Bis dahin bleiben PIN speichern, Schlüssel hinzufügen und andere Geräteaktionen gesperrt. Gespeicherte Einstellungen werden automatisch übertragen, sobald sich das Gerät wieder meldet.</span></span>
       <button data-c="sync">Erneut verbinden</button></div></div>`;
   }
   live_sync() {
@@ -709,6 +749,7 @@ class TuerpanelPanel extends HTMLElement {
     return `<details class="code" data-code="${k}" ${this.openCodes.has(k) ? 'open' : ''}><summary><b translate="no" data-title="${k}">${esc(this.codeName(k))}</b><span data-live="codemeta" data-i="${k}">${this.live_codemeta(k)}</span></summary><div>
       ${this.field('Name des Codes', p + '.name', 'text', 'placeholder="z. B. Gartentor"')}
       <div class="row"><input id="cpin${k}" data-cpin="${k}" class="grow" style="width:auto" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="${has ? 'Neue PIN (4 oder 6 Ziffern)' : 'PIN (4 oder 6 Ziffern)'}" aria-label="PIN für diesen Code"><button data-a="setcode" data-v="${k}">PIN speichern</button><button data-a="entercode" data-v="${k}">Am Gerät eingeben</button></div>
+      ${this.L('hold')}
       <div class="note small" id="cwarn${k}" role="alert" hidden style="margin-top:10px">Eine 4-stellige PIN ist deutlich leichter zu erraten als eine 6-stellige. Es gibt nur 10.000 statt 1.000.000 Möglichkeiten. Verwende nach Möglichkeit 6 Ziffern.</div>
       ${this.L('codelast', k)}
       ${this.sw('Freigegeben', p + '.enabled')}
@@ -835,7 +876,7 @@ class TuerpanelPanel extends HTMLElement {
     this.render();
     this.app.querySelectorAll('[data-cpin]').forEach((x) => { const v = keep.find(([s]) => s === '#' + x.id)?.[1]; if (v) this.app.querySelector('#cwarn' + x.dataset.cpin).hidden = v.trim().length !== 4; });
     keep.forEach(([s, v]) => { const el = this.app.querySelector(s); if (el && v) el.value = v; });
-    const w = this.app.querySelector('#pinwarn'); if (w) w.hidden = this.app.querySelector('#pin').value.trim().length !== 4;
+    const w = this.app.querySelector('#pinwarn'), pin = this.app.querySelector('#pin'); if (w && pin) w.hidden = pin.value.trim().length !== 4;
   }
   live_chan(i) { return this.cfg.channels[i].mode === 'toggle' ? `<span class="chip ${this.live.channels[i] ? 'ok' : ''}">${this.live.channels[i] ? 'Ein' : 'Aus'}</span>` : ''; }
 
@@ -847,8 +888,8 @@ class TuerpanelPanel extends HTMLElement {
     if (!this.tabs().some(([k]) => k === this.tab)) this.tab = 'hardware';
     if (!this.scenes().some(([k]) => k === this.scene)) this.scene = 'home';
     this.app.querySelectorAll('details:not([data-q])').forEach((d) => (d.open ? this.open.add(d.dataset.g) : this.open.delete(d.dataset.g)));
-    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button><h1 translate="no">${esc(this.d.title)}</h1>
-      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${DONATE}${this.L('link')}${this.L('sync')}</div>
+    this.app.innerHTML = `<header><div class="bar"><button data-a="menu" ${this._narrow ? '' : 'hidden'} aria-label="Menü">☰</button>${DONATE}<h1 translate="no">${esc(this.d.title)}</h1>
+      ${this.list.length > 1 ? `<select data-a="term" style="width:auto">${this.list.map((t) => `<option value="${t.entry_id}" ${t.entry_id === this.id ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</select>` : ''}${this.L('link')}${this.L('sync')}</div>
       ${locked ? '' : `<nav>${this.tabs().filter(([k]) => k !== 'grid' || !this.old).map(([k, l]) => `<button data-a="tab" data-v="${k}" class="${k === this.tab ? 'on' : ''}">${l}</button>`).join('')}</nav>`}</header>
       <main>${locked ? `<div class="card hs" style="margin:20px auto"><h2>Hotspot-Passwort festlegen</h2><p class="mut">Fällt dein WLAN aus, öffnet das Türpanel ein eigenes WLAN, über das du die Verbindung neu einrichten kannst. Dieses Passwort schützt den Zugang und wird nicht auf dem Display angezeigt.</p><p class="mut">Bis du ein Passwort festlegst, bleibt dieses WLAN ausgeschaltet.</p>${this.hsForm(false)}</div>` : this.L('approval') + this.L('offline') + this['v_' + this.tab]()}</main><div id="save"></div>`;
     translate(this.app);
@@ -878,12 +919,20 @@ class TuerpanelPanel extends HTMLElement {
     const used = (i) => this.cfg.users[i].kind || st?.rfid[i] || st?.pin[i] || this.orphans(i).length;
     const free = this.cfg.users.findIndex((u, i) => !used(i));
     const count = this.cfg.users.filter((u) => u.kind).length;
-    return `${count && !this.old && (this.has('reader') || this.cfg.access.twofa_all) ? `<div class="card">${this.sw('Schlüssel und PIN für alle verlangen', 'access.twofa_all', 'Gilt für den Zutritt aller Benutzer. Über den gleichnamigen Schalter kann eine Automation das zum Beispiel nachts einschalten.')}${this.has('reader') ? '' : '<p class="warn small">Ohne Lesegerät ist so kein Zutritt möglich.</p>'}</div>` : ''}<p class="mut small">${count} von ${this.cfg.users.length} Benutzerplätzen belegt</p><div class="grid">${this.cfg.users.map((u, i) => !u.kind
-      ? (used(i) ? `<div class="card user empty" data-a="edit" data-v="${i}">Platz ${i + 1}: Zugangsdaten ohne Benutzer</div>` : i === free ? `<div class="card user empty" data-a="edit" data-v="${i}">+ Benutzer anlegen</div>` : '')
-      : `<div class="card user" data-a="edit" data-v="${i}"><div class="row"><div class="av">${esc((this.shown(u)[0] || '?').toUpperCase())}</div>
+    const orphans = this.cfg.users.map((u, i) => !u.kind && used(i) ? `<div class="card user empty" data-a="edit" data-v="${i}">Platz ${i + 1}: Zugangsdaten ohne Benutzer</div>` : '').join('');
+    return `${count && !this.old && (this.has('reader') || this.cfg.access.twofa_all) ? `<div class="card">${this.sw('Schlüssel und PIN für alle verlangen', 'access.twofa_all', 'Gilt für den Zutritt aller Benutzer. Über den gleichnamigen Schalter kann eine Automation das zum Beispiel nachts einschalten.')}${this.has('reader') ? '' : '<p class="warn small">Ohne Lesegerät ist so kein Zutritt möglich.</p>'}</div>` : ''}
+      <div class="usersbar"><div><h2>Benutzer</h2><p class="mut small" style="margin:4px 0 0">${count} von ${this.cfg.users.length} Benutzerplätzen belegt</p></div>
+      <button class="pri" data-a="edit" data-v="${free}" ${free < 0 ? 'disabled' : ''}>+ Benutzer anlegen</button></div>
+      ${count ? `<div class="grid">${this.cfg.users.map((u, i) => !u.kind ? '' : `<div class="card user" data-a="edit" data-v="${i}"><div class="row"><div class="av">${esc((this.shown(u)[0] || '?').toUpperCase())}</div>
         <div class="grow"><b translate="no">${esc(this.userName(u))}</b><div class="mut small">Platz ${i + 1} · ${{ user: 'Home-Assistant-Konto', person: 'Person', guest: 'Gast' }[u.kind]}</div></div>
         <span class="chip ${u.enabled ? 'ok' : 'err'}">${u.enabled ? 'Freigegeben' : 'Gesperrt'}</span></div>${this.L('cred', i)}
-        <div class="mut small">${esc([u.days.length < 7 ? u.days.map((d) => tr(DAYS[d])).join(' ') : '', u.start ? `${u.start}–${u.end}` : '', u.windows.length ? `+${u.windows.length} Zeitfenster` : '', u.since ? `gültig ab ${new Date(u.since).toLocaleDateString(LOCALE)}` : '', u.until ? `gültig bis ${new Date(u.until).toLocaleDateString(LOCALE)}` : '', u.actions.length ? `${u.actions.length} ${u.actions.length === 1 ? 'Aktion' : 'Aktionen'}` : ''].filter(Boolean).join(' · ') || 'Keine zeitlichen Einschränkungen')}</div></div>`).join('')}</div>`;
+        <div class="mut small">${esc([u.days.length < 7 ? u.days.map((d) => tr(DAYS[d])).join(' ') : '', u.start ? `${u.start}–${u.end}` : '', u.windows.length ? `+${u.windows.length} Zeitfenster` : '', u.since ? `gültig ab ${new Date(u.since).toLocaleDateString(LOCALE)}` : '', u.until ? `gültig bis ${new Date(u.until).toLocaleDateString(LOCALE)}` : '', u.actions.length ? `${u.actions.length} ${u.actions.length === 1 ? 'Aktion' : 'Aktionen'}` : ''].filter(Boolean).join(' · ') || 'Keine zeitlichen Einschränkungen')}</div></div>`).join('')}</div>` : '<div class="card"><p class="mut">Noch niemand angelegt. Lege einen Benutzer an und hinterlege danach eine PIN oder einen Schlüssel.</p></div>'}
+      ${orphans ? `<div class="grid" style="margin-top:16px">${orphans}</div>` : ''}`;
+  }
+  userTabs() {
+    const tabs = [['person', 'Person'], ['access', 'Zugang'], ['rights', 'Rechte'], ['times', 'Zeiten'], ['grant', 'Beim Zutritt']];
+    if (!tabs.some(([k]) => k === this.userTab)) this.userTab = 'person';
+    return `<div class="usertabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-a="usertab" data-v="${k}" class="${k === this.userTab ? 'on' : ''}" aria-selected="${k === this.userTab}">${l}</button>`).join('')}</div>`;
   }
   v_user() {
     const i = this.edit, u = this.cfg.users[i], p = `users.${i}`;
@@ -893,32 +942,37 @@ class TuerpanelPanel extends HTMLElement {
     const pers = this.entities(['person']).map((id) => opt('person:' + id, this.name(id))).join('');
     const known = !cur || cur === 'guest' || this.d.accounts.some((a) => 'user:' + a.id === cur) || this._hass.states[u.ref];
     const head = `<div class="row between" style="margin-bottom:12px"><button data-a="back">← Zurück zur Benutzerliste</button>${u.kind ? '<button class="danger" data-a="rmuser">Benutzer entfernen</button>' : ''}</div>`;
-    const who = `<div class="card"><h2>Platz ${i + 1}</h2><label class="f">Wer nutzt diesen Platz?<select data-a="who"><option value="" disabled ${cur ? '' : 'selected'}>Bitte auswählen …</option>
+    const who = `<label class="f">Wer nutzt diesen Platz?<select data-a="who"><option value="" disabled ${cur ? '' : 'selected'}>Bitte auswählen …</option>
       ${known ? '' : opt(cur, tr('Nicht mehr vorhanden'))}<optgroup label="Home-Assistant-Konten">${accs}</optgroup><optgroup label="Personen">${pers}</optgroup><optgroup label="Ohne Konto">${opt('guest', tr('Gast mit eigenem Namen'))}</optgroup></select></label>`;
-    const keys = (extra = '') => !this.has('reader') ? '' : `<div class="card"><h2>RFID-Schlüssel</h2>${this.tagRows(this.tagsOf(i))}<div class="row" style="margin-top:10px"><input id="tagname" class="grow" style="width:auto" maxlength="40" placeholder="Name, z. B. Blauer Anhänger" aria-label="Name des neuen Schlüssels"><button data-a="cred" data-v="enroll">Schlüssel hinzufügen</button></div><p class="mut small">Ein geänderter Name wird gespeichert, sobald du das Feld verlässt.</p>${extra}</div>`;
-    if (!u.kind) return head + who + `</div>${this.tagsOf(i).length ? keys() : ''}<div class="card" data-tags><h2>PIN</h2>${this.L('credit', i)}${this.orphanRows(i)}</div>`;
-    return `${head}${this.L('busy')}<div class="grid"><div>${who}
+    const keys = (extra = '') => !this.has('reader') ? '' : `<div class="card"><h2>RFID-Schlüssel</h2>${this.tagRows(this.tagsOf(i))}<div class="row" style="margin-top:10px"><input id="tagname" class="grow" style="width:auto" maxlength="40" placeholder="Name, z. B. Blauer Anhänger" aria-label="Name des neuen Schlüssels"><button data-a="cred" data-v="enroll">Schlüssel hinzufügen</button></div>${this.L('hold')}<p class="mut small">Ein geänderter Name wird gespeichert, sobald du das Feld verlässt.</p>${extra}</div>`;
+    const pinCard = `<div class="card" data-tags><h2>PIN</h2>${this.L('credit', i)}<div class="row"><input id="pin" class="grow" style="width:auto" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Neue PIN (4 oder 6 Ziffern)" aria-label="Neue PIN"><button data-a="setpin">PIN speichern</button></div>
+      ${this.L('hold')}
+      <div class="note small" id="pinwarn" role="alert" hidden>Eine 4-stellige PIN ist deutlich leichter zu erraten als eine 6-stellige. Es gibt nur 10.000 statt 1.000.000 Möglichkeiten. Verwende nach Möglichkeit 6 Ziffern.</div>
+      <p class="mut small">${this.wifi ? 'Die PIN bleibt nur auf dem Gerät. 6 Ziffern sind sicherer als 4.' : 'Die PIN bleibt nur auf dem Gerät. Über Zigbee ist die Eingabe direkt am Gerät sicherer, weil sie sonst im Verlauf von „Terminalantwort“ erscheinen kann.'}</p>
+      ${u.kind && !u.twofa ? this.sw('Anmeldung mit PIN erlauben', p + '.pin') : ''}${this.orphanRows(i)}</div>`;
+    if (!u.kind) return `<div class="useredit">${head}<div class="card"><h2>Neuer Benutzer</h2>${who}<p class="mut small">Wähle ein Konto, eine Person oder einen Gast. Danach kannst du PIN und Schlüssel hinterlegen.</p></div>${this.tagsOf(i).length ? keys() : ''}${pinCard}</div>`;
+    const person = `<div class="card"><div class="userhead"><div class="av">${esc((this.shown(u)[0] || '?').toUpperCase())}</div><div class="grow"><h2 translate="no">${esc(this.userName(u))}</h2><div class="mut small">Platz ${i + 1} · ${{ user: 'Home-Assistant-Konto', person: 'Person', guest: 'Gast' }[u.kind]}</div></div><span class="chip ${u.enabled ? 'ok' : 'err'}">${u.enabled ? 'Freigegeben' : 'Gesperrt'}</span></div>
+      ${who}
       <div class="row">${this.field(u.kind === 'guest' ? 'Name' : 'Anzeigename', p + '.name', 'text', `placeholder="${esc(u.kind === 'guest' ? 'z. B. Besuch' : this.userName(u).split(/\s+/)[0])}"`)}
       ${this.field('Persönliche Begrüßung', p + '.greeting', 'text', `placeholder="${esc(this.text('welcome'))}"`)}</div>
       ${this.sw('Freigegeben', p + '.enabled', 'Ist die Freigabe ausgeschaltet, wird der Zutritt verweigert.')}
       ${this.L('limit', i)}<details data-g="limit" style="margin-top:8px" ${this.open.has('limit') ? 'open' : ''}><summary style="font-size:14px">Befristet freigeben</summary>
       <div class="row"><label class="f grow">Anzahl der Zutritte (0 = unbegrenzt)<input id="limn" type="number" min="0" max="1000" value="1"></label>
       <label class="f grow">Dauer<select id="limt">${LIMITS.map(([m, l]) => `<option value="${m}">${l}</option>`).join('')}</select></label></div>
-      <button data-a="limit">Jetzt freigeben</button></details></div>
-      ${keys(u.twofa ? '' : this.sw('Anmeldung mit RFID-Schlüssel erlauben', p + '.rfid'))}<div class="card"><h2>PIN</h2>${this.L('credit', i)}<div class="row"><input id="pin" class="grow" style="width:auto" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="Neue PIN (4 oder 6 Ziffern)" aria-label="Neue PIN"><button data-a="setpin">PIN speichern</button></div>
-      <div class="note small" id="pinwarn" role="alert" hidden>Eine 4-stellige PIN ist deutlich leichter zu erraten als eine 6-stellige. Es gibt nur 10.000 statt 1.000.000 Möglichkeiten. Verwende nach Möglichkeit 6 Ziffern.</div>
-      <p class="mut small">${this.wifi ? 'Die PIN wird nur auf dem Gerät gespeichert, und zwar als Prüfwert. Die Integration speichert sie nicht. Wenn du sie hier eingibst, wird sie verschlüsselt an das Gerät übertragen.' : 'Die PIN wird nur auf dem Gerät gespeichert, und zwar als Prüfwert. Die Integration speichert sie nicht. Wenn du sie hier eingibst, wird sie über MQTT übertragen und kann im Verlauf der Entität „Terminalantwort“ erscheinen. Sicherer ist die Eingabe direkt am Gerät.'}</p>
-      ${u.twofa ? '' : this.sw('Anmeldung mit PIN erlauben', p + '.pin')}</div>${this.codeBox(i)}
-      <div class="card"><h2>Berechtigungen</h2>${this.sw('Zutritt erlauben', p + '.access')}${this.userPrefixes(i)}${this.approveSw(p)}
+      <button data-a="limit">Jetzt freigeben</button></details></div>`;
+    const access = `${keys(u.twofa ? '' : this.sw('Anmeldung mit RFID-Schlüssel erlauben', p + '.rfid'))}${pinCard}${this.codeBox(i)}`;
+    const rights = `<div class="card"><h2>Berechtigungen</h2>${this.sw('Zutritt erlauben', p + '.access')}${this.userPrefixes(i)}${this.approveSw(p)}
       ${!this.has('reader') && !u.twofa ? '' : this.needs() || this.sw('Schlüssel und PIN verlangen', p + '.twofa', 'Nach dem Schlüssel fragt das Gerät die PIN ab.') + (u.twofa && !this.noPlus ? this.sw('Auch für das Steuerungsmenü verlangen', p + '.twofa_menu') : '') + this.L('twowarn', i)}
       <h3>Freigegebene Kanäle im Steuerungsmenü</h3>${this.chips(p + '.channels', this.usedChans().map((c) => [c + 1, this.chanName(c)]))}
-      <p class="mut small">${this.setting('light_login') ? 'Nach der Anmeldung sieht dieser Benutzer nur die ausgewählten Kanäle.' : this.gridOn && this.shownTiles().some((t) => t.guard) ? 'Diese Auswahl gilt für die geschützten Kacheln auf der Startseite.' : 'Diese Auswahl gilt erst, wenn du unter „Steuerung“ die Anmeldung für das Menü einschaltest.'}</p></div></div>
-      <div><div class="card"><h2>Zugangszeiten</h2><h3>Erlaubte Wochentage</h3>${this.chips(p + '.days', DAYS.map((d, n) => [n, d]))}
+      <p class="mut small">${this.setting('light_login') ? 'Nach der Anmeldung sieht dieser Benutzer nur die ausgewählten Kanäle.' : this.gridOn && this.shownTiles().some((t) => t.guard) ? 'Diese Auswahl gilt für die geschützten Kacheln auf der Startseite.' : 'Diese Auswahl gilt erst, wenn du unter „Steuerung“ die Anmeldung für das Menü einschaltest.'}</p></div>`;
+    const times = `<div class="card"><h2>Zugangszeiten</h2><h3>Erlaubte Wochentage</h3>${this.chips(p + '.days', DAYS.map((d, n) => [n, d]))}
       <div class="row">${this.field('Von', p + '.start', 'time')}${this.field('Bis', p + '.end', 'time')}</div>
       ${this.windows(p + '.windows')}${this.period(p)}${this.rules(p)}
       <p class="mut small">Wird der Zutritt deshalb verweigert, zeigt das Gerät eine passende Meldung.</p>
-      <button data-a="whytexts">Meldungen für Einschränkungen bearbeiten</button></div>
-      <div class="card"><h2>Wenn dieser Benutzer Zutritt erhält</h2>${this.trackRow('Begrüßungston', `data-p="${p}.track" data-n="1"`, u.track, true)}${this.old ? '' : `<h3>Persönliche Nachricht</h3>${this.field('Erscheint nach der Begrüßung auf dem Display', p + '.message', 'text', 'placeholder="z. B. Bitte die Blumen gießen"')}${this.sw('Nur einmal anzeigen', p + '.message_once')}`}<h3>Aktionen ausführen</h3>${this.actions(p + '.actions')}<h3>Benachrichtigung senden an</h3>${this.notifies(p + '.notify')}</div></div></div>`;
+      <button data-a="whytexts">Meldungen für Einschränkungen bearbeiten</button></div>`;
+    const grant = `<div class="card"><h2>Wenn dieser Benutzer Zutritt erhält</h2>${this.trackRow('Begrüßungston', `data-p="${p}.track" data-n="1"`, u.track, true)}${this.old ? '' : `<h3>Persönliche Nachricht</h3>${this.field('Erscheint nach der Begrüßung auf dem Display', p + '.message', 'text', 'placeholder="z. B. Bitte die Blumen gießen"')}${this.sw('Nur einmal anzeigen', p + '.message_once')}`}<h3>Aktionen ausführen</h3>${this.actions(p + '.actions')}<h3>Benachrichtigung senden an</h3>${this.notifies(p + '.notify')}</div>`;
+    const body = { person, access, rights, times, grant }[this.userTab] || person;
+    return `<div class="useredit">${head}${this.L('busy')}${this.userTabs()}${body}</div>`;
   }
 
   v_tags() {
@@ -929,7 +983,7 @@ class TuerpanelPanel extends HTMLElement {
       <div class="card"><h2>Alle Schlüssel (${list.length} von ${this.d.catalog.tags})</h2>${this.tagRows(list, true)}
       ${list.length ? '<p class="mut small">Ein geänderter Name wird gespeichert, sobald du das Feld verlässt.</p>' : ''}</div>
       <div class="card"><h2>Schlüssel hinzufügen</h2>${users.length ? `${this.L('busy', 'add')}<div class="row"><select id="tagowner" class="grow" style="width:auto" aria-label="Benutzer">${users.map(([, s]) => `<option translate="no" value="${s}">${esc(this.owner(s))}</option>`).join('')}</select>
-      <input id="tagname" class="grow" style="width:auto" maxlength="40" placeholder="Name, z. B. Blauer Anhänger" aria-label="Name des neuen Schlüssels"><button data-a="cred" data-v="enroll">Schlüssel hinzufügen</button></div>` : '<p class="mut">Lege zuerst unter „Benutzer“ eine Person an.</p>'}</div>`;
+      <input id="tagname" class="grow" style="width:auto" maxlength="40" placeholder="Name, z. B. Blauer Anhänger" aria-label="Name des neuen Schlüssels"><button data-a="cred" data-v="enroll">Schlüssel hinzufügen</button></div>${this.L('hold')}` : '<p class="mut">Lege zuerst unter „Benutzer“ eine Person an.</p>'}</div>`;
   }
 
   // Die ersten drei Kanäle gibt es immer, weitere erst, wenn sie gebraucht werden.
@@ -979,13 +1033,34 @@ class TuerpanelPanel extends HTMLElement {
     return { light: 0, lock: 7, [ALARM]: 7, siren: 7, fan: 6, media_player: 5, scene: 4, script: 9, button: 9, input_button: 9, automation: 9 }[d] ?? 1;
   }
   // Maße wie in der Firmware, in Einheiten bei 240 Einheiten Breite.
-  geo() {
-    const H = this.live.firmware.display === 28 ? 320 : 360, n = this.rows;
-    return { H, h: Math.floor((H - 38 - 8 - (n - 1) * 6) / n) };
+  rowMini(y, list = this.shownTiles()) {
+    let any = false;
+    for (const t of list) {
+      if (y < t.y || y >= t.y + t.h) continue;
+      any = true;
+      if (!t.mini) return false;
+    }
+    return any;
   }
-  box(t) {
-    const { H, h } = this.geo(), pc = (v, of) => (v * 100 / of).toFixed(3) + '%';
-    return `left:${pc(10 + t.x * 113, 240)};top:${pc(8 + t.y * (h + 6), H)};width:${pc(t.w * 113 - 6, 240)};height:${pc(t.h * (h + 6) - 6, H)}`;
+  rowH(y, list = this.shownTiles()) {
+    if (this.rowMini(y, list)) return 34;
+    const H = this.live.firmware.display === 28 ? 320 : 360, n = this.rows;
+    let mini = 0;
+    for (let i = 0; i < n; i++) mini += this.rowMini(i, list);
+    const normal = n - mini;
+    return normal ? Math.floor((H - 38 - 8 - (n - 1) * 6 - mini * 34) / normal) : 34;
+  }
+  rowTop(y, list = this.shownTiles()) {
+    let top = 8;
+    for (let i = 0; i < y; i++) top += this.rowH(i, list) + 6;
+    return top;
+  }
+  box(t, list = this.shownTiles()) {
+    const H = this.live.firmware.display === 28 ? 320 : 360, pc = (v, of) => (v * 100 / of).toFixed(3) + '%';
+    let top = this.rowTop(t.y, list), h = 0;
+    for (let j = 0; j < t.h; j++) h += this.rowH(t.y + j, list) + (j ? 6 : 0);
+    if (t.mini) { top += Math.floor((h - 34) / 2); h = 34; }
+    return `left:${pc(10 + t.x * 113, 240)};top:${pc(top, H)};width:${pc(t.w * 113 - 6, 240)};height:${pc(h, H)}`;
   }
   // Setzt Kachel i an eine neue Stelle oder ändert ihre Größe. Verdrängte Kacheln weichen aus.
   arrange(i, x, y, w, h, rows = this.rows) {
@@ -1068,7 +1143,7 @@ class TuerpanelPanel extends HTMLElement {
   addTile(kind, id = '') {
     const room = this.freeCell() ? null : this.makeRoom(), at = room ? room.at : this.freeCell();
     if (!at) return this.toast('Im Raster ist kein Feld mehr frei.', true);
-    const t = { kind, x: at[0], y: at[1], w: 1, h: 1, accent: kind === 'pin', round: false, channel: 0, guard: false, entity: '', label: '', parts: kind === 'info' ? 7 : 0 };
+    const t = { kind, x: at[0], y: at[1], w: 1, h: 1, accent: kind === 'pin', round: false, mini: false, channel: 0, guard: false, entity: '', label: '', parts: kind === 'info' ? 7 : 0 };
     if (kind === 'chan') Object.assign(t, { kind: 'channel', channel: +id + 1, guard: !!this.setting('light_login') });
     else if (kind === 'toggle' || kind === 'trigger') {
       const i = this.bindChan(id, kind); if (i < 0) return this.render();
@@ -1126,10 +1201,12 @@ class TuerpanelPanel extends HTMLElement {
       body = this.textField('Beschriftung', { pin: 'btn_pin', menu: 'btn_light', bell: 'btn_bell' }[t.kind]);
       if (t.kind === 'menu') body += this.settingRow(this.S.light_login) + (this.cfg.channels.some((c) => c.visible) ? '' : '<p class="warn small">Die Kachel bleibt ausgeblendet, solange kein Kanal im Steuerungsmenü sichtbar ist.</p>');
     }
-    const sizes = [[1, 1, 'Klein'], [2, 1, 'Breit'], [1, 2, 'Hoch'], [2, 2, 'Groß']];
+    const sizes = [['m1', 1, 1, 'Winzig'], ['m2', 2, 1, 'Winzig breit'], [1, 1, 'Klein'], [2, 1, 'Breit'], [1, 2, 'Hoch'], [2, 2, 'Groß']]
+      .filter(([v]) => typeof v !== 'string' || ['clock', 'weather', 'info'].includes(t.kind));
     return `<div class="card" id="gtile"><div class="row between"><h2 style="margin:0"><span translate="no" id="gname">${esc(this.tileName(t))}</span></h2><span class="chip">${this.tileKind(t)}</span></div>
-      <h3>Größe</h3><div class="chips">${sizes.map(([w, h, l]) => { const on = t.w === w && t.h === h; return `<button data-a="gsize" data-v="${w}${h}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${on || this.resized(i, w, h) ? '' : 'disabled'}>${l}</button>`; }).join('')}</div>
-      ${body}${this.sw('Rund', p + '.round', 'Ein Feld wird zum Kreis, breite und hohe Kacheln zu einer Kapselform.')}${this.lacks('round0') ? '<p class="warn small">Für runde Kacheln braucht das Gerät die Firmware 0.18.0.</p>' : ''}${t.kind === 'title' ? '' : this.sw('In Akzentfarbe hervorheben', p + '.accent')}
+      <h3>Größe</h3><div class="chips">${sizes.map(([a, b, c, d]) => { const mini = typeof a === 'string', w = mini ? b : a, h = mini ? c : b, l = mini ? d : c, on = !!t.mini === mini && t.w === w && t.h === h; return `<button data-a="gsize" data-v="${mini ? a : '' + w + h}" class="${on ? 'on' : ''}" aria-pressed="${on}" ${on || this.resized(i, w, h) ? '' : 'disabled'}>${l}</button>`; }).join('')}</div>
+      ${['clock', 'weather', 'info'].includes(t.kind) ? '<p class="mut small">Winzig zeigt die Angabe in einer schmalen Leiste, so klein wie auf der klassischen Startseite.</p>' : ''}
+      ${body}${this.sw('Rund', p + '.round', 'Ein Feld wird zum Kreis, breite und hohe Kacheln zu einer Kapselform.')}${this.lacks('round0') ? '<p class="warn small">Für runde Kacheln braucht das Gerät die Firmware 0.18.0.</p>' : ''}${t.mini && this.lacks('mini0') ? '<p class="warn small">Für winzige Kacheln braucht das Gerät die Firmware 0.19.0.</p>' : ''}${t.kind === 'title' ? '' : this.sw('In Akzentfarbe hervorheben', p + '.accent')}
       <div class="row between" style="margin-top:12px"><button data-a="gsel" data-v="-1">+ Weitere Kachel</button><button class="danger" data-a="gdel" ${this.tiles().length < 2 ? 'disabled' : ''}>Kachel entfernen</button></div></div>`;
   }
   v_grid() {
@@ -1166,7 +1243,11 @@ class TuerpanelPanel extends HTMLElement {
       case 'gsel': this.select(+v); break;
       case 'gcell': this.sel = -1; this.cell = [v % 2, Math.floor(v / 2)]; this.render(); this.app.querySelector('#gadd select, #gadd button')?.focus(); return;
       case 'gadd': return this.addTile(v);
-      case 'gsize': this.place(this.resized(this.sel, +v[0], +v[1])); break;
+      case 'gsize': {
+        const mini = v[0] === 'm', w = mini ? +v[1] : +v[0], h = mini ? 1 : +v[1], list = this.resized(this.sel, w, h);
+        if (list) { list[this.sel].mini = mini; list[this.sel].h = h; this.place(list); }
+        break;
+      }
       case 'gdel': { const [t] = this.ownTiles().splice(this.sel, 1); if (t.kind === 'channel') this.dropChan(t.channel - 1); this.sel = -1; break; }
       case 'gfit': case 'greset': {
         if (a === 'greset' && !ask('Möchtest du alle Kacheln durch die ursprüngliche Anordnung ersetzen?')) return;
@@ -1213,7 +1294,7 @@ class TuerpanelPanel extends HTMLElement {
     const el = e.target.closest?.('[data-tile]');
     if (!el || e.button > 0) return;
     const i = +el.dataset.tile, t = this.tiles()[i], over = el.parentNode, r = over.getBoundingClientRect(), ghost = over.querySelector('.ghost');
-    const { H, h } = this.geo(), kx = 240 / r.width, ky = H / r.height;
+    const H = this.live.firmware.display === 28 ? 320 : 360, kx = 240 / r.width, ky = H / r.height;
     const drag = this.drag = { moved: false, list: null };
     el.setPointerCapture(e.pointerId);
     const move = (ev) => {
@@ -1221,9 +1302,12 @@ class TuerpanelPanel extends HTMLElement {
       if (!drag.moved && Math.hypot(dx, dy) < 6) return;
       drag.moved = true; el.classList.add('drag');
       el.style.transform = `translate(${dx}px,${dy}px)`;
-      const x = Math.max(0, Math.min(2 - t.w, t.x + Math.round(dx * kx / 113))), y = Math.max(0, Math.min(this.rows - t.h, t.y + Math.round(dy * ky / (h + 6))));
+      const x = Math.max(0, Math.min(2 - t.w, t.x + Math.round(dx * kx / 113)));
+      const want = this.rowTop(t.y) + dy * ky;
+      let y = t.y, best = 1e9;
+      for (let row = 0; row <= this.rows - t.h; row++) { const d = Math.abs(this.rowTop(row) - want); if (d < best) { best = d; y = row; } }
       drag.list = x === t.x && y === t.y ? null : this.arrange(i, x, y, t.w, t.h);
-      ghost.hidden = false; ghost.style.cssText = this.box({ x, y, w: t.w, h: t.h });
+      ghost.hidden = false; ghost.style.cssText = this.box({ ...t, x, y }, drag.list || this.shownTiles());
       ghost.classList.toggle('bad', !drag.list && (x !== t.x || y !== t.y));
       if (drag.at !== x * 10 + y) { drag.at = x * 10 + y; this.preview(false, drag.list); }
     };
@@ -1269,7 +1353,8 @@ class TuerpanelPanel extends HTMLElement {
       this.pv.pv_set(this.S['tile' + n].id, code);
     }
     this.pv.pv_set(this.S.guard0.id, guard);
-    this.pv.pv_set(this.S.round0.id, tiles.reduce((m, t, n) => m | (t.round ? 1 << n : 0), 0));
+    if (this.S.round0) this.pv.pv_set(this.S.round0.id, tiles.reduce((m, t, n) => m | (t.round ? 1 << n : 0), 0));
+    if (this.S.mini0) this.pv.pv_set(this.S.mini0.id, tiles.reduce((m, t, n) => m | (t.mini ? 1 << n : 0), 0));
     this.pv.pv_lights(on ? this.live.channels.reduce((m, v, i) => m | (v ? 1 << i : 0), 0) : 1);
     const ids = tiles.filter((t) => t.kind === 'sensor').map((t) => t.entity);
     const key = ids.join();
@@ -1979,10 +2064,11 @@ class TuerpanelPanel extends HTMLElement {
     if (a?.startsWith('g')) return this.gridClick(a, v);
     switch (a) {
       case 'menu': return this.dispatchEvent(new Event('hass-toggle-menu', { bubbles: true, composed: true }));
-      case 'tab': this.tab = v; this.edit = -1; this.scene = v === 'channels' ? 'light' : v === 'prefixes' ? 'hint' : 'home'; window.scrollTo(0, 0); break;
-      case 'whytexts': this.tab = 'texts'; this.edit = -1; this.filter = ''; this.open = new Set([WHY_GROUP]); this.scene = 'outtime'; this.focusText = null; window.scrollTo(0, 0); break;
-      case 'edit': this.edit = +v; window.scrollTo(0, 0); break;
-      case 'back': this.edit = -1; break;
+      case 'tab': this.tab = v; this.edit = -1; this.userTab = 'person'; this.scene = v === 'channels' ? 'light' : v === 'prefixes' ? 'hint' : 'home'; window.scrollTo(0, 0); break;
+      case 'whytexts': this.tab = 'texts'; this.edit = -1; this.userTab = 'person'; this.filter = ''; this.open = new Set([WHY_GROUP]); this.scene = 'outtime'; this.focusText = null; window.scrollTo(0, 0); break;
+      case 'edit': this.edit = +v; this.userTab = 'person'; window.scrollTo(0, 0); break;
+      case 'usertab': this.userTab = v; window.scrollTo(0, 0); break;
+      case 'back': this.edit = -1; this.userTab = 'person'; break;
       case 'save': return this.save();
       case 'discard': this.cfg = clone(this.d.config); this.sel = -1; this.cell = null; break;
       case 'chip': { const arr = this.get(p), n = +v; this.set(p, arr.includes(n) ? arr.filter((x) => x !== n) : [...arr, n].sort((x, y) => x - y)); this.keepRender(); return; }
@@ -2142,7 +2228,7 @@ class TuerpanelPanel extends HTMLElement {
             const base = this.d.config;
             this.cfg = { ...clone(base), ...x, schema: 4, sounds: x.sounds || {}, settings: x.settings || {}, texts: x.texts || {},
               users: base.users.map((_, n) => ({ ...clone(this.d.empty_user), ...x.users[n], ...(x.channels.length === 3 && same(x.users[n]?.channels, [1, 2, 3]) ? { channels: clone(this.d.empty_user.channels) } : {}) })),
-              channels: base.channels.map((_, n) => ({ target: '', label: '', visible: n < 3, icon: 0, mode: 'toggle', feedback: true, arm: 'away', code: '', ...x.channels[n] })), keys: base.keys.map((_, n) => ({ ...clone(this.d.empty_key), ...x.keys?.[n] })), prefixes: base.prefixes.map((_, n) => ({ ...clone(this.d.empty_prefix), ...x.prefixes?.[n] })), codes: base.codes.map((_, n) => ({ ...clone(this.d.empty_code), ...x.codes?.[n] })), weather: x.weather || '', grid: { rows: x.grid?.rows || 4, tiles: (x.grid?.tiles || []).map((t) => ({ kind: '', x: 0, y: 0, w: 1, h: 1, accent: false, round: false, channel: 0, guard: false, entity: '', label: '', ...t })) }, bell: { ...base.bell, players: [], media: '', buttons: true, camera: '', replies: base.bell.replies.map(() => ({ on: false, negative: false })), ...x.bell }, access: { ...base.access, check: true, twofa_all: false, approvers: [], approve_s: 60, ...x.access }, motion: { ...base.motion, ...x.motion } };
+              channels: base.channels.map((_, n) => ({ target: '', label: '', visible: n < 3, icon: 0, mode: 'toggle', feedback: true, arm: 'away', code: '', ...x.channels[n] })), keys: base.keys.map((_, n) => ({ ...clone(this.d.empty_key), ...x.keys?.[n] })), prefixes: base.prefixes.map((_, n) => ({ ...clone(this.d.empty_prefix), ...x.prefixes?.[n] })), codes: base.codes.map((_, n) => ({ ...clone(this.d.empty_code), ...x.codes?.[n] })), weather: x.weather || '', grid: { rows: x.grid?.rows || 4, tiles: (x.grid?.tiles || []).map((t) => ({ kind: '', x: 0, y: 0, w: 1, h: 1, accent: false, round: false, mini: false, channel: 0, guard: false, entity: '', label: '', ...t })) }, bell: { ...base.bell, players: [], media: '', buttons: true, camera: '', replies: base.bell.replies.map(() => ({ on: false, negative: false })), ...x.bell }, access: { ...base.access, check: true, twofa_all: false, approvers: [], approve_s: 60, ...x.access }, motion: { ...base.motion, ...x.motion } };
             delete this.cfg.managed; this.render(); }
           catch { this.toast('Diese Datei ist keine gültige Sicherung des Türpanels.', true); }
         };

@@ -1,4 +1,4 @@
-# Türpanel 0.18.1
+# Türpanel 0.19.0
 
 **Deine smarte Türklingel mit Touchscreen zum Selberbauen.** Klingeln, mit PIN oder Schlüsselanhänger öffnen und das Licht schalten, alles an einem Display. Eingerichtet und verwaltet wird das Türpanel bequem in Home Assistant.
 
@@ -324,6 +324,7 @@ Deine Schlüssel, PINs und Einstellungen bleiben erhalten. Fragt Home Assistant 
 - Werte anzeigen, zum Beispiel die Temperatur oder ob ein Fenster offen ist
 - PIN, Klingel, Steuerungsmenü, Titel, Uhrzeit und Wetter frei platzieren
 - Eine Info-Kachel aus Uhrzeit, Datum und Wetter zusammensetzen, mit Wettersymbol
+- Uhrzeit, Wetter und Info winzig machen: eine schmale Leiste, so klein wie auf der klassischen Startseite
 - Einzelne Kacheln mit PIN oder Schlüssel schützen, bei Schlössern und Toren automatisch vorgeschlagen
 - Alles vorab in der Vorschau ausprobieren
 
@@ -344,7 +345,7 @@ Deine Schlüssel, PINs und Einstellungen bleiben erhalten. Fragt Home Assistant 
 - Animationen, darunter drei Varianten fürs Öffnen
 - Uhrzeit und Wetter auf der Startseite
 - Tasten ein- und ausblenden, Hinweis auf den Kartenleser
-- Abdunkeln und Anzeigedauer einstellbar
+- Abdunkeln, Anzeigedauer und Drehung um 180° einstellbar
 - Nachrichten von Home Assistant auf das Display schicken
 - Bedienbare Vorschau in Home Assistant, in der du alles vorher ausprobieren kannst
 

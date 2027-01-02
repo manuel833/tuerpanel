@@ -218,6 +218,7 @@ API void pv_touch(int x, int y) {
   if (ui.view == View::CAL || ui.view == View::FATAL || ui.view == View::UPDATE || ui.view == View::PAIR) return;
   start_live();
   pin_ok = ui.pin_ready();
+  if (ui.opt(S_ROTATE_180)) { x = W - 1 - x; y = H - 1 - y; }
   ui.touch(x, y, clock_ms);
 }
 API void pv_card(int known) {

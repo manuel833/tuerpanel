@@ -101,6 +101,7 @@ struct Painter {
   u32 tiles[PH / 8][PW / 16]{};
   bool known = false;
   bool cut = false;  // Ein Text musste gekürzt werden.
+  bool flip = false;  // Bild um 180° drehen.
 
   bool busy() const { return line < limit; }
   void reset() {
@@ -368,7 +369,14 @@ struct Painter {
       if (first >= 0) {
         int tw = (last - first + 1) * 16;
         if (tw < w) for (int r = 0; r < 8; ++r) memmove(pixels + r * tw, pixels + r * w + first * 16 - x0, tw * 2);
-        put(first * 16, line, tw, 8, (const u8 *)pixels);
+        int x = first * 16, y = line;
+        if (flip) {
+          // 180°: Ziel liegt gegenüber, die Pixel laufen rückwärts.
+          u16 *p = pixels;
+          for (int i = 0, n = tw * 8; i < n / 2; ++i) { u16 t = p[i]; p[i] = p[n - 1 - i]; p[n - 1 - i] = t; }
+          x = PW - x - tw; y = PH - y - 8;
+        }
+        put(x, y, tw, 8, (const u8 *)pixels);
       }
       line = end;
     }

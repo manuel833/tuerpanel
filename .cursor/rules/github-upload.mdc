@@ -1,0 +1,10 @@
+---
+description: Jede Änderung am Türpanel auf GitHub laden
+alwaysApply: true
+---
+
+# Änderungen auf GitHub laden
+
+- Nach jeder abgeschlossenen Änderung den aktuellen Stand auf GitHub laden: `https://github.com/manuel833/tuerpanel`.
+- Vor dem Hochladen den lokalen Stand mit `main` abgleichen, damit keine bereits veröffentlichten Commits verloren gehen.
+- Der lokale Projektordner ist die Quelle. Firmware-Binaries, Vorschau und Versionsnummern gehören mit dazu, wenn sie sich geändert haben.

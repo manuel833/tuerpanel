@@ -444,7 +444,16 @@ def extended(binary, shots):
         s(f"ans {P.CMD_STATUS}")
         return s.last()[1]["locked"]
 
-    s("cal"); s("wait 1500")
+    put("rotate_180", 1)
+    for x, y in ((3700, 3700), (300, 3700), (300, 300), (3700, 300)):
+        s(f"raw {x} {y}"); s("wait 400")
+    assert s.view() == "HOME"
+    turned = tuple(map(int, s("rawmap 800 900")[0].split()[1:]))
+    put("rotate_180", 0); s("wait 500")
+    plain = tuple(map(int, s("rawmap 800 900")[0].split()[1:]))
+    H = 320 if SMALL else 360
+    assert turned == (239 - plain[0], H - 1 - plain[1]), (turned, plain)
+    assert s("same") == ["same 1"]
     put("layout", 1); fits("30round_new")
     put("show_clock", 1); s(f"ans {P.clock_frame(datetime(2026, 1, 1, 8, 5, 0))}"); fits("30round_new_info")
     put("show_clock", 0)
@@ -1044,6 +1053,10 @@ def grid(binary, shots):
     layout(("bell", 0, 0, 2, 2, True), ("pin", 0, 2, 1, 2), ("menu", 1, 2, 1, 2)); fits("98grid_big")
     layout((C, 0, 0, 1, 1), (C + 1, 1, 0, 1, 1), ("pin", 0, 1, 1, 1, True), ("bell", 1, 1, 2, 1), (C + 2, 0, 3, 2, 1))
     put("round0", 0b11111); put("chan1", "Hoflicht"); fits("98grid_round"); put("round0", 0)
+    layout(("clock", 0, 0, 1, 1), ("weather", 1, 0, 1, 1), ("pin", 0, 1, 1, 2), ("bell", 1, 1, 1, 2), (C, 0, 3, 2, 1))
+    put("mini0", 0b11); fits("98grid_mini"); put("mini0", 0)
+    layout((P.INFO_WHAT[6], 0, 0, 2, 1), ("pin", 0, 1, 1, 2), ("bell", 1, 1, 1, 2), (C, 0, 3, 2, 1))
+    put("mini0", 1); fits("98grid_mini_info"); put("mini0", 0)
     layout((C + 2, 0, 0, 1, 1), (C + 4, 1, 0, 1, 1), (C + 3, 0, 1, 2, 1), ("pin", 0, 2, 2, 1, True), ("bell", 0, 3, 2, 1))
     put("guard0", 0b10110); fits("99grid_rows")
     if not SMALL:

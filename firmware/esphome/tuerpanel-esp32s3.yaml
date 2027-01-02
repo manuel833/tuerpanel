@@ -3,7 +3,7 @@
 substitutions:
   build_name: tuerpanel-esp32s3
   model: esp32s3
-  version: "0.18.1"
+  version: "0.19.0"
   pin_sck: GPIO12
   pin_miso: GPIO13
   pin_mosi: GPIO11

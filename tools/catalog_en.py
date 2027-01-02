@@ -124,6 +124,7 @@ SETTINGS = {
     "scramble": ("Shuffle keypad", "The digits are rearranged for every entry."),
     "escalate": ("Longer lockout on repetition", "Each further lockout lasts twice as long, up to 24 hours."),
     "lang": ("Device language", ["Deutsch", "English"]),
+    "rotate_180": ("Rotate display by 180°", "Rotates the image and the touchscreen. Useful when the display is mounted upside down."),
     "reply1_neg": ("Custom answer 1 is a refusal",),
     "reply2_neg": ("Custom answer 2 is a refusal",),
     "reply3_neg": ("Custom answer 3 is a refusal",),

@@ -218,6 +218,14 @@ items = M.device_items(cfg, names, ["Hof"] * 9)
 assert val("round0") == 1
 items = M.device_items(cfg, names, ["Hof"] * 9, skip=P.missing("0.17.0"))
 assert "round0" not in P.SETTINGS or P.setting_item(P.SETTINGS["round0"]["id"]) not in items
+assert "rotate_180" in P.missing_keys("0.18.0") and "rotate_180" not in P.missing_keys("0.19.0")
+cfg["grid"] = {"rows": 4, "tiles": [M.tile("clock", 0, 0, mini=True), M.tile("weather", 1, 0, mini=True), M.tile("pin", 0, 1, mini=True)]}
+cfg = M.validate(cfg)
+assert cfg["grid"]["tiles"][0]["mini"] and cfg["grid"]["tiles"][1]["mini"] and not cfg["grid"]["tiles"][2]["mini"]
+items = M.device_items(cfg, names, ["Hof"] * 9)
+assert val("mini0") == 3
+items = M.device_items(cfg, names, ["Hof"] * 9, skip=P.missing("0.18.0"))
+assert P.setting_item(P.SETTINGS["mini0"]["id"]) not in items
 # Info-Kachel ab 0.17.0
 assert P.has_info("0.17.0") and not P.has_info("0.16.0") and P.INFO_WHAT == (7, 17, 18, 19, 28, 29, 30)
 assert P.date_frame(datetime(2026, 1, 1, 8, 5)) == P._ext(4, 86400 + (datetime(2026, 1, 1).date() - __import__("datetime").date(2020, 1, 1)).days)

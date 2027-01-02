@@ -120,7 +120,7 @@ constexpr int ALL=(1<<CHANNELS)-1;
 namespace grid {
 constexpr int DOWN=15400000, UP=12300000, SPAN=48, SETTING=16, VALUE=40, END=160;
 constexpr int ASK=12620000, ASK_TOKEN=64, ACT=12630000, FRESH=91;
-constexpr int CHAN=8, SENSOR=20, LEFT=10, TOP=8, GAP=6, CELL=107;
+constexpr int CHAN=8, SENSOR=20, LEFT=10, TOP=8, GAP=6, CELL=107, MINI=34;
 constexpr u32 STALE_MS=3600000u;
 enum { PIN=1, MENU, BELL, TITLE, CLOCK, WEATHER };
 // Ab 0.17.0: Info-Kachel. Die Kennung sagt, welche Teile aus Uhrzeit, Datum und Wetter sie zeigt.
@@ -1602,7 +1602,25 @@ struct Panel {
   }
   // ---- Dritte Ansicht: eigenes Raster ----
   int rows()const{return !SMALL&&opt(S_GRID5)?5:4;}
-  int row_h()const{int n=rows();return (H-38-grid::TOP-(n-1)*grid::GAP)/n;}
+  int slot_of(int c)const{for(int k=0;k<TILES;++k)if(tile(k)==c)return k;return -1;}
+  bool tile_mini(int c)const{int k=slot_of(c);return k>=0&&(opt(S_MINI0)>>k&1);}
+  // Eine Zeile wird flach, wenn jede Kachel darin winzig ist. Leere Zeilen behalten die normale Höhe.
+  bool row_mini(int y)const{
+    bool any=false;
+    for(int k=0;k<TILES;++k){
+      int c=tile(k);if(!c||y<tile_y(c)||y>=tile_y(c)+tile_h(c))continue;
+      any=true;if(!tile_mini(c))return false;
+    }
+    return any;
+  }
+  int row_h(int y)const{
+    if(row_mini(y))return grid::MINI;
+    int n=rows(),mini=0;
+    for(int i=0;i<n;++i)mini+=row_mini(i);
+    int normal=n-mini;
+    return normal?(H-38-grid::TOP-(n-1)*grid::GAP-mini*grid::MINI)/normal:grid::MINI;
+  }
+  int row_top(int y)const{int t=grid::TOP;for(int i=0;i<y;++i)t+=row_h(i)+grid::GAP;return t;}
   static int tile_what(int c){return c&31;}
   static int tile_x(int c){return c>>5&1;}
   static int tile_y(int c){return c>>6&7;}
@@ -1626,9 +1644,11 @@ struct Panel {
   }
   int find_tile(int what)const{for(int k=0;k<TILES;++k)if(tile_what(tile(k))==what)return k;return -1;}
   Box tile_box(int c)const{
-    int h=row_h();
-    return {grid::LEFT+tile_x(c)*(grid::CELL+grid::GAP),grid::TOP+tile_y(c)*(h+grid::GAP),
-            tile_w(c)*(grid::CELL+grid::GAP)-grid::GAP,tile_h(c)*(h+grid::GAP)-grid::GAP};
+    int y=tile_y(c),top=row_top(y),h=0;
+    for(int j=0;j<tile_h(c);++j)h+=row_h(y+j)+(j?grid::GAP:0);
+    if(tile_mini(c)){top+=(h-grid::MINI)/2;h=grid::MINI;}
+    return {grid::LEFT+tile_x(c)*(grid::CELL+grid::GAP),top,
+            tile_w(c)*(grid::CELL+grid::GAP)-grid::GAP,h};
   }
   void redraw_tile(int what){
     int k=find_tile(what);
@@ -1678,6 +1698,30 @@ struct Panel {
     Box b=tile_box(c);int what=tile_what(c),ch=tile_chan(c),se=tile_sensor(c);
     bool wide=tile_w(c)>1,tall=tile_h(c)>1,accent=c>>11&1;
     int cx=b.x+b.w/2,cy=b.y+b.h/2,disk=b.w<b.h?b.w:b.h;u8 buf[MAX_TEXT+1],buf2[MAX_TEXT+1],buf3[MAX_TEXT+1];
+    if(tile_mini(c)&&(what==grid::CLOCK||what==grid::WEATHER||grid::info_parts(what))){
+      bool accent=c>>11&1;
+      u16 bg=accent?C(S_COL_ACCENT):C(S_COL_CARD),fg=accent?C(S_COL_ON_ACCENT):C(S_COL_TEXT),sub=accent?fg:C(S_COL_MUTED);
+      paint.rect(b.x,b.y,b.w,b.h,b.h/2,bg);
+      int parts=what==grid::CLOCK?1:what==grid::WEATHER?4:grid::info_parts(what);
+      bool tc=parts&1,dc=parts&2,wc=parts&4,wicon=wc&&weather;
+      const u8 *tm=tc?clock_text(buf3):nullptr,*dt=dc?date_text(buf2,false):nullptr,*tp=wc?temp_text(buf):nullptr;
+      int room=b.w-14,gap=10,used=0,n=0;
+      auto add=[&](const u8 *s,int extra){if(!s)return;used+=text_width(f_label,s,code_len(s))+extra;n++;};
+      if(wc){add(tp,wicon?26:0);}
+      if(tc)add(tm,0);
+      if(dc)add(dt,0);
+      if(n>1)used+=gap*(n-1);
+      if(used>room&&dc&&n>1){dc=false;dt=nullptr;used=0;n=0;if(wc)add(tp,wicon?26:0);if(tc)add(tm,0);if(n>1)used+=gap*(n-1);}
+      int x=cx-used/2;
+      auto put=[&](const u8 *s,u16 col){int w=text_width(f_label,s,code_len(s));paint.text(f_label,s,code_len(s),x,cy,w+2,col,LEFT);x+=w+gap;};
+      if(wc){
+        if(wicon){weather_icon(x+11,cy,bg,accent);x+=26;}
+        put(tp,wicon?fg:sub);
+      }
+      if(tc)put(tm,fg);
+      if(dc)put(dt,sub);
+      return;
+    }
     if(what==grid::TITLE){
       if(round){
         if(!wide&&!tall)paint.circle(cx,cy,disk/2,C(S_COL_CARD));
@@ -1911,6 +1955,8 @@ struct Panel {
     if(pointer())key_hint();
   }
   void render(){
+    bool turned=opt(S_ROTATE_180);
+    if(paint.flip!=turned){paint.flip=turned;paint.known=false;}
     paint.bg=C(S_COL_BG);paint.dim=dim?opt(S_DIM_LEVEL)+1:0;paint.reset();
     u8 buf[MAX_TEXT+1];
     switch(view){
@@ -2297,12 +2343,17 @@ struct Panel {
       trial.p[point][0]=x;trial.p[point][1]=y;
       if(++point<4){since=now;render();return;}
       point=0;
+      // Bei gedrehtem Display erscheinen die Punkte gegenüber. Die Kalibrierung bleibt in der normalen Lage.
+      if(opt(S_ROTATE_180)){Points n=trial;trial.p[0][0]=n.p[2][0];trial.p[0][1]=n.p[2][1];trial.p[1][0]=n.p[3][0];trial.p[1][1]=n.p[3][1];trial.p[2][0]=n.p[0][0];trial.p[2][1]=n.p[0][1];trial.p[3][0]=n.p[1][0];trial.p[3][1]=n.p[1][1];}
       if(!valid(trial)){note(T_CALERROR,View::CAL);return;}
       if(!storage(TOUCH_KEY,trial,true)){error();return;}
       cal=trial;cal_ok=true;if(first_run){linked=false;hello_at=now-10000;change(View::BOOT);}else change(View::HOME);report_status();return;
     }
     int u,v;
-    if(cal_ok&&geometry(cal,x,y,u,v))touch(u,v,t);
+    if(cal_ok&&geometry(cal,x,y,u,v)){
+      if(opt(S_ROTATE_180)){u=W-1-u;v=H-1-v;}
+      touch(u,v,t);
+    }
   }
   void touch(int x,int y,u32 t){
     now=t;
