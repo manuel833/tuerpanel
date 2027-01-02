@@ -124,7 +124,7 @@ Ist das gespeicherte WLAN nach etwa einer Minute nicht erreichbar, öffnet das G
 
 ### 4. Integration
 
-Den Ordner `custom_components/tuerpanel` nach `/config/custom_components/tuerpanel` kopieren (oder `tuerpanel.zip` aus dem Release dorthin entpacken) und Home Assistant (ab 2026.12) neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** **Türpanel** wählen und anschließend **Türpanel** in der Seitenleiste öffnen. Die Seite ist nur für Administratoren sichtbar.
+Mit HACS das Repository `manuel833/tuerpanel` als Integration hinzufügen, **Türpanel** herunterladen und Home Assistant (ab 2026.12) neu starten. Ohne HACS den Ordner `custom_components/tuerpanel` nach `/config/custom_components/tuerpanel` kopieren oder `tuerpanel.zip` aus dem Release dorthin entpacken. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** **Türpanel** wählen und anschließend **Türpanel** in der Seitenleiste öffnen. Die Seite ist nur für Administratoren sichtbar.
 
 **WLAN-Modell koppeln:** Die Integration verbindet sich direkt mit dem Gerät. Die ESPHome-Integration wird dafür nicht benötigt. Das Gerät erscheint unter **Einstellungen → Geräte & Dienste** als gefundenes Türpanel. Fehlt es dort, die Integration **Türpanel** hinzufügen und die IP-Adresse eingeben. Beim Hinzufügen zeigt das Display einen sechsstelligen Kopplungscode, der in Home Assistant eingegeben wird. Anschließend wird das Hotspot-Passwort festgelegt. Jeder Versuch erhält einen neuen Code, nach mehreren Fehlversuchen muss man kurz warten.
 

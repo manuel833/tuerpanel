@@ -217,9 +217,9 @@ Klicke nach Änderungen unten auf **Speichern**. Sie werden dann automatisch an 
 
 Beim WLAN-Modell sucht Home Assistant selbst nach neuer Software für das Gerät. Erscheint in der Übersicht **Update installieren**, genügt oft ein Klick darauf. Für neue Funktionen in Home Assistant oder wenn du dazu aufgefordert wirst, gehst du so vor:
 
-1. Ersetze den Ordner `custom_components/tuerpanel` in Home Assistant durch den Inhalt der neuen `tuerpanel.zip`.
-2. Starte Home Assistant neu.
-3. **WLAN:** Klicke in der Übersicht des Türpanels auf **Update installieren**.
+1. **Mit HACS:** Öffne HACS, aktualisiere **Türpanel** und starte Home Assistant neu.
+   **Ohne HACS:** Ersetze den Ordner `custom_components/tuerpanel` in Home Assistant durch den Inhalt der neuen `tuerpanel.zip` und starte Home Assistant neu.
+2. **WLAN:** Klicke in der Übersicht des Türpanels auf **Update installieren**.
    **Zigbee:** Schließe das Board per USB an und nutze wieder den [Installer](https://manuel833.github.io/tuerpanel/). Lass **Erase device** ausgeschaltet.
 
 Deine Schlüssel, PINs und Einstellungen bleiben erhalten. Fragt Home Assistant nach dem Update nach einem Hotspot-Passwort, legst du einmalig eines fest.

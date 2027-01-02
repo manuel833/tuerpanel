@@ -87,7 +87,7 @@ jobs:
         run: |
           gh release create "v$VERSION" dist/assets/* --target "$GITHUB_SHA" \
             --title "Türpanel $VERSION" --generate-notes \
-            --notes "$(printf 'Webinstaller: https://manuel833.github.io/tuerpanel/\n\nIntegration: `tuerpanel.zip` nach `/config/custom_components/tuerpanel` entpacken.')"
+            --notes "$(printf 'Webinstaller: https://manuel833.github.io/tuerpanel/\n\nIntegration mit HACS: In HACS nach **Türpanel** suchen, herunterladen oder aktualisieren und Home Assistant neu starten.\n\nOhne HACS: `tuerpanel.zip` nach `/config/custom_components/tuerpanel` entpacken.')"
 
       - name: GitHub Pages prüfen
         id: pages
