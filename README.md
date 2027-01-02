@@ -1,4 +1,4 @@
-# Türpanel 0.18.0
+# Türpanel 0.18.1
 
 **Deine smarte Türklingel mit Touchscreen zum Selberbauen.** Klingeln, mit PIN oder Schlüsselanhänger öffnen und das Licht schalten, alles an einem Display. Eingerichtet und verwaltet wird das Türpanel bequem in Home Assistant.
 

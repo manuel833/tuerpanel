@@ -1,7 +1,7 @@
 {
   "domain": "tuerpanel",
   "name": "Türpanel",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "config_flow": true,
   "after_dependencies": [
     "mqtt",

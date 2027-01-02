@@ -2,7 +2,7 @@
 # Zigbee-Modell. Für den Tischtest. Nicht direkt an einen Türöffner binden.
 substitutions:
   build_name: tuerpanel
-  version: "0.18.0"
+  version: "0.18.1"
   pin_sck: GPIO4
   pin_miso: GPIO0
   pin_mosi: GPIO5

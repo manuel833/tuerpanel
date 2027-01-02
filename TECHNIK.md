@@ -1,4 +1,4 @@
-# Türpanel 0.18.0: Technische Dokumentation
+# Türpanel 0.18.1: Technische Dokumentation
 
 Hier stehen alle Einzelheiten zu Hardware, Funktionen und Automationen. Die einfache Anleitung für den Einstieg findest du in der [README](README.md).
 
@@ -66,14 +66,14 @@ firmware/
   ESP32-H2/   (ebenso ESP32/, ESP32-S3/, ESP32-C6/)
     2.8-Zoll/
     4.0-Zoll/
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Neuinstallation.bin
-      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Update.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Neuinstallation.bin
+      Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Update.bin
 ```
 
 Alternativ zum Installer die passende Datei `…-Neuinstallation.bin` an Adresse `0x0` flashen, zum Beispiel mit [ESPHome Web](https://web.esphome.io) oder:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Neuinstallation.bin
+esptool --chip esp32h2 write-flash 0x0 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Neuinstallation.bin
 ```
 
 Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen zu kalibrieren. Danach zeigt das Display die Schritte der Einrichtung und wartet, bis die Integration in Home Assistant antwortet. Dieser Bildschirm lässt sich nicht überspringen.
@@ -81,7 +81,7 @@ Beim ersten Start die vier Punkte auf dem Display antippen, um den Touchscreen z
 Für ein Update einer bestehenden Installation genügt `…-Update.bin`. Sie enthält nur das Programm und wird an Adresse `0x10000` geschrieben:
 
 ```sh
-esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.0-Update.bin
+esptool --chip esp32h2 write-flash 0x10000 firmware/ESP32-H2/4.0-Zoll/Tuerpanel-ESP32-H2-4.0-Zoll-0.18.1-Update.bin
 ```
 
 Jede Displaygröße speichert ihre eigene Kalibrierung. Beim ersten Start mit einer anderen Größe fragt das Gerät sie neu ab.

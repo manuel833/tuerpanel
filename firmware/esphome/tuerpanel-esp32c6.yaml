@@ -3,7 +3,7 @@
 substitutions:
   build_name: tuerpanel-esp32c6
   model: esp32c6
-  version: "0.18.0"
+  version: "0.18.1"
   pin_sck: GPIO6
   pin_miso: GPIO2
   pin_mosi: GPIO7

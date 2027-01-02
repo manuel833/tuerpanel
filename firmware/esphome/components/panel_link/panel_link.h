@@ -7,6 +7,7 @@
 #include <utility>
 #include <vector>
 #include <sodium.h>
+#include <esp_random.h>
 #include "esphome/core/application.h"
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
@@ -141,6 +142,16 @@ class PanelLink : public Component {
   std::function<const char *(uint8_t, uint8_t *, size_t)> handle;
 
   void setup() override {
+    // libsodium öffnet sonst /dev/urandom. Das gibt es auf dem ESP32 nicht, sodium_init() bricht dann ab.
+    static const randombytes_implementation hw_rng = {
+      []() -> const char * { return "esp-hw"; },
+      []() -> uint32_t { return esp_random(); },
+      nullptr,
+      nullptr,
+      [](void *const buf, const size_t size) { esp_fill_random(buf, size); },
+      nullptr,
+    };
+    randombytes_set_implementation(&hw_rng);
     if (sodium_init() < 0) { mark_failed(); return; }
     get_mac_address_raw(mac_);
     listener_.begin("panel.link");

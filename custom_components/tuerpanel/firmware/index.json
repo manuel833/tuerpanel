@@ -1,38 +1,38 @@
 {
  "esp32": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32.bin",
-  "size": 1202752,
-  "sha256": "ee6e1a8f415edab224dc4bbc166b073ff102d5064fb2729f2a97b42e7404dab3"
+  "size": 1202848,
+  "sha256": "db064f8de4f82a11382d0abb59e212b9163370668de1a52212283a6628fc439e"
  },
  "esp32c6": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32c6.bin",
-  "size": 1341952,
-  "sha256": "0a9259cdb21ac23f2a636636bda147e019025896144385e18d0f213a04986847"
+  "size": 1342016,
+  "sha256": "b8887b51db844bdc407643a1d9cfb4756944c8b43edab7b58839fde647ca47e1"
  },
  "esp32c6d28": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32c6d28.bin",
-  "size": 1247728,
-  "sha256": "09e1fe2680ab0a20c44fcbc54314a2a4c2f14b4f6679d0d9a876055bae8a52f4"
+  "size": 1247808,
+  "sha256": "1495078f7e3c2779b87324145109bdb83949f66c15853eef74b79364dfae2837"
  },
  "esp32d28": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32d28.bin",
-  "size": 1106368,
-  "sha256": "c68e3aa4d3e2767e6dcdff4f06b9ea243b101cbb3777f9dc9d040bd0c39dc78c"
+  "size": 1106464,
+  "sha256": "d1d3b31faa1cfc35a53bdb590f673711c461c352f9220ea163560cfa316d371f"
  },
  "esp32s3": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32s3.bin",
-  "size": 1207056,
-  "sha256": "e08a3925f370dd55e4b45dfb02b5772b348937a2f4bd487c65195736938c3b80"
+  "size": 1207152,
+  "sha256": "d225f859fb268e50effbe957ae67b449012878f4336067386318e2a976fbb588"
  },
  "esp32s3d28": {
-  "version": "0.18.0",
+  "version": "0.18.1",
   "file": "esp32s3d28.bin",
-  "size": 1110704,
-  "sha256": "8c470f59fc907fd03e43fafa604b52ea0a511900ec75a2126cb6268ea8b71076"
+  "size": 1110800,
+  "sha256": "820e2c30c0972a8af7fd16adac4489d8c82b9ef143af2674d1ed4273ccc06ba0"
  }
 }
